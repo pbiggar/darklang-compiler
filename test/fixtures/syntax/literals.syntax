@@ -36,3 +36,24 @@ $"é {value}"
 ---EXPECTED---
 $"é {value}"
 ---ROUNDTRIP---
+
+---NAME---
+braced scalar escape needs a digit
+---SOURCE---
+"\u{}"
+---EXPECT-ERROR---
+Invalid escape sequence or codepoint in string literal
+
+---NAME---
+braced scalar escape takes at most six digits
+---SOURCE---
+"\u{0000041}"
+---EXPECT-ERROR---
+Invalid escape sequence or codepoint in string literal
+
+---NAME---
+braced surrogate scalar escape is rejected
+---SOURCE---
+"\u{D800}"
+---EXPECT-ERROR---
+Invalid escape sequence or codepoint in string literal
