@@ -60,11 +60,13 @@ let is source index character = source.(index) = Char.code character
    backspace
    vertical tab
    form feed
+   escape, for terminal codes
    \xHH
    \XHHHH and \uHHHH both denote a Unicode scalar, so both reject surrogates /
    out-of-range codepoints via `scalar` (a lone `\XD800` is invalid, like `\uD800`)
    \XHHHH
    \uHHHH (BMP)
+   \u{H…}
    \UHHHHHHHH
 *)
 let decodeEscape source index =
@@ -87,13 +89,25 @@ let decodeEscape source index =
       in
       parse 0 0
   in
-  let scalar count =
-    match hex (index + 2) count with
+  let scalarAt start count consumed =
+    match hex start count with
     | Some value
       when value <= 0x10ffff && not (value >= 0xd800 && value <= 0xdfff) ->
         let buffer = Buffer.create 4 in
         Uutf.Buffer.add_utf_8 buffer (Uchar.of_int value);
-        Some (count + 2, Buffer.contents buffer)
+        Some (consumed, Buffer.contents buffer)
+    | Some _ | None -> None
+  in
+  let scalar count = scalarAt (index + 2) count (count + 2) in
+  (* \u{H…}: 1 to 6 hex digits *)
+  let braced () =
+    let rec close offset =
+      if offset > 6 || index + 3 + offset >= length then None
+      else if source.(index + 3 + offset) = 125 then Some offset
+      else close (offset + 1)
+    in
+    match close 0 with
+    | Some digits when digits >= 1 -> scalarAt (index + 3) digits (digits + 4)
     | Some _ | None -> None
   in
   if index + 1 >= length then None
@@ -106,6 +120,7 @@ let decodeEscape source index =
     | 98 -> Some (2, "\008")
     | 118 -> Some (2, "\011")
     | 102 -> Some (2, "\012")
+    | 101 -> Some (2, "\027")
     | 92 -> Some (2, "\\")
     | 34 -> Some (2, "\"")
     | 39 -> Some (2, "'")
@@ -117,6 +132,7 @@ let decodeEscape source index =
         Option.map
           (fun value -> (4, substring [| value |] 0 1))
           (hex (index + 2) 2)
+    | 117 when index + 2 < length && source.(index + 2) = 123 -> braced ()
     | 88 | 117 -> scalar 4
     | 85 -> scalar 8
     | _ -> None
