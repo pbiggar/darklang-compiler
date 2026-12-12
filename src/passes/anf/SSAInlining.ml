@@ -1029,8 +1029,8 @@ let inlineFunction (config : I.inliningConfig) candidates externals
   let state = initialState func in
   visit state (refreshCallSites state S.LabelMap.empty) state.func.S.blocks
 
-let inlineProgramWithExternalCandidatesAndExclusions config externals
-    externalSSA excluded localSource functions =
+let inlineWith onlyGenerated selected config externals externalSSA excluded
+    localSource functions =
   let withSSAFacts (body : S.functionDef) (info : I.functionInfo) =
     let size, closures, tails =
       S.LabelMap.fold
@@ -1083,4 +1083,59 @@ let inlineProgramWithExternalCandidatesAndExclusions config externals
         | None -> current)
       candidates localInfo
   in
-  List.map (inlineFunction config candidates externals) functions
+  (* Functions made after ANF, such as a lambda's body specialized for its
+     known captures, have only an SSA body; describe them from it. When
+     inlining only into selected functions, only these are inlined. *)
+  let generated =
+    List.fold_left
+      (fun current (func : S.functionDef) ->
+        if FunctionIdMap.containsKey func.S.id candidates then current
+        else
+          let calls =
+            S.LabelMap.fold
+              (fun _ block calls ->
+                List.fold_left
+                  (fun calls (_, operation) ->
+                    match operation with
+                    | A.Call (target, _) | A.TailCall (target, _) ->
+                        SpecializationIdentity.FunctionSet.add target calls
+                    | _ -> calls)
+                  calls block.S.operations)
+              func.S.blocks SpecializationIdentity.FunctionSet.empty
+          in
+          let info : I.functionInfo =
+            {
+              I.func =
+                {
+                  A.id = func.S.id;
+                  name = func.S.name;
+                  typedParams = func.S.typedParams;
+                  returnType = func.S.returnType;
+                  returnOwnership = func.S.returnOwnership;
+                  body = A.Return A.UnitLiteral;
+                };
+              calls;
+              size = 0;
+              isRecursive = SpecializationIdentity.FunctionSet.mem func.S.id calls;
+              hasClosures = false;
+              hasTailCalls = false;
+              isExternal = false;
+            }
+          in
+          FunctionIdMap.add func.S.id
+            { info = withSSAFacts func info; body = func }
+            current)
+      FunctionIdMap.empty functions
+  in
+  let candidates = if onlyGenerated then generated else candidates in
+  List.map
+    (fun (func : S.functionDef) ->
+      if selected func.S.id then inlineFunction config candidates externals func
+      else func)
+    functions
+
+let inlineProgramWithExternalCandidatesAndExclusions config =
+  inlineWith false (fun _ -> true) config
+
+let inlineGeneratedInto selected config =
+  inlineWith true selected config

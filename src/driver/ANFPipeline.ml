@@ -261,6 +261,26 @@ let buildAnf verbosity (options : compilerOptions) elapsed
         registries.AST_to_ANF.functionIds nextFunctionOrdinal externalSSA
         ssaInlined
   in
+  (* A clone made for a known lambda calls the lambda's body directly; inline
+     it there as any small direct call would have been. *)
+  let higherOrder =
+    if
+      options.disableInlining
+      || FunctionIdMap.isEmpty higherOrder.SSAHigherOrderSpecialization.cloneOrigins
+    then higherOrder
+    else
+      {
+        higherOrder with
+        SSAHigherOrderSpecialization.functions =
+          SSAInlining.inlineGeneratedInto
+            (fun id ->
+              FunctionIdMap.containsKey id
+                higherOrder.SSAHigherOrderSpecialization.cloneOrigins)
+            inliningConfig externalInlineCandidates externalSSA
+            nonInlineableFunctionNames preRCFunctions
+            higherOrder.SSAHigherOrderSpecialization.functions;
+      }
+  in
   let duration = elapsed () -. higherOrderStart in
   if specializeInternalSignatures then
     recordPassTiming passTimingRecorder "SSA Higher-Order Specialization"

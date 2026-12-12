@@ -15,7 +15,7 @@ let __get<'k, 'v>(dict: Dict<k, v>, key: k): Stdlib.Option.Option<v> =
     Stdlib.Dict.__getHelper<k, v>(dict, key, __hash<k>(key), 0)
 
 let __setOverwriting<'k, 'v>(dict: Dict<k, v>, key: k, value: v): Dict<k, v> =
-    Stdlib.Dict.__setHelper<k, v>(dict, key, __hash<k>(key), value, 0)
+    Stdlib.Dict.__setHelper<k, v>(dict, key, __hash<k>(key), value, 0, false)
 
 let __remove<'k, 'v>(dict: Dict<k, v>, key: k): Dict<k, v> =
     Stdlib.Dict.__removeHelper<k, v>(dict, key, __hash<k>(key), 0)
@@ -370,8 +370,11 @@ let __getOrDefaultHelper<'k, 'v>(node: Dict<k, v>, key: k, keyHash: Int64, level
         else
             fallback
 
-let __setHelper<'k, 'v>(node: Dict<k, v>, key: k, keyHash: Int64, value: v, level: Int64): Dict<k, v> =
-    if __dict_is_null<k, v>(node) then
+// The compiler passes `unique` only when the caller releases `node` right
+// after this call and reads nothing in between that could alias it.
+let __setHelper<'k, 'v>(node: Dict<k, v>, key: k, keyHash: Int64, value: v, level: Int64, unique: Bool): Dict<k, v> =
+    if unique then Stdlib.Dict.__setHelperUnique<k, v>(node, key, keyHash, value, level)
+    else if __dict_is_null<k, v>(node) then
         // Empty - create a new leaf
         Stdlib.Dict.__allocLeaf<k, v>(key, value)
     else
@@ -396,7 +399,7 @@ let __setHelper<'k, 'v>(node: Dict<k, v>, key: k, keyHash: Int64, value: v, leve
             if Stdlib.Dict.__hasBit(bitmap, chunk) then
                 // Child exists - update it
                 let oldChild = __raw_get<Dict<k, v>>(ptr, 8 + (idx * 8)) in
-                let newChild = Stdlib.Dict.__setHelper<k, v>(oldChild, key, keyHash, value, level + 1) in
+                let newChild = Stdlib.Dict.__setHelper<k, v>(oldChild, key, keyHash, value, level + 1, false) in
                 Stdlib.Dict.__copyInternalWithUpdate<k, v>(ptr, bitmap, idx, newChild)
             else
                 // No child at this position - insert new leaf
@@ -409,6 +412,33 @@ let __setHelper<'k, 'v>(node: Dict<k, v>, key: k, keyHash: Int64, value: v, leve
         else
             // Unknown tag - return node unchanged
             node
+
+// __setHelper for a node nothing else references once the caller lets go of
+// it: where a node's count is 1, the path is updated in place. A node with
+// another reference, an insert, or a collision node takes the copying path.
+let __setHelperUnique<'k, 'v>(node: Dict<k, v>, key: k, keyHash: Int64, value: v, level: Int64): Dict<k, v> =
+    if __dict_is_null<k, v>(node) then Stdlib.Dict.__setHelper<k, v>(node, key, keyHash, value, level, false)
+    else
+        let tag = Stdlib.Dict.__getTag<k, v>(node) in
+        let ptr = Stdlib.Dict.__clearTag<k, v>(node) in
+        if tag == 2 && __raw_get<Int64>(ptr, 16) == 1 && __key_eq<k>(__raw_get<k>(ptr, 0), key) then
+            let _ = __raw_take<v>(ptr, 8) in
+            let _ = __raw_write_word(ptr, 8, 0) in
+            let _ = __raw_slot_init<v>(ptr, 8, value) in
+            node
+        else if tag == 1 then
+            let chunk = Stdlib.Dict.__hashChunk(keyHash, level) in
+            let bitmap = __raw_get<Int64>(ptr, 0) in
+            let count = Stdlib.Int64.__popcount(bitmap) in
+            if Stdlib.Dict.__hasBit(bitmap, chunk) && __raw_get<Int64>(ptr, 8 + (count * 8)) == 1 then
+                let offset = 8 + (Stdlib.Dict.__childIndex(bitmap, chunk) * 8) in
+                let newChild = Stdlib.Dict.__setHelperUnique<k, v>(__raw_get<Dict<k, v>>(ptr, offset), key, keyHash, value, level + 1) in
+                let _ = __raw_take<Dict<k, v>>(ptr, offset) in
+                let _ = __raw_write_word(ptr, offset, 0) in
+                let _ = __raw_slot_init<Dict<k, v>>(ptr, offset, newChild) in
+                node
+            else Stdlib.Dict.__setHelper<k, v>(node, key, keyHash, value, level, false)
+        else Stdlib.Dict.__setHelper<k, v>(node, key, keyHash, value, level, false)
 
 // Expand a leaf to an internal node when two keys collide
 let __expandLeaf<'k, 'v>(key1: k, key1Hash: Int64, val1: v, key2: k, key2Hash: Int64, val2: v, level: Int64): Dict<k, v> =
