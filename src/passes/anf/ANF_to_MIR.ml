@@ -1728,21 +1728,27 @@ let convertSSAANFFunction (ssaFunc : SSAANF.functionDef) typeById typeReg
          (fun (param : ANF.typedParam) -> param.ANF.id)
          ssaFunc.SSAANF.typedParams)
   in
+  (* A loop's entry runs once, so only its owned state may be retained there;
+     a retain the body gives away (a closure capture) is per iteration. *)
+  let entryRetained =
+    if hasSelfTail then TempSet.of_list ssaFunc.SSAANF.entryRetained
+    else paramIds
+  in
   let rec splitEntryRetains = function
     | (_, ANF.RefCountInc (ANF.Var id, size, kind, typ)) :: rest
-      when TempSet.mem id paramIds ->
+      when TempSet.mem id entryRetained ->
         let following, body = splitEntryRetains rest in
         ( MIR.RefCountInc (inputReg id, size, rcKindToMIR kind, typ) :: following,
           body )
     | (_, ANF.RefCountIncString (ANF.Var id)) :: rest
-      when TempSet.mem id paramIds ->
+      when TempSet.mem id entryRetained ->
         let following, body = splitEntryRetains rest in
         (MIR.RefCountIncString (MIR.Register (inputReg id)) :: following, body)
-    | (_, ANF.RefCountIncBlob (ANF.Var id)) :: rest when TempSet.mem id paramIds
+    | (_, ANF.RefCountIncBlob (ANF.Var id)) :: rest when TempSet.mem id entryRetained
       ->
         let following, body = splitEntryRetains rest in
         (MIR.RefCountIncBlob (MIR.Register (inputReg id)) :: following, body)
-    | (_, ANF.RefCountIncInt (ANF.Var id)) :: rest when TempSet.mem id paramIds
+    | (_, ANF.RefCountIncInt (ANF.Var id)) :: rest when TempSet.mem id entryRetained
       ->
         let following, body = splitEntryRetains rest in
         (MIR.RefCountIncInt (MIR.Register (inputReg id)) :: following, body)

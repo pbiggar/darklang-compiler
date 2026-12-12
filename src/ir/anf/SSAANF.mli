@@ -24,6 +24,9 @@ type functionDef = {
   entry : label;
   blocks : block LabelMap.t;
   freshValueTypes : AST.semanticType RcTypeFacts.TempMap.t;
+  entryRetained : ANF.tempId list;
+      (** Parameters retained once before a self-tail loop: its owned loop
+          state. Other entry retains belong to each iteration. *)
 }
 
 val convertFunction :

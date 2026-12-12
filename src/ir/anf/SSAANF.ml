@@ -43,6 +43,9 @@ type functionDef = {
   entry : label;
   blocks : block LabelMap.t;
   freshValueTypes : AST.semanticType M.t;
+  entryRetained : A.tempId list;
+      (** Parameters retained once before a self-tail loop: its owned loop
+          state. Other entry retains belong to each iteration. *)
 }
 
 type renaming = {
@@ -290,6 +293,7 @@ let finishFunction (func : A.functionDef) params state body =
       entry;
       blocks = builder.builtBlocks;
       freshValueTypes = state.freshTypes;
+      entryRetained = [];
     }
 
 (*

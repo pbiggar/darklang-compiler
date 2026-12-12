@@ -367,6 +367,7 @@ let testSsaReturnFlowAcrossJoinAndLoop () =
       returnOwnership = A.OwnedReturn;
       entry = label 0;
       freshValueTypes = RcTypeFacts.TempMap.empty;
+      entryRetained = [];
       blocks =
         S.LabelMap.of_list
           [
@@ -442,6 +443,7 @@ let testSsaReturnFlowThroughSwappedParameters () =
       returnOwnership = A.OwnedReturn;
       entry = label 0;
       freshValueTypes = RcTypeFacts.TempMap.empty;
+      entryRetained = [];
       blocks =
         S.LabelMap.of_list
           [
@@ -538,6 +540,7 @@ let testSsaExpansionRegistersAvoidUnusedHighParameters () =
         returnOwnership = A.OwnedReturn;
         entry;
         freshValueTypes = RcTypeFacts.TempMap.singleton (A.TempId 9999) typ;
+        entryRetained = [];
         blocks =
           S.LabelMap.singleton entry
             {
@@ -587,6 +590,7 @@ let testSsaPhiParametersPreserveEdgeValuesAndTypes () =
       returnOwnership = A.OwnedReturn;
       entry = S.Label 0;
       freshValueTypes = RcTypeFacts.TempMap.empty;
+      entryRetained = [];
       blocks =
         S.LabelMap.of_list
           [

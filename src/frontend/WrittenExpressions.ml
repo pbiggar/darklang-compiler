@@ -318,14 +318,17 @@ let rec checkExpression (globals : globals) locals symbols expected expression =
   | WT.EIf (_, condition, yes, no, _, _, _) ->
       bind (check symbols (Some AST.TBool) condition)
         (fun (_, condition, symbols) ->
+          (* The else branch's type names inference variables made while
+             checking it, so the then branch goes on from that state: from
+             the earlier one its fresh variables would reuse those names. *)
           let thenResult =
             match (check symbols expected yes, expected, no) with
             | Error _, None, Some fallback ->
-                bind (check symbols None fallback) (fun (typ, _, _) ->
+                bind (check symbols None fallback) (fun (typ, _, symbols) ->
                     check symbols (Some typ) yes)
             | Ok (typ, _, _), None, Some fallback
               when Unification.containsTVar typ ->
-                bind (check symbols None fallback) (fun (typ, _, _) ->
+                bind (check symbols None fallback) (fun (typ, _, symbols) ->
                     check symbols (Some typ) yes)
             | result, _, _ -> result
           in
