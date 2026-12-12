@@ -7,4 +7,4 @@ Stdlib.List.length (Stdlib.List.map (Stdlib.List.range 0L 999999L) (fun x -> x +
 Stdlib.List.fold (Stdlib.List.range 1L 1000000L) 0L (fun acc x -> acc + x) = 500000500000L
 
 // Running off the end of the stack is a runtime error, as in the interpreter.
-forever 0L = exit=1 stderr="Uncaught exception: Out of stack: went too deep, recursing through builtin callbacks (List.map and the like) or comparing a deeply nested value"
+forever 0L = exit=1 stderr="Uncaught exception: Too many calls waiting to return: a function probably calls itself with no way out. A call that is the last thing its function does doesn't count"

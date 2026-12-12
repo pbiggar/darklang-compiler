@@ -1,4 +1,4 @@
-// bad-pointer-fault.e2e - A fault outside the stack guard is still a crash, not "Out of stack".
+// bad-pointer-fault.e2e - A fault outside the stack guard is still a crash, not a stack overflow.
 let readNull (n: Int64) : Int64 = __raw_get<Int64> (__word_to_rawptr n) 0L
 
 readNull 0L = exit=139

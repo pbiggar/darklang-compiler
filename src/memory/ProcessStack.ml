@@ -7,5 +7,6 @@ let guardBytes = 0x10_0000
 let signalStackBytes = 0x1_0000
 
 let overflowMessage =
-  "Uncaught exception: Out of stack: went too deep, recursing through builtin \
-   callbacks (List.map and the like) or comparing a deeply nested value\n"
+  "Uncaught exception: Too many calls waiting to return: a function probably calls \
+   itself with no way out. A call that is the last thing its function does doesn't \
+   count\n"
