@@ -115,3 +115,13 @@ let optionText (v: Stdlib.Option.Option<Int64>) : Stdlib.Option.Option<String> =
   Some (Stdlib.Int64.toString v?)
 optionText None = None
 optionText (Some 4L) = Some "4"
+// An if whose then branch uses ? and whose type is only known from its else
+// branch, bound to a value the function returns later.
+let branchLetPair (x: Int64) : Stdlib.Result.Result<(Int64 * String), String> = if x > 0L then Ok((x, "p")) else Error "neg"
+let branchLetValue (x: Int64) (flag: Bool) : Stdlib.Result.Result<Int64, String> =
+  let r = (if flag then (let (n, _) = (branchLetPair x)? in Ok n) else Ok 0L) in
+  let v = r? in
+  Ok (v + 1L)
+branchLetValue 3L true = Ok 4L
+branchLetValue (-3L) true = Error "neg"
+branchLetValue 3L false = Ok 1L
