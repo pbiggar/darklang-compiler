@@ -137,10 +137,16 @@ let generatePrologue usedCalleeSaved usedCalleeSavedF stackSize =
       (floatCalleeSavedStackSpace usedCalleeSavedF)
   in
   let allocStack =
-    if totalExtraStack > 0 then
-      [
-        Symbolic.SUB_imm (Symbolic.SP, Symbolic.SP, totalExtraStack land 0xffff);
-      ]
+    if totalExtraStack > 4095 then
+      Symbolic.SUB_imm12 (Symbolic.SP, Symbolic.SP, totalExtraStack lsr 12)
+      ::
+      (if totalExtraStack land 4095 > 0 then
+         [
+           Symbolic.SUB_imm (Symbolic.SP, Symbolic.SP, totalExtraStack land 4095);
+         ]
+       else [])
+    else if totalExtraStack > 0 then
+      [ Symbolic.SUB_imm (Symbolic.SP, Symbolic.SP, totalExtraStack) ]
     else []
   in
   let saveCalleeSavedInstrs, _ = generateCalleeSavedSaves usedCalleeSaved in
@@ -174,10 +180,11 @@ let generateEpilogue usedCalleeSaved usedCalleeSavedF stackSize =
       (floatCalleeSavedStackSpace usedCalleeSavedF)
   in
   let deallocStack =
-    if totalExtraStack > 0 then
-      [
-        Symbolic.ADD_imm (Symbolic.SP, Symbolic.SP, totalExtraStack land 0xffff);
-      ]
+    (* the frame pointer is where SP was before the allocation *)
+    if totalExtraStack > 4095 then
+      [ Symbolic.ADD_imm (Symbolic.SP, Symbolic.X29, 0) ]
+    else if totalExtraStack > 0 then
+      [ Symbolic.ADD_imm (Symbolic.SP, Symbolic.SP, totalExtraStack) ]
     else []
   in
   let restoreFpLr =

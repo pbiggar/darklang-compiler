@@ -70,6 +70,7 @@ fragments use `__` even where the interpreter also has private helpers.
 |---|---|---|
 | `packages/darklang/stdlib/__types.dark` | (root declarations) | Compiler representation of the interpreter’s root Uuid type (`backend/src/LibExecution/RuntimeTypes.fs`) |
 | `packages/darklang/stdlib/noModule.dark` | `Darklang.Stdlib`  | `packages/darklang/stdlib/noModule.dark` |
+| `packages/darklang/stdlib/__literal.dark` | `Darklang.Stdlib.__Literal`  | Compiler support: builds large constant values from the data the compiler emits for them |
 | `packages/darklang/stdlib/traits.dark` | `Darklang.Stdlib` | Unchanged `packages/darklang/stdlib/traits.dark` at `a9d93efc853486244630dad693fe79f6f4882cf6` |
 | `packages/darklang/stdlib/int8.dark` | `Darklang.Stdlib.Int8`  | `packages/darklang/stdlib/int8.dark` |
 | `packages/darklang/stdlib/int16.dark` | `Darklang.Stdlib.Int16`  | `packages/darklang/stdlib/int16.dark` |

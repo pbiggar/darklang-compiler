@@ -1,0 +1,67 @@
+// __literal.dark - builds a large constant value from the blob the compiler
+// emits for it (src/passes/anf/ConstantData.ml has the format).
+//
+// state is a raw cell: [position after the last varint][data address]
+
+module Darklang.Stdlib.__Literal
+
+// The varint at position; the position after it goes to word 0 of state.
+let __varint(base: RawPtr, state: RawPtr, position: Int64, scale: Int64, value: Int64): Int64 =
+    let byte = __raw_get_byte(base, position) in
+    if byte >= 128 then Stdlib.__Literal.__varint(base, state, position + 1, scale * 128, value + (byte - 128) * scale)
+    else
+        let _ = __raw_write_word(state, 0, position + 1) in
+        value + byte * scale
+
+// A word that is neither a small number nor a near block: its first byte, its varint value.
+let __word(table: RawPtr, state: RawPtr, current: Int64, byte: Int64, value: Int64): Int64 =
+    let data = __raw_get<Int64>(state, 8) in
+    if byte < 136 then __raw_get<Int64>(table, (current - value) * 8) + (byte - 128)
+    else if byte == 192 then data + value * 8
+    else if byte == 193 then __raw_get<Int64>(__word_to_rawptr(data), value * 8)
+    else value
+
+// Fills the words of block number current from slot up to end; returns the position after them.
+let __words(base: RawPtr, table: RawPtr, state: RawPtr, slot: Int64, end_: Int64, current: Int64, position: Int64): Int64 =
+    if slot == end_ then position
+    else
+        let byte = __raw_get_byte(base, position) in
+        if byte < 128 then
+            let _ = __raw_write_word(__word_to_rawptr(slot), 0, byte) in
+            Stdlib.__Literal.__words(base, table, state, slot + 8, end_, current, position + 1)
+        else
+            let next = __raw_get_byte(base, position + 1) in
+            if next < 128 then
+                let word =
+                    if byte < 136 then __raw_get<Int64>(table, (current - next) * 8) + (byte - 128)
+                    else Stdlib.__Literal.__word(table, state, current, byte, next) in
+                let _ = __raw_write_word(__word_to_rawptr(slot), 0, word) in
+                Stdlib.__Literal.__words(base, table, state, slot + 8, end_, current, position + 2)
+            else
+                let value = Stdlib.__Literal.__varint(base, state, position + 1, 1, 0) in
+                let _ = __raw_write_word(__word_to_rawptr(slot), 0, Stdlib.__Literal.__word(table, state, current, byte, value)) in
+                Stdlib.__Literal.__words(base, table, state, slot + 8, end_, current, __raw_get<Int64>(state, 0))
+
+let __blocks(base: RawPtr, table: RawPtr, state: RawPtr, position: Int64, index: Int64, count: Int64): Int64 =
+    if index == count then __raw_get<Int64>(table, (count - 1) * 8)
+    else
+        let words = __raw_get_byte(base, position) in
+        let block = __raw_alloc(words * 8 + 8) in
+        let start = __rawptr_to_word(block) in
+        let _ = __raw_write_word(block, words * 8, __raw_get_byte(base, position + 1)) in
+        let after = Stdlib.__Literal.__words(base, table, state, start, start + words * 8, index, position + 2) in
+        let _ = __raw_write_word(table, index * 8, start) in
+        Stdlib.__Literal.__blocks(base, table, state, after, index + 1, count)
+
+let __build(blob: String): RawPtr =
+    let base = __string_to_rawptr(blob) in
+    let dataLength = __raw_get<Int64>(base, 16) in
+    let state = __raw_alloc(16) in
+    let count = Stdlib.__Literal.__varint(base, state, 24 + dataLength, 1, 0) in
+    let tag = Stdlib.__Literal.__varint(base, state, __raw_get<Int64>(state, 0), 1, 0) in
+    let table = __raw_alloc(count * 8) in
+    let _ = __raw_write_word(state, 8, __rawptr_to_word(base) + 24) in
+    let root = Stdlib.__Literal.__blocks(base, table, state, __raw_get<Int64>(state, 0), 0, count) in
+    let _ = __raw_free_sized(table, count * 8) in
+    let _ = __raw_free_sized(state, 16) in
+    __word_to_rawptr(root + tag)

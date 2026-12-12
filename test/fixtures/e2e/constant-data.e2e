@@ -1,0 +1,32 @@
+// constant-data.e2e - Large constant values are built from data; they must equal the same values built by code.
+type LitRow = { name: String, count: Int64, ok: Bool, ratio: Float, tags: List<String>, note: Stdlib.Option.Option<String> }
+type LitTree = | LitLeaf | LitNum of Int64 | LitText of String | LitMany of List<LitTree> | LitPair of (LitTree * LitTree)
+let litRows () : List<LitRow> = [LitRow { name = "alpha", count = 1L, ok = true, ratio = 0.5, tags = ["a", "b"], note = Stdlib.Option.Option.None }, LitRow { name = "", count = -7L, ok = false, ratio = -1.25, tags = [], note = Stdlib.Option.Option.Some "empty name" }, LitRow { name = "héllo ✓", count = 9223372036854775807L, ok = true, ratio = 1e300, tags = ["x"], note = Stdlib.Option.Option.Some "" }, LitRow { name = "delta", count = -9223372036854775808L, ok = false, ratio = 0.0, tags = ["d", "d", "d"], note = Stdlib.Option.Option.None }, LitRow { name = "epsilon", count = 1152921504606846976L, ok = true, ratio = -0.0, tags = ["a"], note = Stdlib.Option.Option.Some "alpha" }, LitRow { name = "alpha", count = 0L, ok = true, ratio = 2.5, tags = ["a", "b"], note = Stdlib.Option.Option.None }]
+let litTree () : LitTree = LitTree.LitMany [LitTree.LitNum 1L, LitTree.LitNum -5L, LitTree.LitText "", LitTree.LitText "a quoted \"field\"", LitTree.LitPair ((LitTree.LitLeaf, LitTree.LitNum 2L)), LitTree.LitMany [LitTree.LitText "a", LitTree.LitText "a", LitTree.LitLeaf], LitTree.LitMany [], LitTree.LitMany [LitTree.LitMany [LitTree.LitMany [LitTree.LitNum 3L]]], LitTree.LitPair ((LitTree.LitText "left", LitTree.LitMany [LitTree.LitNum 4L, LitTree.LitNum 5L])), LitTree.LitLeaf]
+let litShow (t: LitTree) : String = match t with | LitLeaf -> "." | LitNum n -> Stdlib.Int64.toString n | LitText s -> "'" + s + "'" | LitMany xs -> "[" + Stdlib.String.join (Stdlib.List.map xs (fun x -> litShow x)) " " + "]" | LitPair ((a, b)) -> "(" + litShow a + "," + litShow b + ")"
+let litDynamicRow (name: String) : LitRow = LitRow { name = name, count = 1L, ok = true, ratio = 0.5, tags = ["a", "b"], note = Stdlib.Option.Option.None }
+let litFloats () : List<Float> = [0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5, 7.5, 8.5, 9.5, 10.5, 11.5, 12.5, 13.5, 14.5, 15.5, 16.5, 17.5, 18.5, -19.5]
+let litPairs () : List<(Int64 * String)> = [(1L, "one"), (2L, "two"), (3L, "three"), (4L, "four"), (5L, "five"), (6L, "six"), (7L, "seven"), (8L, "eight"), (-9L, "minus nine"), (10L, "one")]
+let litChars () : List<Char> = ['h', 'e', 'l', 'l', 'o', ' ', 'w', 'o', 'r', 'l', 'd', ' ', 'é', '✓', 'x', 'y', 'z', '!', '?', '.']
+let litNested () : List<List<Stdlib.Option.Option<UInt64>>> = [[Stdlib.Option.Option.Some 18446744073709551615UL, Stdlib.Option.Option.None], [], [Stdlib.Option.Option.Some 0UL, Stdlib.Option.Option.Some 9223372036854775808UL, Stdlib.Option.Option.Some 127UL, Stdlib.Option.Option.Some 128UL], [Stdlib.Option.Option.None, Stdlib.Option.Option.None, Stdlib.Option.Option.None]]
+
+Stdlib.List.length (litRows ()) = 6L // leak_check
+Stdlib.String.join (Stdlib.List.map (litRows ()) (fun r -> r.name)) "," = "alpha,,héllo ✓,delta,epsilon,alpha" // leak_check
+Stdlib.List.map (litRows ()) (fun r -> r.count) = [1L, -7L, 9223372036854775807L, -9223372036854775808L, 1152921504606846976L, 0L] // leak_check
+Stdlib.List.map (litRows ()) (fun r -> r.ratio) = [0.5, -1.25, 1e300, 0.0, -0.0, 2.5] // leak_check
+Stdlib.List.map (litRows ()) (fun r -> r.ok) = [true, false, true, false, true, true] // leak_check
+Stdlib.List.map (litRows ()) (fun r -> Stdlib.String.join r.tags "") = ["ab", "", "x", "ddd", "a", "ab"] // leak_check
+Stdlib.List.map (litRows ()) (fun r -> r.note) = [Stdlib.Option.Option.None, Stdlib.Option.Option.Some "empty name", Stdlib.Option.Option.Some "", Stdlib.Option.Option.None, Stdlib.Option.Option.Some "alpha", Stdlib.Option.Option.None] // leak_check
+Stdlib.List.head (litRows ()) == Stdlib.Option.Option.Some (litDynamicRow "alpha") = true // leak_check
+litRows () == litRows () = true // leak_check
+Stdlib.List.map (litRows ()) (fun r -> { r with count = r.count + 0L }) == litRows () = true // leak_check
+Stdlib.List.length (Stdlib.List.push (litRows ()) (litDynamicRow "zeta")) = 7L // leak_check
+Stdlib.List.fold (Stdlib.List.range 1L 200L) 0L (fun acc _ -> acc + Stdlib.List.length (litRows ())) = 1200L // leak_check
+litShow (litTree ()) = "[1 -5 '' 'a quoted \"field\"' (.,2) ['a' 'a' .] [] [[[3]]] ('left',[4 5]) .]" // leak_check
+litTree () == litTree () = true // leak_check
+let t = litTree () in match t with | LitMany xs -> Stdlib.List.length xs | _ -> 0L = 10L // leak_check
+Stdlib.List.fold (litFloats ()) 0.0 (fun acc x -> acc + x) = 161.0 // leak_check
+Stdlib.String.join (Stdlib.List.map (litPairs ()) (fun p -> match p with | (n, s) -> Stdlib.Int64.toString n + s)) " " = "1one 2two 3three 4four 5five 6six 7seven 8eight -9minus nine 10one" // leak_check
+Stdlib.String.fromList (litChars ()) = "hello world é✓xyz!?." // leak_check
+Stdlib.List.map (litNested ()) (fun xs -> Stdlib.List.length xs) = [2L, 0L, 4L, 3L] // leak_check
+Stdlib.String.join (Stdlib.List.map (Stdlib.List.flatten (litNested ())) (fun o -> match o with | Some v -> Stdlib.UInt64.toString v | None -> "-")) " " = "18446744073709551615 - 0 9223372036854775808 127 128 - - -" // leak_check

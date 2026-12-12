@@ -94,11 +94,7 @@ let floatStackAddress (stackSlot : int) =
       ]
   else if stackSlot >= 0 && stackSlot <= 4095 then
     Ok [ Symbolic.ADD_imm (Symbolic.X10, Symbolic.X29, stackSlot land 65535) ]
-  else
-    Error
-      (Printf.sprintf
-         "Float stack offset %d exceeds supported range (-4095 to +4095)"
-         stackSlot)
+  else Ok (ARM64Operands.farStackAddress stackSlot)
 
 let emitFSpillLoad (_ctx : codeGenContext) (dest : LIR.fReg) (stackSlot : int) =
   lirFRegToARM64FReg dest

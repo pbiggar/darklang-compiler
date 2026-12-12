@@ -78,6 +78,7 @@ let buildAnf verbosity (options : compilerOptions) elapsed
     ANF_Intrinsics.canonicalizeProgram registries.AST_to_ANF.functionIds
       registries.AST_to_ANF.funcReg
       (ANF.Program (functions, ANF.Return ANF.UnitLiteral))
+    |> ConstantData.rewriteProgram registries.AST_to_ANF.functionIds
   in
   if shouldDumpIR verbosity options.dumpANF then
     printANFProgram options "=== ANF (before optimization) ===" anfProgram;

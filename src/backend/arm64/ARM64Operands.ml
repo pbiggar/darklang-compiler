@@ -258,6 +258,15 @@ let loadImmediate dest value =
         else []
     | None -> [ Symbolic.MOVZ (dest, 0, 0) ]
 
+(* X10 = X29 + offset, for a slot too far for an immediate *)
+let farStackAddress offset =
+  if offset < 0 then
+    loadImmediate Symbolic.X10 (Int64.of_int (neg offset))
+    @ [ Symbolic.SUB_reg (Symbolic.X10, Symbolic.X29, Symbolic.X10) ]
+  else
+    loadImmediate Symbolic.X10 (Int64.of_int offset)
+    @ [ Symbolic.ADD_reg (Symbolic.X10, Symbolic.X29, Symbolic.X10) ]
+
 (*
    Generate ARM64 instructions to load a stack slot into a register
    Stack slots are accessed relative to FP (X29)
@@ -282,10 +291,7 @@ let loadStackSlot dest offset =
         Symbolic.ADD_imm (Symbolic.X10, Symbolic.X29, offset land 0xffff);
         Symbolic.LDR (dest, Symbolic.X10, 0);
       ]
-  else
-    Error
-      (Printf.sprintf "Stack offset %d exceeds supported range (-4095 to +4095)"
-         offset)
+  else Ok (farStackAddress offset @ [ Symbolic.LDR (dest, Symbolic.X10, 0) ])
 
 (*
    Load an integer or managed-string operand for a native CLI helper call.
@@ -328,7 +334,4 @@ let storeStackSlot src offset =
         Symbolic.ADD_imm (Symbolic.X10, Symbolic.X29, offset land 0xffff);
         Symbolic.STR (src, Symbolic.X10, 0);
       ]
-  else
-    Error
-      (Printf.sprintf "Stack offset %d exceeds supported range (-4095 to +4095)"
-         offset)
+  else Ok (farStackAddress offset @ [ Symbolic.STR (src, Symbolic.X10, 0) ])
