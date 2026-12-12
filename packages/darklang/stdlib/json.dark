@@ -165,6 +165,156 @@ let __scanObject(source: String, index: Int64, length: Int64): Int64 =
                                 if rest < 0 then rest else Stdlib.Int64.bitwiseAnd(rest, 4294967295)
                         else Stdlib.Json.__failAt(afterTrivia)
 
+// Decoders look inside text __parseRoot has already checked, so finding where a nested value
+// ends needs no checking: strings to their closing quote, containers to their closing bracket.
+// Answers what __scanValue answers there, including the one-field hint for objects.
+let __skipValue(source: String, index: Int64, length: Int64): Int64 =
+    if index >= length then Stdlib.Json.__failAt(length)
+    else
+        let byte = __raw_get_byte(__string_to_rawptr(source), index + 16) in
+        if byte == 34 then Stdlib.Json.__skipString(source, index + 1, length)
+        else if byte == 91 then Stdlib.Json.__skipContainer(source, index + 1, length, 1, false, false, false)
+        else if byte == 123 then Stdlib.Json.__skipContainer(source, index + 1, length, 1, true, false, false)
+        else Stdlib.Json.__skipScalar(source, index + 1, length)
+
+let __skipString(source: String, index: Int64, length: Int64): Int64 =
+    if index >= length then Stdlib.Json.__failAt(length)
+    else
+        let byte = __raw_get_byte(__string_to_rawptr(source), index + 16) in
+        if byte == 34 then index + 1
+        else if byte == 92 then Stdlib.Json.__skipString(source, index + 2, length)
+        else Stdlib.Json.__skipString(source, index + 1, length)
+
+let __skipScalar(source: String, index: Int64, length: Int64): Int64 =
+    if index >= length then index
+    else
+        let byte = __raw_get_byte(__string_to_rawptr(source), index + 16) in
+        if byte == 44 || byte == 93 || byte == 125 || byte == 32 || byte == 10 || byte == 13 || byte == 9 || byte == 47 then index
+        else Stdlib.Json.__skipScalar(source, index + 1, length)
+
+// `content`: something other than trivia at depth 1; `comma`: a comma at depth 1.
+let __skipContainer(source: String, index: Int64, length: Int64, depth: Int64, isObject: Bool, content: Bool, comma: Bool): Int64 =
+    if index >= length then Stdlib.Json.__failAt(length)
+    else
+        let byte = __raw_get_byte(__string_to_rawptr(source), index + 16) in
+        if byte == 32 || byte == 10 || byte == 13 || byte == 9 then
+            Stdlib.Json.__skipContainer(source, index + 1, length, depth, isObject, content, comma)
+        else if byte == 34 then
+            let after = Stdlib.Json.__skipString(source, index + 1, length) in
+            if after < 0 then after
+            else Stdlib.Json.__skipContainer(source, after, length, depth, isObject, true, comma)
+        else if byte == 93 || byte == 125 then
+            if depth == 1 then
+                if isObject && content && Stdlib.Bool.not(comma) then Stdlib.Int64.bitwiseOr(index + 1, 4611686018427387904)
+                else index + 1
+            else Stdlib.Json.__skipContainer(source, index + 1, length, depth - 1, isObject, true, comma)
+        else if byte == 91 || byte == 123 then
+            Stdlib.Json.__skipContainer(source, index + 1, length, depth + 1, isObject, true, comma)
+        else if byte == 44 then
+            Stdlib.Json.__skipContainer(source, index + 1, length, depth, isObject, content, comma || depth == 1)
+        else if byte == 47 then
+            let after = Stdlib.AltJson.__skipTrivia(source, index, length) in
+            if after < 0 then Stdlib.Json.__failAt(length)
+            else if after == index then Stdlib.Json.__failAt(index)
+            else Stdlib.Json.__skipContainer(source, after, length, depth, isObject, content, comma)
+        else Stdlib.Json.__skipContainer(source, index + 1, length, depth, isObject, true, comma)
+
+// What generated decoders read: the text, and where each list and object in it ends, found
+// in one pass after the root scan. Without it a decoder found its children's ends by scanning
+// them, and they theirs, so each byte was read once per container around it.
+// `ends` is a hash table by start: each 8-byte slot holds (start + 1) << 32 | end, bit 31 set
+// for an object with one field.
+type __Source = { text: String, ends: Blob }
+
+let __sourceOf(text: String, root: Stdlib.Json.__InternalValueView): Stdlib.Json.__Source =
+    let length = Stdlib.String.__byteLength(text) in
+    let start = Stdlib.Json.__viewStart(root) in
+    let slots = Stdlib.Json.__tableSize(2 * Stdlib.Json.__countContainers(text, start, length, 0), 2) in
+    let table = __raw_alloc(16 + slots * 8) in
+    let _ = __raw_write_word(table, 0, 1) in
+    let _ = __raw_write_word(table, 8, slots * 8) in
+    let _ = Stdlib.Blob.__zeroBytes(table, 16, slots * 8) in
+    let byte = __raw_get_byte(__string_to_rawptr(text), start + 16) in
+    let _ =
+        if byte == 91 || byte == 123 then
+            Stdlib.Json.__indexContainer(text, table, slots - 1, start, start + 1, length, byte == 123, false, false)
+        else 0 in
+    Stdlib.Json.__Source { text = text, ends = __rawptr_to_blob(table) }
+
+let __tableSize(need: Int64, size: Int64): Int64 =
+    if size >= need then size else Stdlib.Json.__tableSize(need, size * 2)
+
+let __countContainers(text: String, index: Int64, length: Int64, count: Int64): Int64 =
+    if index >= length then count
+    else
+        let byte = __raw_get_byte(__string_to_rawptr(text), index + 16) in
+        if byte == 34 then
+            let after = Stdlib.Json.__skipString(text, index + 1, length) in
+            if after < 0 then count else Stdlib.Json.__countContainers(text, after, length, count)
+        else if byte == 91 || byte == 123 then Stdlib.Json.__countContainers(text, index + 1, length, count + 1)
+        else if byte == 47 then
+            let after = Stdlib.AltJson.__skipTrivia(text, index, length) in
+            if after <= index then count else Stdlib.Json.__countContainers(text, after, length, count)
+        else Stdlib.Json.__countContainers(text, index + 1, length, count)
+
+// Records where the container opened at `open` ends, and every container inside it; answers
+// what __skipValue answers for it. `content` and `comma` are as in __skipContainer.
+let __indexContainer(text: String, table: RawPtr, mask: Int64, open: Int64, index: Int64, length: Int64, isObject: Bool, content: Bool, comma: Bool): Int64 =
+    if index >= length then length
+    else
+        let byte = __raw_get_byte(__string_to_rawptr(text), index + 16) in
+        if byte == 32 || byte == 10 || byte == 13 || byte == 9 then
+            Stdlib.Json.__indexContainer(text, table, mask, open, index + 1, length, isObject, content, comma)
+        else if byte == 34 then
+            let after = Stdlib.Json.__skipString(text, index + 1, length) in
+            if after < 0 then length
+            else Stdlib.Json.__indexContainer(text, table, mask, open, after, length, isObject, true, comma)
+        else if byte == 93 || byte == 125 then
+            let single = isObject && content && Stdlib.Bool.not(comma) in
+            let endIndex = if single then Stdlib.Int64.bitwiseOr(index + 1, 2147483648) else index + 1 in
+            let _ = Stdlib.Json.__storeEnd(table, mask, Stdlib.Json.__slotFor(open, mask), Stdlib.Int64.bitwiseOr(Stdlib.Int64.shiftLeft(open + 1, 32), endIndex)) in
+            if single then Stdlib.Int64.bitwiseOr(index + 1, 4611686018427387904) else index + 1
+        else if byte == 91 || byte == 123 then
+            let nested = Stdlib.Json.__indexContainer(text, table, mask, index, index + 1, length, byte == 123, false, false) in
+            Stdlib.Json.__indexContainer(text, table, mask, open, Stdlib.Int64.bitwiseAnd(nested, 4294967295), length, isObject, true, comma)
+        else if byte == 44 then
+            Stdlib.Json.__indexContainer(text, table, mask, open, index + 1, length, isObject, content, true)
+        else if byte == 47 then
+            let after = Stdlib.AltJson.__skipTrivia(text, index, length) in
+            if after <= index then length
+            else Stdlib.Json.__indexContainer(text, table, mask, open, after, length, isObject, content, comma)
+        else Stdlib.Json.__indexContainer(text, table, mask, open, index + 1, length, isObject, true, comma)
+
+let __slotFor(start: Int64, mask: Int64): Int64 =
+    Stdlib.Int64.bitwiseAnd(Stdlib.Int64.shiftRight(start * -7046029254386353131, 32), mask)
+
+let __storeEnd(table: RawPtr, mask: Int64, slot: Int64, entry: Int64): Int64 =
+    if __raw_get<Int64>(table, 16 + slot * 8) == 0 then
+        let _ = __raw_write_word(table, 16 + slot * 8, entry) in
+        slot
+    else Stdlib.Json.__storeEnd(table, mask, Stdlib.Int64.bitwiseAnd(slot + 1, mask), entry)
+
+let __findEnd(table: RawPtr, mask: Int64, key: Int64, slot: Int64): Int64 =
+    let entry = __raw_get<Int64>(table, 16 + slot * 8) in
+    if entry == 0 then -1
+    else if Stdlib.Int64.shiftRight(entry, 32) == key then
+        let endIndex = Stdlib.Int64.bitwiseAnd(entry, 2147483647) in
+        if Stdlib.Int64.bitwiseAnd(entry, 2147483648) != 0 then Stdlib.Int64.bitwiseOr(endIndex, 4611686018427387904)
+        else endIndex
+    else Stdlib.Json.__findEnd(table, mask, key, Stdlib.Int64.bitwiseAnd(slot + 1, mask))
+
+// __skipValue, with containers' ends looked up instead of scanned.
+let __skipIn(src: Stdlib.Json.__Source, index: Int64, limit: Int64): Int64 =
+    if index >= limit then Stdlib.Json.__failAt(limit)
+    else
+        let byte = __raw_get_byte(__string_to_rawptr(src.text), index + 16) in
+        if byte == 91 || byte == 123 then
+            let table = __blob_to_rawptr(src.ends) in
+            let mask = Stdlib.Int64.shiftRight(__raw_get<Int64>(table, 8), 3) - 1 in
+            let found = Stdlib.Json.__findEnd(table, mask, index + 1, Stdlib.Json.__slotFor(index, mask)) in
+            if found < 0 then Stdlib.Json.__skipValue(src.text, index, limit) else found
+        else Stdlib.Json.__skipValue(src.text, index, limit)
+
 // The first byte from index at which text stops spelling word.
 let __literalFailure(source: String, index: Int64, length: Int64, word: String, offset: Int64): Int64 =
     if offset >= Stdlib.String.__byteLength(word) then -1
@@ -261,24 +411,28 @@ let __viewListIsEmpty(items: List<Stdlib.Json.__InternalValueView>): Bool =
 let __viewText(source: String, view: Stdlib.Json.__InternalValueView): String =
     Stdlib.String.__byteSlice(source, Stdlib.Json.__viewStart(view), Stdlib.Json.__viewEnd(view))
 
-let __copyRaw(source: String, view: Stdlib.Json.__InternalValueView): String =
+let __copyRaw(src: Stdlib.Json.__Source, view: Stdlib.Json.__InternalValueView): String =
+    let source = src.text in
     Stdlib.Json.__viewText(source, view)
 
 let __viewByte(source: String, view: Stdlib.Json.__InternalValueView): Int64 =
     Stdlib.String.__byteAtUnchecked(source, Stdlib.Json.__viewStart(view))
 
-let __isNull(source: String, view: Stdlib.Json.__InternalValueView): Bool =
+let __isNull(src: Stdlib.Json.__Source, view: Stdlib.Json.__InternalValueView): Bool =
+    let source = src.text in
     Stdlib.Json.__viewEnd(view) - Stdlib.Json.__viewStart(view) == 4
     && Stdlib.String.__byteSlice(source, Stdlib.Json.__viewStart(view), Stdlib.Json.__viewEnd(view)) == "null"
 
-let __boolValue(source: String, view: Stdlib.Json.__InternalValueView): Stdlib.Option.Option<Bool> =
+let __boolValue(src: Stdlib.Json.__Source, view: Stdlib.Json.__InternalValueView): Stdlib.Option.Option<Bool> =
+    let source = src.text in
     let byte = Stdlib.Json.__viewByte(source, view) in
     let text = Stdlib.Json.__viewText(source, view) in
     if byte == 116 && text == "true" then Stdlib.Option.Option.Some(true)
     else if byte == 102 && text == "false" then Stdlib.Option.Option.Some(false)
     else Stdlib.Option.Option.None
 
-let __stringValue(source: String, view: Stdlib.Json.__InternalValueView): Stdlib.Option.Option<String> =
+let __stringValue(src: Stdlib.Json.__Source, view: Stdlib.Json.__InternalValueView): Stdlib.Option.Option<String> =
+    let source = src.text in
     if Stdlib.String.__byteAtUnchecked(source, Stdlib.Json.__viewStart(view)) != 34 then Stdlib.Option.Option.None
     else
         match Stdlib.AltJson.__parseString(source, Stdlib.Json.__viewStart(view), Stdlib.Json.__viewEnd(view)) with
@@ -291,14 +445,15 @@ let __isNumber(source: String, view: Stdlib.Json.__InternalValueView): Bool =
     let byte = Stdlib.Json.__viewByte(source, view) in
     byte == 45 || (byte >= 48 && byte <= 57)
 
-let __collectArrayItems(source: String, index: Int64, limit: Int64): Stdlib.Option.Option<List<Stdlib.Json.__InternalValueView>> =
+let __collectArrayItems(src: Stdlib.Json.__Source, index: Int64, limit: Int64): Stdlib.Option.Option<List<Stdlib.Json.__InternalValueView>> =
+    let source = src.text in
     let current = Stdlib.AltJson.__skipTrivia(source, index, limit) in
     if current < 0 || current >= limit then Stdlib.Option.Option.None
     else if __raw_get_byte(__string_to_rawptr(source), current + 16) == 93 then
         if current + 1 == limit then Stdlib.Option.Option.Some([])
         else Stdlib.Option.Option.None
     else
-        let scannedValue = Stdlib.Json.__scanValue(source, current, limit) in
+        let scannedValue = Stdlib.Json.__skipIn(src, current, limit) in
         if scannedValue < 0 then Stdlib.Option.Option.None
         else
             let afterValue = Stdlib.Int64.bitwiseAnd(scannedValue, 4294967295) in
@@ -314,31 +469,34 @@ let __collectArrayItems(source: String, index: Int64, limit: Int64): Stdlib.Opti
                 if separator == 93 && afterTrivia + 1 == limit then
                     Stdlib.Option.Option.Some([value])
                 else if separator == 44 then
-                    match Stdlib.Json.__collectArrayItems(source, afterTrivia + 1, limit) with
+                    match Stdlib.Json.__collectArrayItems(src, afterTrivia + 1, limit) with
                     | Some(rest) ->
                         Stdlib.Option.Option.Some(
                             Stdlib.List.push(rest, value))
                     | None -> Stdlib.Option.Option.None
                 else Stdlib.Option.Option.None
 
-let __arrayItems(source: String, view: Stdlib.Json.__InternalValueView): Stdlib.Option.Option<List<Stdlib.Json.__InternalValueView>> =
+let __arrayItems(src: Stdlib.Json.__Source, view: Stdlib.Json.__InternalValueView): Stdlib.Option.Option<List<Stdlib.Json.__InternalValueView>> =
+    let source = src.text in
     if Stdlib.Json.__viewByte(source, view) != 91 then Stdlib.Option.Option.None
-    else Stdlib.Json.__collectArrayItems(source, Stdlib.Json.__viewStart(view) + 1, Stdlib.Json.__viewEnd(view))
+    else Stdlib.Json.__collectArrayItems(src, Stdlib.Json.__viewStart(view) + 1, Stdlib.Json.__viewEnd(view))
 
-let __arrayStart(source: String, view: Stdlib.Json.__InternalValueView): Int64 =
+let __arrayStart(src: Stdlib.Json.__Source, view: Stdlib.Json.__InternalValueView): Int64 =
+    let source = src.text in
     if Stdlib.Json.__viewByte(source, view) != 91 then -1
     else Stdlib.Json.__viewStart(view) + 1
 
 // Streaming list traversal. Results other than -1 and -2 are packed item
 // views; flagged single-field objects intentionally have a negative value.
-let __arrayNext(source: String, arrayView: Stdlib.Json.__InternalValueView, nextIndex: Int64): Stdlib.Json.__InternalValueView =
+let __arrayNext(src: Stdlib.Json.__Source, arrayView: Stdlib.Json.__InternalValueView, nextIndex: Int64): Stdlib.Json.__InternalValueView =
+    let source = src.text in
     let limit = Stdlib.Json.__viewEnd(arrayView) in
     let current = Stdlib.AltJson.__skipTrivia(source, nextIndex, limit) in
     if current < 0 || current >= limit then -2
     else if __raw_get_byte(__string_to_rawptr(source), current + 16) == 93 then
         if current + 1 == limit then -1 else -2
     else
-        let scannedValue = Stdlib.Json.__scanValue(source, current, limit) in
+        let scannedValue = Stdlib.Json.__skipIn(src, current, limit) in
         if scannedValue < 0 then -2
         else
             let plainView = Stdlib.Int64.bitwiseOr(Stdlib.Int64.shiftLeft(current, 32), Stdlib.Int64.bitwiseAnd(scannedValue, 4294967295)) in
@@ -346,7 +504,8 @@ let __arrayNext(source: String, arrayView: Stdlib.Json.__InternalValueView, next
                 Stdlib.Int64.bitwiseOr(plainView, -9223372036854775808)
             else plainView
 
-let __arrayAfter(source: String, arrayView: Stdlib.Json.__InternalValueView, itemView: Stdlib.Json.__InternalValueView): Int64 =
+let __arrayAfter(src: Stdlib.Json.__Source, arrayView: Stdlib.Json.__InternalValueView, itemView: Stdlib.Json.__InternalValueView): Int64 =
+    let source = src.text in
     let limit = Stdlib.Json.__viewEnd(arrayView) in
     let afterTrivia = Stdlib.AltJson.__skipTrivia(source, Stdlib.Json.__viewEnd(itemView), limit) in
     if afterTrivia < 0 || afterTrivia >= limit then -2
@@ -356,7 +515,8 @@ let __arrayAfter(source: String, arrayView: Stdlib.Json.__InternalValueView, ite
         else if separator == 44 then afterTrivia + 1
         else -2
 
-let __collectObjectFields(source: String, index: Int64, limit: Int64): Stdlib.Option.Option<List<(String * Stdlib.Json.__InternalValueView)>> =
+let __collectObjectFields(src: Stdlib.Json.__Source, index: Int64, limit: Int64): Stdlib.Option.Option<List<(String * Stdlib.Json.__InternalValueView)>> =
+    let source = src.text in
     let current = Stdlib.AltJson.__skipTrivia(source, index, limit) in
     if current < 0 || current >= limit then Stdlib.Option.Option.None
     else if __raw_get_byte(__string_to_rawptr(source), current + 16) == 125 then
@@ -371,7 +531,7 @@ let __collectObjectFields(source: String, index: Int64, limit: Int64): Stdlib.Op
                 Stdlib.Option.Option.None
             else
                 let valueStart = Stdlib.AltJson.__skipTrivia(source, colon + 1, limit) in
-                let scannedValue = Stdlib.Json.__scanValue(source, valueStart, limit) in
+                let scannedValue = Stdlib.Json.__skipIn(src, valueStart, limit) in
                 if scannedValue < 0 then Stdlib.Option.Option.None
                 else
                     let afterValue = Stdlib.Int64.bitwiseAnd(scannedValue, 4294967295) in
@@ -389,18 +549,20 @@ let __collectObjectFields(source: String, index: Int64, limit: Int64): Stdlib.Op
                         if separator == 125 && afterTrivia + 1 == limit then
                             Stdlib.Option.Option.Some([field])
                         else if separator == 44 then
-                            match Stdlib.Json.__collectObjectFields(source, afterTrivia + 1, limit) with
+                            match Stdlib.Json.__collectObjectFields(src, afterTrivia + 1, limit) with
                             | Some(rest) ->
                                 Stdlib.Option.Option.Some(
                                     Stdlib.List.push(rest, field))
                             | None -> Stdlib.Option.Option.None
                         else Stdlib.Option.Option.None
 
-let __objectFields(source: String, view: Stdlib.Json.__InternalValueView): Stdlib.Option.Option<List<(String * Stdlib.Json.__InternalValueView)>> =
+let __objectFields(src: Stdlib.Json.__Source, view: Stdlib.Json.__InternalValueView): Stdlib.Option.Option<List<(String * Stdlib.Json.__InternalValueView)>> =
+    let source = src.text in
     if Stdlib.Json.__viewByte(source, view) != 123 then Stdlib.Option.Option.None
-    else Stdlib.Json.__collectObjectFields(source, Stdlib.Json.__viewStart(view) + 1, Stdlib.Json.__viewEnd(view))
+    else Stdlib.Json.__collectObjectFields(src, Stdlib.Json.__viewStart(view) + 1, Stdlib.Json.__viewEnd(view))
 
-let __collectObjectFieldMap(source: String, index: Int64, limit: Int64, acc: Dict<String, Stdlib.Json.__InternalValueView>): Stdlib.Option.Option<Dict<String, Stdlib.Json.__InternalValueView>> =
+let __collectObjectFieldMap(src: Stdlib.Json.__Source, index: Int64, limit: Int64, acc: Dict<String, Stdlib.Json.__InternalValueView>): Stdlib.Option.Option<Dict<String, Stdlib.Json.__InternalValueView>> =
+    let source = src.text in
     let current = Stdlib.AltJson.__skipTrivia(source, index, limit) in
     if current < 0 || current >= limit then Stdlib.Option.Option.None
     else if __raw_get_byte(__string_to_rawptr(source), current + 16) == 125 then
@@ -415,7 +577,7 @@ let __collectObjectFieldMap(source: String, index: Int64, limit: Int64, acc: Dic
                 Stdlib.Option.Option.None
             else
                 let valueStart = Stdlib.AltJson.__skipTrivia(source, colon + 1, limit) in
-                let scannedValue = Stdlib.Json.__scanValue(source, valueStart, limit) in
+                let scannedValue = Stdlib.Json.__skipIn(src, valueStart, limit) in
                 if scannedValue < 0 then Stdlib.Option.Option.None
                 else
                     let afterValue = Stdlib.Int64.bitwiseAnd(scannedValue, 4294967295) in
@@ -436,13 +598,14 @@ let __collectObjectFieldMap(source: String, index: Int64, limit: Int64, acc: Dic
                         let separator = __raw_get_byte(__string_to_rawptr(source), afterTrivia + 16) in
                         if separator == 125 && afterTrivia + 1 == limit then Stdlib.Option.Option.Some(nextAcc)
                         else if separator == 44 then
-                            Stdlib.Json.__collectObjectFieldMap(source, afterTrivia + 1, limit, nextAcc)
+                            Stdlib.Json.__collectObjectFieldMap(src, afterTrivia + 1, limit, nextAcc)
                         else Stdlib.Option.Option.None
 
-let __objectFieldMap(source: String, view: Stdlib.Json.__InternalValueView): Stdlib.Option.Option<Dict<String, Stdlib.Json.__InternalValueView>> =
+let __objectFieldMap(src: Stdlib.Json.__Source, view: Stdlib.Json.__InternalValueView): Stdlib.Option.Option<Dict<String, Stdlib.Json.__InternalValueView>> =
+    let source = src.text in
     if Stdlib.Json.__viewByte(source, view) != 123 then Stdlib.Option.Option.None
     else
-        Stdlib.Json.__collectObjectFieldMap(source, Stdlib.Json.__viewStart(view) + 1, Stdlib.Json.__viewEnd(view), Dict { })
+        Stdlib.Json.__collectObjectFieldMap(src, Stdlib.Json.__viewStart(view) + 1, Stdlib.Json.__viewEnd(view), Dict { })
 
 let __fieldNames(fields: List<(String * Stdlib.Json.__InternalValueView)>): List<String> =
     if Stdlib.List.isEmpty(fields) then []
@@ -455,11 +618,12 @@ let __fieldNames(fields: List<(String * Stdlib.Json.__InternalValueView)>): List
 // therefore borrow the bytes between the first colon and the final brace
 // without rescanning the complete payload. If decoding fails, generated code
 // falls back to __enumObject to recover the exact public error classification.
-let __enumCandidate(source: String, view: Stdlib.Json.__InternalValueView): Stdlib.Json.__InternalEnumObject =
+let __enumCandidate(src: Stdlib.Json.__Source, view: Stdlib.Json.__InternalValueView): Stdlib.Json.__InternalEnumObject =
+    let source = src.text in
     let start = Stdlib.Json.__viewStart(view) in
     let endIndex = Stdlib.Json.__viewEnd(view) in
     if Stdlib.Bool.not(Stdlib.Json.__viewHasSingleField(view)) then
-        Stdlib.Json.__enumObject(source, view)
+        Stdlib.Json.__enumObject(src, view)
     else if Stdlib.Json.__viewByte(source, view) != 123
        || endIndex <= start + 1
        || __raw_get_byte(__string_to_rawptr(source), endIndex - 1 + 16) != 125 then
@@ -486,8 +650,9 @@ let __enumCandidate(source: String, view: Stdlib.Json.__InternalValueView): Stdl
                             key,
                             Stdlib.Json.__makeView(valueStart, valueEnd))
 
-let __enumObject(source: String, view: Stdlib.Json.__InternalValueView): Stdlib.Json.__InternalEnumObject =
-    match Stdlib.Json.__objectFields(source, view) with
+let __enumObject(src: Stdlib.Json.__Source, view: Stdlib.Json.__InternalValueView): Stdlib.Json.__InternalEnumObject =
+    let source = src.text in
+    match Stdlib.Json.__objectFields(src, view) with
     | None -> Stdlib.Json.__InternalEnumObject.EnumNotObject
     | Some(fields) ->
         match fields with
@@ -501,8 +666,9 @@ let __enumObject(source: String, view: Stdlib.Json.__InternalValueView): Stdlib.
                 Stdlib.Json.__fieldNames(fields))
 
 // {"Some":[..]} or {"None":[..]}, the tagged form of an Option.
-let __isTaggedOption(source: String, view: Stdlib.Json.__InternalValueView): Bool =
-    match Stdlib.Json.__enumObject(source, view) with
+let __isTaggedOption(src: Stdlib.Json.__Source, view: Stdlib.Json.__InternalValueView): Bool =
+    let source = src.text in
+    match Stdlib.Json.__enumObject(src, view) with
     | EnumOneField(name, _) -> name == "Some" || name == "None"
     | _ -> false
 
@@ -742,7 +908,8 @@ let __integerLexeme(text: String): Stdlib.Option.Option<String> =
         | None -> Stdlib.Option.Option.None
         | Some(value) -> Stdlib.Option.Option.Some(Stdlib.Json.__normalizeIntegerMagnitude(value)))
 
-let __viewInt(source: String, value: Stdlib.Json.__InternalValueView): Stdlib.Option.Option<Int> =
+let __viewInt(src: Stdlib.Json.__Source, value: Stdlib.Json.__InternalValueView): Stdlib.Option.Option<Int> =
+    let source = src.text in
     if Stdlib.Json.__isNumber(source, value) then
         let text = Stdlib.Json.__viewText(source, value) in
         match Stdlib.Int.parse(text) with
@@ -756,60 +923,71 @@ let __viewInt(source: String, value: Stdlib.Json.__InternalValueView): Stdlib.Op
                 | Error(_) -> Stdlib.Option.Option.None
     else Stdlib.Option.Option.None
 
-let __viewInt8(source: String, value: Stdlib.Json.__InternalValueView): Stdlib.Option.Option<Int8> =
-    match Stdlib.Json.__viewInt(source, value) with
+let __viewInt8(src: Stdlib.Json.__Source, value: Stdlib.Json.__InternalValueView): Stdlib.Option.Option<Int8> =
+    let source = src.text in
+    match Stdlib.Json.__viewInt(src, value) with
     | Some(integer) -> Stdlib.Int.toInt8(integer)
     | None -> Stdlib.Option.Option.None
 
-let __viewInt16(source: String, value: Stdlib.Json.__InternalValueView): Stdlib.Option.Option<Int16> =
-    match Stdlib.Json.__viewInt(source, value) with
+let __viewInt16(src: Stdlib.Json.__Source, value: Stdlib.Json.__InternalValueView): Stdlib.Option.Option<Int16> =
+    let source = src.text in
+    match Stdlib.Json.__viewInt(src, value) with
     | Some(integer) -> Stdlib.Int.toInt16(integer)
     | None -> Stdlib.Option.Option.None
 
-let __viewInt32(source: String, value: Stdlib.Json.__InternalValueView): Stdlib.Option.Option<Int32> =
-    match Stdlib.Json.__viewInt(source, value) with
+let __viewInt32(src: Stdlib.Json.__Source, value: Stdlib.Json.__InternalValueView): Stdlib.Option.Option<Int32> =
+    let source = src.text in
+    match Stdlib.Json.__viewInt(src, value) with
     | Some(integer) -> Stdlib.Int.toInt32(integer)
     | None -> Stdlib.Option.Option.None
 
-let __viewInt64(source: String, value: Stdlib.Json.__InternalValueView): Stdlib.Option.Option<Int64> =
-    match Stdlib.Json.__viewInt(source, value) with
+let __viewInt64(src: Stdlib.Json.__Source, value: Stdlib.Json.__InternalValueView): Stdlib.Option.Option<Int64> =
+    let source = src.text in
+    match Stdlib.Json.__viewInt(src, value) with
     | Some(integer) -> Stdlib.Int.toInt64(integer)
     | None -> Stdlib.Option.Option.None
 
-let __viewInt128(source: String, value: Stdlib.Json.__InternalValueView): Stdlib.Option.Option<Int128> =
-    match Stdlib.Json.__viewInt(source, value) with
+let __viewInt128(src: Stdlib.Json.__Source, value: Stdlib.Json.__InternalValueView): Stdlib.Option.Option<Int128> =
+    let source = src.text in
+    match Stdlib.Json.__viewInt(src, value) with
     | Some(integer) -> Stdlib.Int.toInt128(integer)
     | None -> Stdlib.Option.Option.None
 
-let __viewUInt8(source: String, value: Stdlib.Json.__InternalValueView): Stdlib.Option.Option<UInt8> =
-    match Stdlib.Json.__viewInt(source, value) with
+let __viewUInt8(src: Stdlib.Json.__Source, value: Stdlib.Json.__InternalValueView): Stdlib.Option.Option<UInt8> =
+    let source = src.text in
+    match Stdlib.Json.__viewInt(src, value) with
     | Some(integer) -> Stdlib.Int.toUInt8(integer)
     | None -> Stdlib.Option.Option.None
 
-let __viewUInt16(source: String, value: Stdlib.Json.__InternalValueView): Stdlib.Option.Option<UInt16> =
-    match Stdlib.Json.__viewInt(source, value) with
+let __viewUInt16(src: Stdlib.Json.__Source, value: Stdlib.Json.__InternalValueView): Stdlib.Option.Option<UInt16> =
+    let source = src.text in
+    match Stdlib.Json.__viewInt(src, value) with
     | Some(integer) -> Stdlib.Int.toUInt16(integer)
     | None -> Stdlib.Option.Option.None
 
-let __viewUInt32(source: String, value: Stdlib.Json.__InternalValueView): Stdlib.Option.Option<UInt32> =
-    match Stdlib.Json.__viewInt(source, value) with
+let __viewUInt32(src: Stdlib.Json.__Source, value: Stdlib.Json.__InternalValueView): Stdlib.Option.Option<UInt32> =
+    let source = src.text in
+    match Stdlib.Json.__viewInt(src, value) with
     | Some(integer) -> Stdlib.Int.toUInt32(integer)
     | None -> Stdlib.Option.Option.None
 
-let __viewUInt64(source: String, value: Stdlib.Json.__InternalValueView): Stdlib.Option.Option<UInt64> =
-    match Stdlib.Json.__viewInt(source, value) with
+let __viewUInt64(src: Stdlib.Json.__Source, value: Stdlib.Json.__InternalValueView): Stdlib.Option.Option<UInt64> =
+    let source = src.text in
+    match Stdlib.Json.__viewInt(src, value) with
     | Some(integer) -> Stdlib.Int.toUInt64(integer)
     | None -> Stdlib.Option.Option.None
 
-let __viewUInt128(source: String, value: Stdlib.Json.__InternalValueView): Stdlib.Option.Option<UInt128> =
-    match Stdlib.Json.__viewInt(source, value) with
+let __viewUInt128(src: Stdlib.Json.__Source, value: Stdlib.Json.__InternalValueView): Stdlib.Option.Option<UInt128> =
+    let source = src.text in
+    match Stdlib.Json.__viewInt(src, value) with
     | Some(integer) -> Stdlib.Int.toUInt128(integer)
     | None -> Stdlib.Option.Option.None
 
-let __viewFloat(source: String, value: Stdlib.Json.__InternalValueView): Stdlib.Option.Option<Float> =
+let __viewFloat(src: Stdlib.Json.__Source, value: Stdlib.Json.__InternalValueView): Stdlib.Option.Option<Float> =
+    let source = src.text in
     if Stdlib.Json.__isNumber(source, value) then Stdlib.AltJson.__numberToFloat(Stdlib.Json.__viewText(source, value))
     else
-        match Stdlib.Json.__stringValue(source, value) with
+        match Stdlib.Json.__stringValue(src, value) with
         | Some(text) ->
             if text == "NaN" then Stdlib.Option.Option.Some(Stdlib.Float64.__nan())
             else if text == "Infinity" then Stdlib.Option.Option.Some(Stdlib.Float64.__infinity())
@@ -817,33 +995,38 @@ let __viewFloat(source: String, value: Stdlib.Json.__InternalValueView): Stdlib.
             else Stdlib.Option.Option.None
         | None -> Stdlib.Option.Option.None
 
-let __viewFloat32(source: String, value: Stdlib.Json.__InternalValueView): Stdlib.Option.Option<Float32> =
-    match Stdlib.Json.__viewFloat(source, value) with
+let __viewFloat32(src: Stdlib.Json.__Source, value: Stdlib.Json.__InternalValueView): Stdlib.Option.Option<Float32> =
+    let source = src.text in
+    match Stdlib.Json.__viewFloat(src, value) with
     | Some(wide) -> Stdlib.Option.Option.Some(Stdlib.Float32.fromFloat64(wide))
     | None -> Stdlib.Option.Option.None
 
-let __viewDecimal(source: String, value: Stdlib.Json.__InternalValueView): Stdlib.Option.Option<Decimal> =
+let __viewDecimal(src: Stdlib.Json.__Source, value: Stdlib.Json.__InternalValueView): Stdlib.Option.Option<Decimal> =
+    let source = src.text in
     if Stdlib.Json.__isNumber(source, value) then Stdlib.AltJson.__numberToDecimal(Stdlib.Json.__viewText(source, value))
     else Stdlib.Option.Option.None
 
-let __viewChar(source: String, value: Stdlib.Json.__InternalValueView): Stdlib.Option.Option<Char> =
-    match Stdlib.Json.__stringValue(source, value) with
+let __viewChar(src: Stdlib.Json.__Source, value: Stdlib.Json.__InternalValueView): Stdlib.Option.Option<Char> =
+    let source = src.text in
+    match Stdlib.Json.__stringValue(src, value) with
     | Some(text) ->
         if Stdlib.String.__lengthInt(text) == 1z then
             Stdlib.Option.Option.Some(Stdlib.Char.__asChar(text))
         else Stdlib.Option.Option.None
     | None -> Stdlib.Option.Option.None
 
-let __viewUuid(source: String, value: Stdlib.Json.__InternalValueView): Stdlib.Option.Option<Uuid> =
-    match Stdlib.Json.__stringValue(source, value) with
+let __viewUuid(src: Stdlib.Json.__Source, value: Stdlib.Json.__InternalValueView): Stdlib.Option.Option<Uuid> =
+    let source = src.text in
+    match Stdlib.Json.__stringValue(src, value) with
     | Some(text) ->
         match Stdlib.Uuid.parse(text) with
         | Ok(uuid) -> Stdlib.Option.Option.Some(uuid)
         | Error(_) -> Stdlib.Option.Option.None
     | None -> Stdlib.Option.Option.None
 
-let __viewDateTime(source: String, value: Stdlib.Json.__InternalValueView): Stdlib.Option.Option<DateTime> =
-    match Stdlib.Json.__stringValue(source, value) with
+let __viewDateTime(src: Stdlib.Json.__Source, value: Stdlib.Json.__InternalValueView): Stdlib.Option.Option<DateTime> =
+    let source = src.text in
+    match Stdlib.Json.__stringValue(src, value) with
     | Some(text) ->
         // JSON holds an instant: a UTC timestamp, not a bare date or an offset.
         let length = Stdlib.String.__byteLength(text) in
@@ -903,5 +1086,6 @@ let __writeTreeFields(writer: List<String>, fields: List<(String * Stdlib.AltJso
         let writer = if first then writer else Stdlib.Json.__writerSeparator(writer) in
         Stdlib.Json.__writeTreeFields(Stdlib.Json.__writeTree(Stdlib.Json.__writerFieldName(writer, name), value), rest, false)
 
-let __viewTree(source: String, view: Stdlib.Json.__InternalValueView): Stdlib.Option.Option<Stdlib.AltJson.Json> =
-    Stdlib.AltJson.parse(Stdlib.Json.__copyRaw(source, view)) |> Stdlib.Result.toOption
+let __viewTree(src: Stdlib.Json.__Source, view: Stdlib.Json.__InternalValueView): Stdlib.Option.Option<Stdlib.AltJson.Json> =
+    let source = src.text in
+    Stdlib.AltJson.parse(Stdlib.Json.__copyRaw(src, view)) |> Stdlib.Result.toOption

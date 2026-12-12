@@ -1,0 +1,12 @@
+// Nested values are found by their closing bracket; strings with escaped quotes and brackets,
+// comments and one-field objects inside lists still decode as before.
+Stdlib.Json.parse<List<List<String>>> "[[\"a]\", \"b\\\"}\"], [], [\"[{\"]]" = Ok [["a]", "b\"}"], [], ["[{"]]
+Stdlib.Json.parse<List<Stdlib.Option.Option<Int64>>> "[{\"Some\": [1]}, {\"None\": []}, {\"Some\":[ -2 ]}]" = Ok [Some 1L, None, Some (-2L)]
+Stdlib.Json.parse<List<(Int64 * Bool)>> "[ [1, true] , [2,false]/* c */,[3 ,true] ]" = Ok [(1L, true), (2L, false), (3L, true)]
+Stdlib.Json.parse<List<List<Int64>>> "[[1,2],[3,[4]]]" |> Stdlib.Result.isError = true
+// Ends looked up from the root scan's table: brackets and quotes inside comments and strings,
+// one-field objects at several depths, and many same-sized containers.
+Stdlib.Json.parse<List<List<List<Int64>>>> "[[[1],[2,3]],[[]/* ]] [[ \" */],[[4],[5]]]" = Ok [[[1L], [2L, 3L]], [[]], [[4L], [5L]]]
+Stdlib.Json.parse<List<Stdlib.Option.Option<Stdlib.Option.Option<Int64>>>> "[{\"Some\":[{\"Some\":[1]}]}, {\"Some\":[{\"None\":[]}]}, {\"None\":[]}]" = Ok [Some (Some 1L), Some None, None]
+Stdlib.Json.parse<List<(String * List<Int64>)>> "[[\"]\", [1]], [\"[\", [2, 3]], [\"}{\", []]]" = Ok [("]", [1L]), ("[", [2L, 3L]), ("}{", [])]
+let items = Stdlib.List.map (Stdlib.List.range 0L 299L) (fun i -> Stdlib.String.join ["[", Stdlib.Int64.toString (i % 10L), "]"] "") in Stdlib.Json.parse<List<List<Int64>>> (Stdlib.String.join ["[", Stdlib.String.join items ",", "]"] "") == Ok (Stdlib.List.map (Stdlib.List.range 0L 299L) (fun i -> [i % 10L])) = true

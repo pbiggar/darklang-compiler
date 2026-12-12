@@ -40,7 +40,7 @@ let __skipTrivia(source: String, index: Int64, length: Int64): Int64 =
     if index >= length then index
     else
         let byte = __raw_get_byte(__string_to_rawptr(source), index + 16) in
-        if Stdlib.AltJson.__isWhitespace(byte) then
+        if byte == 32 || byte == 9 || byte == 10 || byte == 13 then
             Stdlib.AltJson.__skipTrivia(source, index + 1, length)
         else if byte == 47 && index + 1 < length then
             let next = __raw_get_byte(__string_to_rawptr(source), index + 1 + 16) in

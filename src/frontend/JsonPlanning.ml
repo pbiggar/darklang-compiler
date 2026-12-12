@@ -283,11 +283,7 @@ let error (env : env) value =
 
 let jsonErrorType = AST.TSum ("Darklang.Stdlib.Json.ParseError.ParseError", [])
 let valueViewType = AST.TInt64
-
-let pathPartType =
-  AST.TSum ("Darklang.Stdlib.Json.ParseError.JsonPath.Part.Part", [])
-
-let pathType = AST.TList pathPartType
+let sourceType = AST.TRecord ("Darklang.Stdlib.Json.__Source", [])
 
 let resultType okType =
   AST.TSum ("Darklang.Stdlib.Result.Result", [ okType; jsonErrorType ])
@@ -410,6 +406,42 @@ let rec typeReference (env : env) typ =
   | AST.TTuple [] | AST.TTuple [ _ ] | AST.TInternalRawPtr | AST.TNever ->
       unary "TVariable" (StringLiteral (CheckingDiagnostics.typeToString typ))
 
+(* Decoders take no path. The part a parent puts around a child is added to
+   the child's failure on its way out (ParseError.__underIndex and friends), so
+   a decode that succeeds builds no path. A path here is the parts not yet
+   added, innermost first. *)
+type pathPart = PathIndex of expr | PathField of expr | PathRoot
+
+let pathExpr (env : env) path =
+  let part = function
+    | PathIndex index ->
+        constructor env "Darklang.Stdlib.Json.ParseError.JsonPath.Part.Part"
+          "Index"
+          (Some (call env "Darklang.Stdlib.Int.fromInt64" [ index ]))
+    | PathField name ->
+        constructor env "Darklang.Stdlib.Json.ParseError.JsonPath.Part.Part"
+          "Field" (Some name)
+    | PathRoot ->
+        constructor env "Darklang.Stdlib.Json.ParseError.JsonPath.Part.Part"
+          "Root" None
+  in
+  ListLiteral (List.map part path)
+
+let underPath (env : env) typ path decoded =
+  let under name extra inner =
+    TypeApp
+      ( resolveFunction env ("Darklang.Stdlib.Json.ParseError." ^ name),
+        [ checkedType typ ],
+        args (inner :: extra) )
+  in
+  List.fold_left
+    (fun inner part ->
+      match part with
+      | PathIndex index -> under "__underIndex" [ index ] inner
+      | PathField name -> under "__underField" [ name ] inner
+      | PathRoot -> under "__underRoot" [] inner)
+    decoded path
+
 let cantMatch (env : env) typ raw path =
   error env
     (constructor env "Darklang.Stdlib.Json.ParseError.ParseError"
@@ -418,7 +450,8 @@ let cantMatch (env : env) typ raw path =
           [
             typeReference env typ;
             raw;
-            call env "Darklang.Stdlib.Json.ParseError.__copyPath" [ path ];
+            call env "Darklang.Stdlib.Json.ParseError.__copyPath"
+              [ pathExpr env path ];
           ]))
 
 let rawSource (env : env) source raw =
@@ -1184,7 +1217,7 @@ and ensureDecoderWith (env : env) name decode typ (state : state) =
   | None ->
       let functionId, state = reserveFunction name state in
       let bindings, state =
-        freshBindings [ "__source"; "__view"; "__path" ] state
+        freshBindings [ "__source"; "__view" ] state
       in
       let env = { env with symbols = state.symbols } in
       let binding name =
@@ -1201,9 +1234,8 @@ and ensureDecoderWith (env : env) name decode typ (state : state) =
             checkedParams
               (args
                  [
-                   (binding "__source", AST.TString);
+                   (binding "__source", sourceType);
                    (binding "__view", valueViewType);
-                   (binding "__path", pathType);
                  ]);
           returnType = checkedType (resultType typ);
           bodyType = checkedType (resultType typ);
@@ -1217,7 +1249,7 @@ and ensureDecoderWith (env : env) name decode typ (state : state) =
       let* body, nextState =
         decode env typ
           (local "__source" bindings)
-          (local "__view" bindings) (local "__path" bindings) reserved
+          (local "__view" bindings) [] reserved
       in
       let completed = { placeholder with body } in
       Ok
@@ -1230,7 +1262,10 @@ and ensureDecoderWith (env : env) name decode typ (state : state) =
 and decodeCall (env : env) typ source view path (state : state) =
   let* name, nextState = ensureDecoder env typ state in
   let currentEnv = { env with symbols = nextState.symbols } in
-  Ok (call currentEnv name [ source; view; path ], nextState)
+  Ok
+    ( underPath currentEnv (resolveJsonType env typ) path
+        (call currentEnv name [ source; view ]),
+      nextState )
 
 and sequenceDecoded (env : env) source items build (state : state) =
   let rec loop remaining current bindings =
@@ -1262,7 +1297,6 @@ and ensureListDecoder (env : env) elemType (state : state) =
             "__source";
             "__array_view";
             "__next_index";
-            "__path";
             "__index";
             "__head";
             "__after_item";
@@ -1289,10 +1323,9 @@ and ensureListDecoder (env : env) elemType (state : state) =
             checkedParams
               (args
                  [
-                   (binding "__source", AST.TString);
+                   (binding "__source", sourceType);
                    (binding "__array_view", valueViewType);
                    (binding "__next_index", AST.TInt64);
-                   (binding "__path", pathType);
                    (binding "__index", AST.TInt64);
                  ]);
           returnType = checkedType (resultType listType);
@@ -1304,14 +1337,7 @@ and ensureListDecoder (env : env) elemType (state : state) =
       let reserved =
         { state with functions = M.add name placeholder state.functions }
       in
-      let itemPath =
-        listPush env pathPartType (local "__path" bindings)
-          (constructor env "Darklang.Stdlib.Json.ParseError.JsonPath.Part.Part"
-             "Index"
-             (Some
-                (call env "Darklang.Stdlib.Int.fromInt64"
-                   [ local "__index" bindings ])))
-      in
+      let itemPath = [ PathIndex (local "__index" bindings) ] in
       let* decodedHead, nextState =
         decodeCall env elemType
           (local "__source" bindings)
@@ -1323,7 +1349,6 @@ and ensureListDecoder (env : env) elemType (state : state) =
             local "__source" bindings;
             local "__array_view" bindings;
             local "__after_item" bindings;
-            local "__path" bindings;
             BinOp (AST.Add, local "__index" bindings, Int64Literal 1L);
           ]
       in
@@ -1332,7 +1357,7 @@ and ensureListDecoder (env : env) elemType (state : state) =
           (rawSource env
              (local "__source" bindings)
              (local "__array_view" bindings))
-          (local "__path" bindings)
+          []
       in
       let decodedTailResult =
         matchExpr
@@ -1405,7 +1430,6 @@ and ensureDictDecoder (env : env) valueType (state : state) =
           [
             "__source";
             "__fields";
-            "__path";
             "__dict";
             "__entry";
             "__tail";
@@ -1433,9 +1457,8 @@ and ensureDictDecoder (env : env) valueType (state : state) =
             checkedParams
               (args
                  [
-                   (binding "__source", AST.TString);
+                   (binding "__source", sourceType);
                    (binding "__fields", viewFieldsType);
-                   (binding "__path", pathType);
                    (binding "__dict", dictType);
                  ]);
           returnType = checkedType (resultType dictType);
@@ -1455,11 +1478,7 @@ and ensureDictDecoder (env : env) valueType (state : state) =
         call env "Darklang.Stdlib.Json.__viewFieldValue"
           [ local "__entry" bindings ]
       in
-      let fieldPath =
-        listPush env pathPartType (local "__path" bindings)
-          (constructor env "Darklang.Stdlib.Json.ParseError.JsonPath.Part.Part"
-             "Field" (Some key))
-      in
+      let fieldPath = [ PathField key ] in
       let* decoded, nextState =
         decodeCall env valueType
           (local "__source" bindings)
@@ -1491,7 +1510,6 @@ and ensureDictDecoder (env : env) valueType (state : state) =
                               [
                                 local "__source" bindings;
                                 local "__tail" bindings;
-                                local "__path" bindings;
                                 withValue;
                               ],
                             resultCases env (binding "__decoded_dict")
@@ -1510,11 +1528,7 @@ and ensureDictDecoder (env : env) valueType (state : state) =
 
 and decodeEnumCase (env : env) typ typeName subst source path caseRaw
     (variant : sumVariant) (state : state) =
-  let casePath =
-    listPush env pathPartType path
-      (constructor env "Darklang.Stdlib.Json.ParseError.JsonPath.Part.Part"
-         "Field" (Some (StringLiteral variant.Types.name)))
-  in
+  let casePath = PathField (StringLiteral variant.Types.name) :: path in
   let fieldTypes =
     List.map
       (fun typ -> resolveJsonType env (applySubstitution subst typ))
@@ -1547,10 +1561,7 @@ and decodeEnumCase (env : env) typ typeName subst source path caseRaw
     List.take count fieldTypes
     |> List.mapi (fun index fieldType ->
         let argumentPath =
-          listPush env pathPartType casePath
-            (constructor env
-               "Darklang.Stdlib.Json.ParseError.JsonPath.Part.Part" "Index"
-               (Some (BigIntLiteral (Z.of_int index))))
+          PathIndex (Int64Literal (Int64.of_int index)) :: casePath
         in
         let valueId =
           match M.find_opt (List.nth valueNames index) bindings with
@@ -1588,14 +1599,13 @@ and decodeEnumCase (env : env) typ typeName subst source path caseRaw
             [
               typeReference env (List.nth fieldTypes index);
               BigIntLiteral (Z.of_int index);
-              casePath;
+              pathExpr env casePath;
             ]))
   in
   let extraPath =
-    listPush env pathPartType casePath
-      (constructor env "Darklang.Stdlib.Json.ParseError.JsonPath.Part.Part"
-         "Index"
-         (Some (BigIntLiteral (Z.of_int (List.length fieldTypes)))))
+    pathExpr env
+      (PathIndex (Int64Literal (Int64.of_int (List.length fieldTypes)))
+      :: casePath)
   in
   let extra =
     error env
@@ -1706,7 +1716,7 @@ and decodeBody (env : env) typ source view path (state : state) =
                 ( BinOp (AST.Lt, Local arrayStartId, Int64Literal 0L),
                   failure,
                   call currentEnv listDecoder
-                    [ source; view; Local arrayStartId; path; Int64Literal 0L ]
+                    [ source; view; Local arrayStartId; Int64Literal 0L ]
                 ) ),
           nextState )
   | AST.TTuple elementTypes ->
@@ -1726,10 +1736,7 @@ and decodeBody (env : env) typ source view path (state : state) =
         List.mapi
           (fun index elemType ->
             let itemPath =
-              listPush env pathPartType path
-                (constructor env
-                   "Darklang.Stdlib.Json.ParseError.JsonPath.Part.Part" "Index"
-                   (Some (BigIntLiteral (Z.of_int index))))
+              PathIndex (Int64Literal (Int64.of_int index)) :: path
             in
             let valueId =
               match M.find_opt (List.nth valueNames index) bindings with
@@ -1795,12 +1802,7 @@ and decodeBody (env : env) typ source view path (state : state) =
                       checkedTypeArgs [ AST.TString; valueViewType ],
                       args [ Local objectMapId; StringLiteral fieldName ] )
                 in
-                let fieldPath =
-                  listPush env pathPartType path
-                    (constructor env
-                       "Darklang.Stdlib.Json.ParseError.JsonPath.Part.Part"
-                       "Field" (Some (StringLiteral fieldName)))
-                in
+                let fieldPath = PathField (StringLiteral fieldName) :: path in
                 let optionArg = optionOf env concrete in
                 let* decoded, next =
                   match optionArg with
@@ -1810,8 +1812,8 @@ and decodeBody (env : env) typ source view path (state : state) =
                       in
                       let currentEnv = { env with symbols = next.symbols } in
                       Ok
-                        ( call currentEnv name
-                            [ source; Local fieldRawId; fieldPath ],
+                        ( underPath currentEnv concrete fieldPath
+                            (call currentEnv name [ source; Local fieldRawId ]),
                           next )
                   | None ->
                       decodeCall env concrete source (Local fieldRawId)
@@ -1826,14 +1828,14 @@ and decodeBody (env : env) typ source view path (state : state) =
                     (constructor env
                        "Darklang.Stdlib.Json.ParseError.ParseError"
                        "RecordMissingField"
-                       (tuplePayload [ StringLiteral fieldName; path ]))
+                       (tuplePayload [ StringLiteral fieldName; pathExpr env path ]))
                 in
                 let duplicate =
                   error env
                     (constructor env
                        "Darklang.Stdlib.Json.ParseError.ParseError"
                        "RecordDuplicateField"
-                       (tuplePayload [ StringLiteral fieldName; path ]))
+                       (tuplePayload [ StringLiteral fieldName; pathExpr env path ]))
                 in
                 let continue decoded =
                   matchExpr
@@ -1897,7 +1899,7 @@ and decodeBody (env : env) typ source view path (state : state) =
                      "Some"
                      [ PVariable objectFieldsId ])
                   (call currentEnv dictDecoder
-                     [ source; Local objectFieldsId; path; empty ]);
+                     [ source; Local objectFieldsId; empty ]);
                 makeCase PWildcard failure;
               ] ),
           nextState )
@@ -1961,7 +1963,8 @@ and decodeTaggedSum (env : env) typ typeName typeArgs source view path
         error env
           (constructor env "Darklang.Stdlib.Json.ParseError.ParseError"
              "EnumInvalidCasename"
-             (tuplePayload [ typeReference env typ; Local caseNameId; path ]))
+             (tuplePayload
+                [ typeReference env typ; Local caseNameId; pathExpr env path ]))
       in
       let oneField =
         matchExpr
@@ -1971,7 +1974,8 @@ and decodeTaggedSum (env : env) typ typeName typeArgs source view path
         error env
           (constructor env "Darklang.Stdlib.Json.ParseError.ParseError"
              "EnumTooManyCases"
-             (tuplePayload [ typeReference env typ; Local caseNamesId; path ]))
+             (tuplePayload
+                [ typeReference env typ; Local caseNamesId; pathExpr env path ]))
       in
       let checkedOneField = oneField in
       let objectBody =
@@ -2507,6 +2511,9 @@ let rewriteProgramWithSession ?(generics = M.empty)
           "Darklang.Stdlib.Int64.toString";
           "Darklang.Stdlib.Int8.toString";
           "Darklang.Stdlib.Json.ParseError.__copyPath";
+          "Darklang.Stdlib.Json.ParseError.__underIndex";
+          "Darklang.Stdlib.Json.ParseError.__underField";
+          "Darklang.Stdlib.Json.ParseError.__underRoot";
           "Darklang.Stdlib.Json.__arrayAfter";
           "Darklang.Stdlib.Json.__arrayItems";
           "Darklang.Stdlib.Json.__arrayNext";
@@ -2519,6 +2526,7 @@ let rewriteProgramWithSession ?(generics = M.empty)
           "Darklang.Stdlib.Json.__objectFieldMap";
           "Darklang.Stdlib.Json.__objectFields";
           "Darklang.Stdlib.Json.__parseRoot";
+          "Darklang.Stdlib.Json.__sourceOf";
           "Darklang.Stdlib.Json.__serializeFloat";
           "Darklang.Stdlib.Json.__stringValue";
           "Darklang.Stdlib.Json.__viewChar";
@@ -2735,14 +2743,6 @@ let rewriteProgramWithSession ?(generics = M.empty)
                 call finalPlanningEnv "Darklang.Stdlib.Json.__parseRoot"
                   [ Local sourceId ]
               in
-              let rootPath =
-                ListLiteral
-                  [
-                    constructor finalPlanningEnv
-                      "Darklang.Stdlib.Json.ParseError.JsonPath.Part.Part"
-                      "Root" None;
-                  ]
-              in
               ( Let
                   ( LPVariable sourceId,
                     source,
@@ -2756,8 +2756,16 @@ let rewriteProgramWithSession ?(generics = M.empty)
                                 (constructorPattern planningEnv
                                    "Darklang.Stdlib.Result.Result" "Ok"
                                    [ PVariable viewId ])
-                                (call finalPlanningEnv (decoderName concrete)
-                                   [ Local sourceId; Local viewId; rootPath ]);
+                                (underPath finalPlanningEnv concrete
+                                   [ PathRoot ]
+                                   (call finalPlanningEnv
+                                      (decoderName concrete)
+                                      [
+                                        call finalPlanningEnv
+                                          "Darklang.Stdlib.Json.__sourceOf"
+                                          [ Local sourceId; Local viewId ];
+                                        Local viewId;
+                                      ]));
                               makeCase
                                 (constructorPattern planningEnv
                                    "Darklang.Stdlib.Result.Result" "Error"

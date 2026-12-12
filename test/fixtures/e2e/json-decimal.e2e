@@ -6,3 +6,5 @@ Stdlib.Json.parse<Decimal> "19.90" = Stdlib.Result.Result.Ok 19.90dec
 Stdlib.Json.parse<Decimal> "-1.5e2" |> Stdlib.Result.map Stdlib.Decimal.toString = Stdlib.Result.Result.Ok "-150"
 Stdlib.Json.parse<Decimal> "25e-3" |> Stdlib.Result.map Stdlib.Decimal.toString = Stdlib.Result.Result.Ok "0.025"
 Stdlib.Json.parse<Decimal> "\"1.5\"" |> Stdlib.Result.isError = true
+Stdlib.Json.parse<Decimal> "1E-28" |> Stdlib.Result.map Stdlib.Decimal.toString = Stdlib.Result.Result.Ok "0.0000000000000000000000000001"
+Stdlib.Json.parse<Decimal> "7.922816251426434E+28" |> Stdlib.Result.isError = true

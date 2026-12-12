@@ -43,6 +43,49 @@ module ParseError =
           Stdlib.Json.ParseError.JsonPath.Part.Part,
           Stdlib.Json.ParseError.JsonPath.Part.Part>(path, fun part -> Stdlib.Json.ParseError.__copyPathPart(part))
 
+  // Generated decoders pass no path down. A failure gets the part around it on its way out,
+  // at the end, since a path lists its innermost part first.
+  let __underIndex<'a>(result: Stdlib.Result.Result<'a, Stdlib.Json.ParseError.ParseError>, index: Int64): Stdlib.Result.Result<'a, Stdlib.Json.ParseError.ParseError> =
+      match result with
+      | Ok(_) -> result
+      | Error(e) ->
+          Stdlib.Result.Result.Error(Stdlib.Json.ParseError.__outer(e,
+              Stdlib.Json.ParseError.JsonPath.Part.Part.Index(Stdlib.Int.fromInt64(index))))
+
+  let __underField<'a>(result: Stdlib.Result.Result<'a, Stdlib.Json.ParseError.ParseError>, name: String): Stdlib.Result.Result<'a, Stdlib.Json.ParseError.ParseError> =
+      match result with
+      | Ok(_) -> result
+      | Error(e) ->
+          Stdlib.Result.Result.Error(Stdlib.Json.ParseError.__outer(e,
+              Stdlib.Json.ParseError.JsonPath.Part.Part.Field(Stdlib.Json.ParseError.__copyString(name))))
+
+  let __underRoot<'a>(result: Stdlib.Result.Result<'a, Stdlib.Json.ParseError.ParseError>): Stdlib.Result.Result<'a, Stdlib.Json.ParseError.ParseError> =
+      match result with
+      | Ok(_) -> result
+      | Error(e) ->
+          Stdlib.Result.Result.Error(Stdlib.Json.ParseError.__outer(e, Stdlib.Json.ParseError.JsonPath.Part.Part.Root))
+
+  let __outer(e: Stdlib.Json.ParseError.ParseError, part: Stdlib.Json.ParseError.JsonPath.Part.Part): Stdlib.Json.ParseError.ParseError =
+      match e with
+      | CantMatchWithType(typ, json, path) ->
+          Stdlib.Json.ParseError.ParseError.CantMatchWithType(typ, json, Stdlib.Json.ParseError.__withOuter(path, part))
+      | EnumExtraField(rawJson, path) ->
+          Stdlib.Json.ParseError.ParseError.EnumExtraField(rawJson, Stdlib.Json.ParseError.__withOuter(path, part))
+      | EnumMissingField(typ, index, path) ->
+          Stdlib.Json.ParseError.ParseError.EnumMissingField(typ, index, Stdlib.Json.ParseError.__withOuter(path, part))
+      | EnumInvalidCasename(typ, caseName, path) ->
+          Stdlib.Json.ParseError.ParseError.EnumInvalidCasename(typ, caseName, Stdlib.Json.ParseError.__withOuter(path, part))
+      | EnumTooManyCases(typ, cases, path) ->
+          Stdlib.Json.ParseError.ParseError.EnumTooManyCases(typ, cases, Stdlib.Json.ParseError.__withOuter(path, part))
+      | RecordDuplicateField(fieldName, path) ->
+          Stdlib.Json.ParseError.ParseError.RecordDuplicateField(fieldName, Stdlib.Json.ParseError.__withOuter(path, part))
+      | RecordMissingField(fieldName, path) ->
+          Stdlib.Json.ParseError.ParseError.RecordMissingField(fieldName, Stdlib.Json.ParseError.__withOuter(path, part))
+      | NotJson(_, _) -> e
+
+  let __withOuter(path: List<Stdlib.Json.ParseError.JsonPath.Part.Part>, part: Stdlib.Json.ParseError.JsonPath.Part.Part): List<Stdlib.Json.ParseError.JsonPath.Part.Part> =
+      Stdlib.List.reverse(Stdlib.List.push(Stdlib.List.reverse(path), part))
+
   let toString(branchId: Uuid, e: ParseError): String =
     match e with
     | CantMatchWithType(typ, json, path) ->
