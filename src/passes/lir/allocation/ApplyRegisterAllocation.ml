@@ -45,7 +45,7 @@ open SpillOperands
    FP register value is already physical after float allocation
    No registers to allocate
 *)
-let applyToInstr arch mapping instr =
+let applyOne arch mapping instr =
   match instr with
   | LIR.Phi _ -> []
   | LIR.FPhi _ -> []
@@ -1014,3 +1014,10 @@ let applyToInstr arch mapping instr =
         | _ -> []
       in
       [ floatToStrInstr ] @ storeInstrs
+
+let applyToInstr arch mapping instr =
+  let instrs = applyOne arch mapping instr in
+  let save = LIR.SaveRegs ([ pairTemp ], []) in
+  let restore = LIR.RestoreRegs ([ pairTemp ], []) in
+  let count i = List.length (List.filter (( = ) i) instrs) in
+  if count save > count restore then instrs @ [ restore ] else instrs

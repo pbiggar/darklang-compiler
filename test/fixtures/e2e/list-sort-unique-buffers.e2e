@@ -1,0 +1,19 @@
+// sortByComparator answers what the interpreter merge sort answers, also for comparators that
+// are not a consistent order or that fail partway.
+let xs = Stdlib.List.map (Stdlib.List.range 0L 99L) (fun i -> (i * 37L) % 101L) in Stdlib.List.sortByComparator xs (fun a b -> if a < b then -1z else if a > b then 1z else 0z) == Ok (Stdlib.List.sort xs) = true
+let xs = Stdlib.List.map (Stdlib.List.range 0L 64L) (fun i -> (i * 13L) % 17L) in Stdlib.List.sortByComparator xs (fun a b -> if a < b then -1z else 1z) == Stdlib.List.SortByComparatorHelpers.mergeSort xs (fun a b -> if a < b then -1z else 1z) = true
+let xs = Stdlib.List.map (Stdlib.List.range 0L 64L) (fun i -> ((i * 7L) % 5L, i)) in Stdlib.List.sortByComparator xs (fun (a, _) (b, _) -> if a < b then -1z else if a > b then 1z else 0z) == Stdlib.List.SortByComparatorHelpers.mergeSort xs (fun (a, _) (b, _) -> if a < b then -1z else if a > b then 1z else 0z) = true
+let xs = Stdlib.List.map (Stdlib.List.range 0L 40L) (fun i -> (i * 11L) % 23L) in Stdlib.List.sortByComparator xs (fun a b -> if (a + b) % 7L == 0L then -1z else if a > b then 1z else 0z) == Stdlib.List.SortByComparatorHelpers.mergeSort xs (fun a b -> if (a + b) % 7L == 0L then -1z else if a > b then 1z else 0z) = true
+let xs = Stdlib.List.map (Stdlib.List.range 0L 40L) (fun i -> (i * 11L) % 23L) in Stdlib.List.sortByComparator xs (fun a b -> if a == 13L then 5z else if b == 2L then -7z else if a < b then -1z else 1z) == Stdlib.List.SortByComparatorHelpers.mergeSort xs (fun a b -> if a == 13L then 5z else if b == 2L then -7z else if a < b then -1z else 1z) = true
+Stdlib.List.sortByComparator ["pear", "fig", "apple", "fig"] (fun a b -> if Stdlib.String.length a < Stdlib.String.length b then -1z else if Stdlib.String.length a > Stdlib.String.length b then 1z else 0z) = Ok ["fig", "fig", "pear", "apple"]
+Stdlib.List.sortByComparator [42L] (fun _ _ -> 9z) = Ok [42L]
+
+// unique keeps the first of each value in order; NaNs never equal each other
+Stdlib.List.unique ["b", "a", "b", "c", "a"] = ["b", "a", "c"]
+Stdlib.List.unique [0.0, -0.0, 0.0 / 0.0, 1.0, 0.0 / 0.0, 1.0] |> Stdlib.List.length = 4L
+Stdlib.List.unique [(1L, "x"), (2L, "y"), (1L, "x"), (1L, "z")] = [(1L, "x"), (2L, "y"), (1L, "z")]
+let xs = Stdlib.List.map (Stdlib.List.range 0L 2999L) (fun i -> (i * 7919L) % 1009L) in Stdlib.List.unique xs == Stdlib.List.reverse (Stdlib.List.fold xs [] (fun acc x -> if Stdlib.List.contains acc x then acc else Stdlib.List.push acc x)) = true
+Stdlib.List.uniqueBy ["apple", "avocado", "banana", "blueberry", "cherry"] (fun s -> Stdlib.String.first s 1L) = ["apple", "banana", "cherry"]
+let xs = Stdlib.List.map (Stdlib.List.range 0L 2999L) (fun i -> i) in Stdlib.List.uniqueBy xs (fun i -> (i * 31L) % 97L) == Stdlib.List.range 0L 96L = true
+Stdlib.List.unique [ Stdlib.String.toBytes "b", Stdlib.String.toBytes "a", Stdlib.String.toBytes "b", Stdlib.String.toBytes "" ] = [ Stdlib.String.toBytes "b", Stdlib.String.toBytes "a", Stdlib.String.toBytes "" ]
+let xs = Stdlib.List.map (Stdlib.List.range 0L 999L) (fun i -> ((i % 37L, Stdlib.Int64.toString (i % 5L)), i % 2L == 0L)) in Stdlib.List.unique xs == Stdlib.List.reverse (Stdlib.List.fold xs [] (fun acc x -> if Stdlib.List.contains acc x then acc else Stdlib.List.push acc x)) = true

@@ -46,3 +46,19 @@ Stdlib.Blob.toString (Stdlib.Blob.fromList ([244uy, 144uy, 128uy, 128uy])) = Err
 Stdlib.Blob.fromHex "é" = Error "Invalid hex string: 'é' is not a hex digit (0-9, a-f, A-F)"
 Stdlib.Blob.fromHex "aé" = Error "Invalid hex string: 'é' is not a hex digit (0-9, a-f, A-F)"
 Stdlib.Blob.fromHex "a😀" = Error "Invalid hex string: '😀' is not a hex digit (0-9, a-f, A-F)"
+
+// Base64 writes and reads one buffer; every padding length and both alphabets
+Stdlib.Base64.encode (Stdlib.Blob.fromString "") = ""
+Stdlib.Base64.encode (Stdlib.Blob.fromString "f") = "Zg=="
+Stdlib.Base64.encode (Stdlib.Blob.fromString "fo") = "Zm8="
+Stdlib.Base64.encode (Stdlib.Blob.fromString "foo") = "Zm9v"
+Stdlib.Base64.encode (Stdlib.Blob.fromString "foobar!") = "Zm9vYmFyIQ=="
+Stdlib.Base64.encode (Stdlib.Blob.fromList [251uy, 255uy, 191uy]) = "+/+/"
+Stdlib.Base64.urlEncode (Stdlib.Blob.fromList [251uy, 255uy, 191uy]) = "-_-_"
+(match Stdlib.Base64.decode "-_-_" with | Ok b -> Stdlib.Blob.toHex b | Error e -> e) = "FBFFBF"
+(match Stdlib.Base64.decode "Zm9vYmFyIQ==" with | Ok b -> Stdlib.Blob.toHex b | Error e -> e) = "666F6F62617221"
+(match Stdlib.Base64.decode "Zm8" with | Ok b -> Stdlib.Blob.toHex b | Error e -> e) = "666F"
+Stdlib.Base64.decode "Zm=v" = Error "Not a valid base64 string"
+Stdlib.Base64.decode "Zg==Zg==" = Error "Not a valid base64 string"
+Stdlib.Base64.decode "Z" = Error "Not a valid base64 string"
+let b = Stdlib.Blob.fromList (Stdlib.List.map (Stdlib.List.range 0L 4999L) (fun i -> Stdlib.Option.withDefault (Stdlib.UInt8.fromInt64 (i % 256L)) 0uy)) in Stdlib.Base64.decode (Stdlib.Base64.encode b) == Ok b = true

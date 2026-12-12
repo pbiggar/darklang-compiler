@@ -137,8 +137,60 @@ let __reverseByIndexHelper<'a>(list: List<a>, index: Int64, acc: List<a>): List<
         | Some(v) ->
             Stdlib.List.__reverseByIndexHelper<a>(list, index - 1, Stdlib.List.__pushBack<a>(acc, v))
 
+// The interpreter's merge sort (`SortByComparatorHelpers.mergeSort`) over a flat buffer: the same
+// split into even and odd positions and the same comparisons in the same order, so a comparator
+// that is inconsistent, or that fails partway, gives the same answer. The buffer holds the
+// elements, then two work areas of `length` words; its words borrow from `list`.
 let sortByComparator(list: List<'a>, fn: 'a -> 'a -> Int): Result.Result<List<'a>, String> =
-  SortByComparatorHelpers.mergeSort(list, fn)
+    match list with
+    | [] -> Ok([])
+    | _ ->
+        let length = Stdlib.List.__length<a>(list) in
+        let bytes = length * 24 in
+        let buffer = __raw_alloc(bytes) in
+        let _ = Stdlib.List.__sortFill<a>(list, buffer, 0) in
+        let failed = Stdlib.List.__comparatorSort<a>(buffer, fn, 0, 8, length, length * 8, length * 16) in
+        let result =
+            match failed with
+            | Some(returned) ->
+                Error($"Expected comparator function to return -1, 0, or 1, but it returned {Stdlib.display returned}")
+            | None -> Ok(Stdlib.List.__sortedDigits<a>(buffer, length * 8, length, Stdlib.List.__empty<a>())) in
+        let _ = __raw_free_sized(buffer, bytes) in
+        result
+
+// Sorts the `count` elements at byte `source`, `stride` apart, into `out`, using `scratch` (both
+// `count` words). Answers what the comparator returned when it was not -1, 0 or 1.
+let __comparatorSort<'a>(buffer: RawPtr, fn: 'a -> 'a -> Int, source: Int64, stride: Int64, count: Int64, out: Int64, scratch: Int64): Stdlib.Option.Option<Int> =
+    if count == 1 then
+        let _ = __raw_write_word(buffer, out, __raw_get<Int64>(buffer, source)) in
+        None
+    else
+        let leftCount = (count + 1) / 2 in
+        match Stdlib.List.__comparatorSort<a>(buffer, fn, source, stride * 2, leftCount, scratch, out) with
+        | Some(returned) -> Some(returned)
+        | None ->
+            let right = scratch + leftCount * 8 in
+            match Stdlib.List.__comparatorSort<a>(buffer, fn, source + stride, stride * 2, count - leftCount, right, out + leftCount * 8) with
+            | Some(returned) -> Some(returned)
+            | None -> Stdlib.List.__comparatorMerge<a>(buffer, fn, scratch, right, right, scratch + count * 8, out)
+
+// Merges the byte ranges [left, leftEnd) and [right, rightEnd) to `out`; 0 takes the left one.
+let __comparatorMerge<'a>(buffer: RawPtr, fn: 'a -> 'a -> Int, left: Int64, leftEnd: Int64, right: Int64, rightEnd: Int64, out: Int64): Stdlib.Option.Option<Int> =
+    if left >= leftEnd then
+        let _ = Stdlib.List.__sortCopy(buffer, right, rightEnd, out) in
+        None
+    else if right >= rightEnd then
+        let _ = Stdlib.List.__sortCopy(buffer, left, leftEnd, out) in
+        None
+    else
+        let returned = fn(__raw_get<a>(buffer, left), __raw_get<a>(buffer, right)) in
+        if returned == 0z || returned == -1z then
+            let _ = __raw_write_word(buffer, out, __raw_get<Int64>(buffer, left)) in
+            Stdlib.List.__comparatorMerge<a>(buffer, fn, left + 8, leftEnd, right, rightEnd, out + 8)
+        else if returned == 1z then
+            let _ = __raw_write_word(buffer, out, __raw_get<Int64>(buffer, right)) in
+            Stdlib.List.__comparatorMerge<a>(buffer, fn, left, leftEnd, right + 8, rightEnd, out + 8)
+        else Some(returned)
 
 // Canonical interpreter ordering is synthesized per concrete AOT type. A stable bottom-up merge
 // sort over a flat buffer of the elements, then one list built from it: equal values keep their
@@ -252,26 +304,122 @@ let sortBy<'a, 'b>(list: List<a>, fn: a -> b): List<a> =
     Stdlib.List.__sortByValues<b, a>(
         Stdlib.List.sort<(b * a)>(Stdlib.List.__sortByPairs<a, b>(list, fn)))
 
+// The first of each value, in list order. Positions are sorted by the values' hash, so equal
+// values sit together; `==` then decides within each run, which keeps every NaN as the
+// interpreter does. O(n log n) where values hash (Int64, Bool, Float, String, Blob).
 let unique<'a>(list: List<a>): List<a> =
-    Stdlib.List.reverse(Stdlib.List.__uniqueUnsorted(list, []))
+    match list with
+    | [] -> []
+    | _ ->
+        let length = Stdlib.List.__length<a>(list) in
+        let bytes = length * 32 in
+        let buffer = __raw_alloc(bytes) in
+        let _ = Stdlib.List.__uniqueKeep<a>(list, length, true, buffer) in
+        let kept = Stdlib.List.__uniqueCollect<a>(buffer, length, length - 1, Stdlib.List.__empty<a>()) in
+        let _ = __raw_free_sized(buffer, bytes) in
+        kept
 
-let __uniqueUnsorted<'a>(remaining: List<a>, uniqueValues: List<a>): List<a> =
-    match remaining with
-    | [] -> uniqueValues
-    | head :: tail ->
-        let next = if Stdlib.List.contains<a>(uniqueValues, head) then uniqueValues else Stdlib.List.push<a>(uniqueValues, head) in
-        Stdlib.List.__uniqueUnsorted<a>(tail, next)
-
+// The first value for each key, compared as Dict keys are. O(n log n).
 let uniqueBy<'a, 'b>(list: List<a>, fn: a -> b): List<a> =
-    Stdlib.List.reverse(Stdlib.List.__uniqueByHelper(list, fn, [], []))
+    match list with
+    | [] -> []
+    | _ ->
+        let keys = Stdlib.List.map<a, b>(list, fn) in
+        let length = Stdlib.List.__length<a>(list) in
+        let bytes = length * 32 in
+        let buffer = __raw_alloc(bytes) in
+        let _ = Stdlib.List.__uniqueKeep<b>(keys, length, false, buffer) in
+        let kept = Stdlib.List.__uniqueByCollect<a>(list, buffer, length * 24, Stdlib.List.__empty<a>()) in
+        let _ = __raw_free_sized(buffer, bytes) in
+        kept
 
-let __uniqueByHelper<'a, 'b>(remaining: List<a>, fn: a -> b, uniqueValues: List<a>, seen: List<b>): List<a> =
-    match remaining with
-    | [] -> uniqueValues
-    | value :: tail ->
-        let key = fn(value) in
-        if Stdlib.List.__keyMember<b>(seen, key) then Stdlib.List.__uniqueByHelper<a, b>(tail, fn, uniqueValues, seen)
-        else Stdlib.List.__uniqueByHelper<a, b>(tail, fn, Stdlib.List.push<a>(uniqueValues, value), Stdlib.List.push<b>(seen, key))
+// Fills `buffer` (32 bytes per key): the keys, two areas for sorting positions, and at
+// `length * 24` a word per position that is 1 where that key is the first of its kind.
+let __uniqueKeep<'a>(keys: List<a>, length: Int64, equality: Bool, buffer: RawPtr): Unit =
+    let _ = Stdlib.List.__sortFill<a>(keys, buffer, 0) in
+    let _ = Stdlib.List.__uniquePositions(buffer, length * 8, 0, length) in
+    let sorted = Stdlib.List.__uniquePasses<a>(buffer, length * 8, length * 16, length, 1, equality) in
+    Stdlib.List.__uniqueMark<a>(buffer, sorted, length * 24, equality, 0, length, 0)
+
+let __uniquePositions(buffer: RawPtr, offset: Int64, index: Int64, length: Int64): Unit =
+    if index >= length then ()
+    else
+        let _ = __raw_write_word(buffer, offset + index * 8, index) in
+        Stdlib.List.__uniquePositions(buffer, offset, index + 1, length)
+
+// A stable bottom-up merge sort of the positions by their keys; answers where they end up.
+let __uniquePasses<'a>(buffer: RawPtr, source: Int64, target: Int64, length: Int64, width: Int64, equality: Bool): Int64 =
+    if width >= length then source
+    else
+        let _ = Stdlib.List.__uniquePass<a>(buffer, source, target, length, width, 0, equality) in
+        Stdlib.List.__uniquePasses<a>(buffer, target, source, length, width * 2, equality)
+
+let __uniquePass<'a>(buffer: RawPtr, source: Int64, target: Int64, length: Int64, width: Int64, start: Int64, equality: Bool): Unit =
+    if start >= length then ()
+    else
+        let middle = if start + width < length then start + width else length in
+        let end_ = if middle + width < length then middle + width else length in
+        let _ = Stdlib.List.__uniqueMerge<a>(buffer, source + start * 8, source + middle * 8, source + middle * 8, source + end_ * 8, target + start * 8, equality) in
+        Stdlib.List.__uniquePass<a>(buffer, source, target, length, width, end_, equality)
+
+let __uniqueKey<'a>(buffer: RawPtr, positionAt: Int64): a =
+    __raw_get<a>(buffer, __raw_get<Int64>(buffer, positionAt) * 8)
+
+// `unique` groups by hash, since == also holds for values with no order (Blobs); runs are
+// then checked with ==. `uniqueBy` groups by Dict key order.
+let __uniqueOrder<'a>(equality: Bool, left: a, right: a): Int64 =
+    if equality then
+        let l = __hash<a>(left) in
+        let r = __hash<a>(right) in
+        if l < r then -1 else if l > r then 1 else 0
+    else __compare<a>(left, right)
+
+let __uniqueMerge<'a>(buffer: RawPtr, left: Int64, leftEnd: Int64, right: Int64, rightEnd: Int64, out: Int64, equality: Bool): Unit =
+    if left >= leftEnd then Stdlib.List.__sortCopy(buffer, right, rightEnd, out)
+    else if right >= rightEnd then Stdlib.List.__sortCopy(buffer, left, leftEnd, out)
+    else if Stdlib.List.__uniqueOrder<a>(equality, Stdlib.List.__uniqueKey<a>(buffer, right), Stdlib.List.__uniqueKey<a>(buffer, left)) < 0 then
+        let _ = __raw_write_word(buffer, out, __raw_get<Int64>(buffer, right)) in
+        Stdlib.List.__uniqueMerge<a>(buffer, left, leftEnd, right + 8, rightEnd, out + 8, equality)
+    else
+        let _ = __raw_write_word(buffer, out, __raw_get<Int64>(buffer, left)) in
+        Stdlib.List.__uniqueMerge<a>(buffer, left + 8, leftEnd, right, rightEnd, out + 8, equality)
+
+// Walks the sorted positions; `runStart` is where the current run of equal keys began.
+let __uniqueMark<'a>(buffer: RawPtr, sorted: Int64, flags: Int64, equality: Bool, index: Int64, length: Int64, runStart: Int64): Unit =
+    if index >= length then ()
+    else
+        let at = sorted + index * 8 in
+        let position = __raw_get<Int64>(buffer, at) in
+        let newRun = index == 0 || Stdlib.List.__uniqueOrder<a>(equality, Stdlib.List.__uniqueKey<a>(buffer, at - 8), Stdlib.List.__uniqueKey<a>(buffer, at)) != 0 in
+        let start = if newRun then index else runStart in
+        let first =
+            newRun
+            || (equality && Stdlib.Bool.not(Stdlib.List.__uniqueSeenInRun<a>(buffer, sorted, flags, start, index))) in
+        let _ = __raw_write_word(buffer, flags + position * 8, if first then 1 else 0) in
+        Stdlib.List.__uniqueMark<a>(buffer, sorted, flags, equality, index + 1, length, start)
+
+// Whether a value kept earlier in the run is `==` to the one at `index`.
+let __uniqueSeenInRun<'a>(buffer: RawPtr, sorted: Int64, flags: Int64, from: Int64, index: Int64): Bool =
+    if from >= index then false
+    else
+        let earlier = sorted + from * 8 in
+        let kept = __raw_get<Int64>(buffer, flags + __raw_get<Int64>(buffer, earlier) * 8) == 1 in
+        if kept && Stdlib.List.__uniqueKey<a>(buffer, earlier) == Stdlib.List.__uniqueKey<a>(buffer, sorted + index * 8) then true
+        else Stdlib.List.__uniqueSeenInRun<a>(buffer, sorted, flags, from + 1, index)
+
+// The kept values, read from the buffer back to front.
+let __uniqueCollect<'a>(buffer: RawPtr, length: Int64, index: Int64, acc: List<a>): List<a> =
+    if index < 0 then acc
+    else if __raw_get<Int64>(buffer, length * 24 + index * 8) == 1 then
+        Stdlib.List.__uniqueCollect<a>(buffer, length, index - 1, Stdlib.List.push<a>(acc, __raw_get<a>(buffer, index * 8)))
+    else Stdlib.List.__uniqueCollect<a>(buffer, length, index - 1, acc)
+
+let __uniqueByCollect<'a>(list: List<a>, buffer: RawPtr, flagAt: Int64, acc: List<a>): List<a> =
+    match list with
+    | [] -> Stdlib.List.reverse<a>(acc)
+    | head :: tail ->
+        let next = if __raw_get<Int64>(buffer, flagAt) == 1 then Stdlib.List.push<a>(acc, head) else acc in
+        Stdlib.List.__uniqueByCollect<a>(tail, buffer, flagAt + 8, next)
 
 // Dictionary key equality is total: NaNs, including nested NaNs, compare equal.
 // Keep the ordered scan until a dictionary optimization passes its own gates.

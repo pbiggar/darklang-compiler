@@ -398,6 +398,36 @@ let parseResponseHead(method: String, blob: Blob): Stdlib.Result.Result<Stdlib._
                   remaining = Stdlib.Blob.slice(blob, Stdlib.Int.fromInt64(bodyStart),
                                 Stdlib.Int.fromInt64(Stdlib.Blob.__byteLength(blob) - bodyStart)) })
 
+// Where the response at `offset` ends, from its head alone, after any 1xx responses: -1 while
+// the head is incomplete, -2 when only the end of the stream ends it, -3 when it is chunked.
+let __responseEnd(method: String, blob: Blob, offset: Int64, informational: Int64): Int64 =
+    if informational > 8 then -2
+    else
+        match Stdlib.__HttpWire.__line(blob, offset) with
+        | Error(Incomplete) -> -1
+        | Error(_) -> -2
+        | Ok((statusLine, afterStatus)) ->
+            match Stdlib.__HttpWire.__status(statusLine) with
+            | Error(_) -> -2
+            | Ok(status) ->
+                match Stdlib.__HttpWire.__headers(blob, afterStatus, 0, afterStatus, []) with
+                | Error(Incomplete) -> -1
+                | Error(_) -> -2
+                | Ok((headers, bodyStart)) ->
+                    if status == 101 then -2
+                    else if status < 200 then Stdlib.__HttpWire.__responseEnd(method, blob, bodyStart, informational + 1)
+                    else
+                        match Stdlib.__HttpWire.__contentLength(headers, None), Stdlib.__HttpWire.__transferEncoding(headers, false) with
+                        | Ok(maybeLength), Ok(chunked) ->
+                            if chunked && Stdlib.Option.isSome(maybeLength) then -2
+                            else if method == "HEAD" || status == 204 || status == 304 then bodyStart
+                            else if chunked then -3
+                            else
+                                match maybeLength with
+                                | Some(size) -> bodyStart + size
+                                | None -> -2
+                        | _, _ -> -2
+
 let parseResponse(method: String, endOfStream: Bool, blob: Blob): Stdlib.Result.Result<Stdlib.__HttpWire.ParsedResponse, Stdlib.__HttpWire.ParseError> =
     match Stdlib.__HttpWire.__line(blob, 0) with
     | Error(error) -> Error(error)

@@ -100,18 +100,51 @@ let __digitToString(n: Int64): String =
     | _ -> Builtin.crash("Stdlib.Int64.__digitToString expected a digit from 0 to 9")
 
 // Convert an integer to its string representation
+// The digits are written into one buffer from the end. A 64-bit division is a library call
+// on 32-bit ARM, so it is done once per nine digits; within those, x / 10 is a multiply and
+// a shift. Digits are ASCII and therefore already closed under NFC.
 let toString(n: Int64): String =
-    if n < 0 then
-        if n < -9 then
-            let quotient = n / 10 in
-            // Decimal fragments are ASCII and therefore already closed under NFC.
-            __string_concat_raw(Stdlib.Int64.toString(quotient), Stdlib.Int64.__digitToString(0 - (n - (quotient * 10))))
-        else __string_concat_raw("-", Stdlib.Int64.__digitToString(0 - n))
-    else if n < 10 then Stdlib.Int64.__digitToString(n)
+    if n >= 0 && n < 10 then Stdlib.Int64.__digitToString(n)
+    else if n == -9223372036854775808 then "-9223372036854775808"
     else
-        let quotient = n / 10 in
-        let remainder = n - (quotient * 10) in
-        __string_concat_raw(Stdlib.Int64.toString(quotient), Stdlib.Int64.__digitToString(remainder))
+        let magnitude = if n < 0 then 0 - n else n in
+        let sign = if n < 0 then 1 else 0 in
+        let length = sign + Stdlib.Int64.__digitCount(magnitude, 1, 10) in
+        let ptr = __raw_alloc(16 + Stdlib.String.__alignedDataSize(length)) in
+        let _ = __raw_write_word(ptr, 0, 1) in
+        let _ = __raw_write_word(ptr, 8, length) in
+        let first = Stdlib.Int64.__writeDigits(ptr, magnitude, 15 + length) in
+        let _ = if sign == 1 then Stdlib.Int64.__writeMinus(ptr, first - 1) else first in
+        __rawptr_to_string(ptr)
+
+let __writeMinus(ptr: RawPtr, at: Int64): Int64 =
+    let _ = __raw_write_byte(ptr, at, 45) in
+    at
+
+let __digitCount(n: Int64, count: Int64, bound: Int64): Int64 =
+    if count == 19 || n < bound then count
+    else Stdlib.Int64.__digitCount(n, count + 1, bound * 10)
+
+// Writes n's digits ending at byte `last`.
+let __writeDigits(ptr: RawPtr, n: Int64, last: Int64): Int64 =
+    if n < 1000000000 then Stdlib.Int64.__writeSmallDigits(ptr, n, last)
+    else
+        let high = n / 1000000000 in
+        let _ = Stdlib.Int64.__writeNineDigits(ptr, n - high * 1000000000, last, 9) in
+        Stdlib.Int64.__writeDigits(ptr, high, last - 9)
+
+// n / 10 is (n * 3435973837) >> 35 for any n below 2^32.
+let __writeNineDigits(ptr: RawPtr, n: Int64, at: Int64, left: Int64): Int64 =
+    if left == 0 then at
+    else
+        let quotient = Stdlib.Int64.shiftRight(n * 3435973837, 35) in
+        let _ = __raw_write_byte(ptr, at, 48 + n - quotient * 10) in
+        Stdlib.Int64.__writeNineDigits(ptr, quotient, at - 1, left - 1)
+
+let __writeSmallDigits(ptr: RawPtr, n: Int64, at: Int64): Int64 =
+    let quotient = Stdlib.Int64.shiftRight(n * 3435973837, 35) in
+    let _ = __raw_write_byte(ptr, at, 48 + n - quotient * 10) in
+    if quotient == 0 then at else Stdlib.Int64.__writeSmallDigits(ptr, quotient, at - 1)
 
 // Sum all integers in a list
 let sum(list: List<Int64>): Int64 =

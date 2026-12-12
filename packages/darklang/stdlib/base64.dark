@@ -9,92 +9,6 @@ module Darklang.Stdlib.Base64
 // Standard Base64 alphabet: A-Z, a-z, 0-9, +, /
 // URL-safe alphabet: A-Z, a-z, 0-9, -, _
 
-// Encoding lookup table (6-bit value -> character)
-let __encodeChar(n: Int64): String =
-    match n with
-
-    | 0 -> "A"
-    | 1 -> "B"
-    | 2 -> "C"
-    | 3 -> "D"
-    | 4 -> "E"
-    | 5 -> "F"
-
-    | 6 -> "G"
-    | 7 -> "H"
-    | 8 -> "I"
-    | 9 -> "J"
-    | 10 -> "K"
-    | 11 -> "L"
-
-    | 12 -> "M"
-    | 13 -> "N"
-    | 14 -> "O"
-    | 15 -> "P"
-    | 16 -> "Q"
-    | 17 -> "R"
-
-    | 18 -> "S"
-    | 19 -> "T"
-    | 20 -> "U"
-    | 21 -> "V"
-    | 22 -> "W"
-    | 23 -> "X"
-
-    | 24 -> "Y"
-    | 25 -> "Z"
-    | 26 -> "a"
-    | 27 -> "b"
-    | 28 -> "c"
-    | 29 -> "d"
-
-    | 30 -> "e"
-    | 31 -> "f"
-    | 32 -> "g"
-    | 33 -> "h"
-    | 34 -> "i"
-    | 35 -> "j"
-
-    | 36 -> "k"
-    | 37 -> "l"
-    | 38 -> "m"
-    | 39 -> "n"
-    | 40 -> "o"
-    | 41 -> "p"
-
-    | 42 -> "q"
-    | 43 -> "r"
-    | 44 -> "s"
-    | 45 -> "t"
-    | 46 -> "u"
-    | 47 -> "v"
-
-    | 48 -> "w"
-    | 49 -> "x"
-    | 50 -> "y"
-    | 51 -> "z"
-    | 52 -> "0"
-    | 53 -> "1"
-
-    | 54 -> "2"
-    | 55 -> "3"
-    | 56 -> "4"
-    | 57 -> "5"
-    | 58 -> "6"
-    | 59 -> "7"
-
-    | 60 -> "8"
-    | 61 -> "9"
-    | 62 -> "+"
-    | 63 -> "/"
-    | _ -> ""
-
-// URL-safe encoding (uses - and _ instead of + and /)
-let __encodeCharUrl(n: Int64): String =
-    if n == 62 then "-"
-    else if n == 63 then "_"
-    else Stdlib.Base64.__encodeChar(n)
-
 // Decode lookup table (character -> 6-bit value, returns -1 for invalid)
 let __decodeChar(c: Int64): Int64 =
     if c >= 65 && c <= 90 then c - 65      // A-Z -> 0-25
@@ -107,129 +21,93 @@ let __decodeChar(c: Int64): Int64 =
     else if c == 61 then -2                   // = -> padding
     else -1                                   // Invalid
 
-// Encode 3 bytes to 4 base64 characters
-let __encode3Bytes(b0: Int64, b1: Int64, b2: Int64, urlSafe: Bool): String =
-    let c0 = Stdlib.Int64.bitwiseAnd(Stdlib.Int64.shiftRight(b0, 2), 63) in
-    let c1 = Stdlib.Int64.bitwiseOr(Stdlib.Int64.shiftLeft(Stdlib.Int64.bitwiseAnd(b0, 3), 4), Stdlib.Int64.bitwiseAnd(Stdlib.Int64.shiftRight(b1, 4), 15)) in
-    let c2 = Stdlib.Int64.bitwiseOr(Stdlib.Int64.shiftLeft(Stdlib.Int64.bitwiseAnd(b1, 15), 2), Stdlib.Int64.bitwiseAnd(Stdlib.Int64.shiftRight(b2, 6), 3)) in
-    let c3 = Stdlib.Int64.bitwiseAnd(b2, 63) in
-    if urlSafe then
-        Stdlib.Base64.__encodeCharUrl(c0) +
-        Stdlib.Base64.__encodeCharUrl(c1) +
-        Stdlib.Base64.__encodeCharUrl(c2) +
-        Stdlib.Base64.__encodeCharUrl(c3)
-    else
-        Stdlib.Base64.__encodeChar(c0) +
-        Stdlib.Base64.__encodeChar(c1) +
-        Stdlib.Base64.__encodeChar(c2) +
-        Stdlib.Base64.__encodeChar(c3)
+// One output String, written in place: appending to a growing String copies it each time.
+let __encodeDigit(n: Int64, urlSafe: Bool): Int64 =
+    if n < 26 then n + 65
+    else if n < 52 then n + 71
+    else if n < 62 then n - 4
+    else if n == 62 then (if urlSafe then 45 else 43)
+    else if urlSafe then 95 else 47
 
-// Encode 2 bytes to 3 base64 characters + 1 padding
-let __encode2Bytes(b0: Int64, b1: Int64, urlSafe: Bool): String =
-    let c0 = Stdlib.Int64.bitwiseAnd(Stdlib.Int64.shiftRight(b0, 2), 63) in
-    let c1 = Stdlib.Int64.bitwiseOr(Stdlib.Int64.shiftLeft(Stdlib.Int64.bitwiseAnd(b0, 3), 4), Stdlib.Int64.bitwiseAnd(Stdlib.Int64.shiftRight(b1, 4), 15)) in
-    let c2 = Stdlib.Int64.shiftLeft(Stdlib.Int64.bitwiseAnd(b1, 15), 2) in
-    if urlSafe then
-        Stdlib.Base64.__encodeCharUrl(c0) +
-        Stdlib.Base64.__encodeCharUrl(c1) +
-        Stdlib.Base64.__encodeCharUrl(c2) + "="
-    else
-        Stdlib.Base64.__encodeChar(c0) +
-        Stdlib.Base64.__encodeChar(c1) +
-        Stdlib.Base64.__encodeChar(c2) + "="
+let __writeQuad(ptr: RawPtr, out: Int64, bits: Int64, count: Int64, urlSafe: Bool): Unit =
+    let _ = __raw_write_byte(ptr, out, Stdlib.Base64.__encodeDigit(Stdlib.Int64.bitwiseAnd(Stdlib.Int64.shiftRight(bits, 18), 63), urlSafe)) in
+    let _ = __raw_write_byte(ptr, out + 1, Stdlib.Base64.__encodeDigit(Stdlib.Int64.bitwiseAnd(Stdlib.Int64.shiftRight(bits, 12), 63), urlSafe)) in
+    let _ = __raw_write_byte(ptr, out + 2, if count < 2 then 61 else Stdlib.Base64.__encodeDigit(Stdlib.Int64.bitwiseAnd(Stdlib.Int64.shiftRight(bits, 6), 63), urlSafe)) in
+    __raw_write_byte(ptr, out + 3, if count < 3 then 61 else Stdlib.Base64.__encodeDigit(Stdlib.Int64.bitwiseAnd(bits, 63), urlSafe))
 
-// Encode 1 byte to 2 base64 characters + 2 padding
-let __encode1Byte(b0: Int64, urlSafe: Bool): String =
-    let c0 = Stdlib.Int64.bitwiseAnd(Stdlib.Int64.shiftRight(b0, 2), 63) in
-    let c1 = Stdlib.Int64.shiftLeft(Stdlib.Int64.bitwiseAnd(b0, 3), 4) in
-    if urlSafe then
-        Stdlib.Base64.__encodeCharUrl(c0) +
-        Stdlib.Base64.__encodeCharUrl(c1) + "=="
-    else
-        Stdlib.Base64.__encodeChar(c0) +
-        Stdlib.Base64.__encodeChar(c1) + "=="
-
-// Encode bytes to base64 helper
-let __encodeHelper(b: Blob, index: Int64, len: Int64, urlSafe: Bool, acc: String): String =
+let __encodeInto(b: Blob, ptr: RawPtr, index: Int64, len: Int64, out: Int64, urlSafe: Bool): Unit =
     let remaining = len - index in
-    if remaining <= 0 then
-        acc
-    else if remaining >= 3 then
-        let b0 = Stdlib.Blob.__getByte(b, index) in
-        let b1 = Stdlib.Blob.__getByte(b, index + 1) in
-        let b2 = Stdlib.Blob.__getByte(b, index + 2) in
-        let chunk = Stdlib.Base64.__encode3Bytes(b0, b1, b2, urlSafe) in
-        Stdlib.Base64.__encodeHelper(b, index + 3, len, urlSafe, acc + chunk)
-    else if remaining == 2 then
-        let b0 = Stdlib.Blob.__getByte(b, index) in
-        let b1 = Stdlib.Blob.__getByte(b, index + 1) in
-        acc + Stdlib.Base64.__encode2Bytes(b0, b1, urlSafe)
+    if remaining <= 0 then ()
     else
+        let count = if remaining >= 3 then 3 else remaining in
         let b0 = Stdlib.Blob.__getByte(b, index) in
-        acc + Stdlib.Base64.__encode1Byte(b0, urlSafe)
+        let b1 = if count > 1 then Stdlib.Blob.__getByte(b, index + 1) else 0 in
+        let b2 = if count > 2 then Stdlib.Blob.__getByte(b, index + 2) else 0 in
+        let bits = Stdlib.Int64.bitwiseOr(Stdlib.Int64.bitwiseOr(Stdlib.Int64.shiftLeft(b0, 16), Stdlib.Int64.shiftLeft(b1, 8)), b2) in
+        let _ = Stdlib.Base64.__writeQuad(ptr, out, bits, count, urlSafe) in
+        Stdlib.Base64.__encodeInto(b, ptr, index + 3, len, out + 4, urlSafe)
+
+let __encode(bytes: Blob, urlSafe: Bool): String =
+    let len = Stdlib.Blob.__byteLength(bytes) in
+    if len == 0 then ""
+    else
+        let size = ((len + 2) / 3) * 4 in
+        let ptr = __raw_alloc(16 + Stdlib.String.__alignedDataSize(size)) in
+        let _ = __raw_write_word(ptr, 0, 1) in
+        let _ = __raw_write_word(ptr, 8, size) in
+        let _ = Stdlib.Base64.__encodeInto(bytes, ptr, 0, len, 16, urlSafe) in
+        __rawptr_to_string(ptr)
 
 // Encode bytes to standard base64 string
-let encode(bytes: Blob): String =
-    Stdlib.Base64.__encodeHelper(bytes, 0, Stdlib.Blob.__byteLength(bytes), false, "")
+let encode(bytes: Blob): String = Stdlib.Base64.__encode(bytes, false)
 
 // Encode bytes to URL-safe base64 string
-let urlEncode(bytes: Blob): String =
-    Stdlib.Base64.__encodeHelper(bytes, 0, Stdlib.Blob.__byteLength(bytes), true, "")
+let urlEncode(bytes: Blob): String = Stdlib.Base64.__encode(bytes, true)
 
-// Decode 4 base64 characters to up to 3 bytes
-// Returns (bytes list, error flag)
-let __decode4Chars(c0: Int64, c1: Int64, c2: Int64, c3: Int64): (List<Int64> * Bool) =
-    let v0 = Stdlib.Base64.__decodeChar(c0) in
-    let v1 = Stdlib.Base64.__decodeChar(c1) in
-    let v2 = Stdlib.Base64.__decodeChar(c2) in
-    let v3 = Stdlib.Base64.__decodeChar(c3) in
-    // Padding is only valid as the final one or two characters.
-    if v0 == -1 || v1 == -1 || v2 == -1 || v3 == -1 ||
-       v0 == -2 || v1 == -2 || (v2 == -2 && v3 != -2) then
-        ([], true)
-    else if v2 == -2 then
-        // Two padding chars - 1 output byte
-        let b0 = Stdlib.Int64.bitwiseAnd(Stdlib.Int64.bitwiseOr(Stdlib.Int64.shiftLeft(v0, 2), Stdlib.Int64.shiftRight(v1, 4)), 255) in
-        ([b0], false)
-    else if v3 == -2 then
-        // One padding char - 2 output bytes
-        let b0 = Stdlib.Int64.bitwiseAnd(Stdlib.Int64.bitwiseOr(Stdlib.Int64.shiftLeft(v0, 2), Stdlib.Int64.shiftRight(v1, 4)), 255) in
-        let b1 = Stdlib.Int64.bitwiseAnd(Stdlib.Int64.bitwiseOr(Stdlib.Int64.shiftLeft(v1, 4), Stdlib.Int64.shiftRight(v2, 2)), 255) in
-        ([b0, b1], false)
+// Writes the bytes of each 4-character group at `out`; answers the end, or -1 if a group is not
+// base64. Padding only ends the text.
+let __decodeInto(s: String, ptr: RawPtr, index: Int64, len: Int64, out: Int64): Int64 =
+    if index >= len then out
+    else if index + 4 > len then -1
     else
-        // No padding - 3 output bytes
-        let b0 = Stdlib.Int64.bitwiseAnd(Stdlib.Int64.bitwiseOr(Stdlib.Int64.shiftLeft(v0, 2), Stdlib.Int64.shiftRight(v1, 4)), 255) in
-        let b1 = Stdlib.Int64.bitwiseAnd(Stdlib.Int64.bitwiseOr(Stdlib.Int64.shiftLeft(v1, 4), Stdlib.Int64.shiftRight(v2, 2)), 255) in
-        let b2 = Stdlib.Int64.bitwiseAnd(Stdlib.Int64.bitwiseOr(Stdlib.Int64.shiftLeft(v2, 6), v3), 255) in
-        ([b0, b1, b2], false)
-
-// Decode base64 helper
-let __decodeHelper(s: String, index: Int64, len: Int64, acc: List<Int64>): Stdlib.Result.Result<List<Int64>, String> =
-    if index >= len then
-        Ok(Stdlib.List.reverse(acc))
-    else if index + 4 > len then
-        Error("Not a valid base64 string")
-    else
-        let c0 = Stdlib.String.__byteAtUnchecked(s, index) in
-        let c1 = Stdlib.String.__byteAtUnchecked(s, index + 1) in
         let c2 = Stdlib.String.__byteAtUnchecked(s, index + 2) in
         let c3 = Stdlib.String.__byteAtUnchecked(s, index + 3) in
-        if (c2 == 61 || c3 == 61) && index + 4 != len then
-            Error("Not a valid base64 string")
+        if (c2 == 61 || c3 == 61) && index + 4 != len then -1
         else
-          let result = Stdlib.Base64.__decode4Chars(c0, c1, c2, c3) in
-          match result with
-          | (bytes, true) -> Error("Not a valid base64 string")
-          | (bytes, false) ->
-            // Prepend bytes to accumulator (in reverse order since we'll reverse at end)
-            let newAcc = Stdlib.Base64.__prependReversed(bytes, acc) in
-            Stdlib.Base64.__decodeHelper(s, index + 4, len, newAcc)
+            let v0 = Stdlib.Base64.__decodeChar(Stdlib.String.__byteAtUnchecked(s, index)) in
+            let v1 = Stdlib.Base64.__decodeChar(Stdlib.String.__byteAtUnchecked(s, index + 1)) in
+            let v2 = Stdlib.Base64.__decodeChar(c2) in
+            let v3 = Stdlib.Base64.__decodeChar(c3) in
+            if v0 < 0 || v1 < 0 || v2 == -1 || v3 == -1 || (v2 == -2 && v3 != -2) then -1
+            else
+                let _ = __raw_write_byte(ptr, out, Stdlib.Int64.bitwiseAnd(Stdlib.Int64.bitwiseOr(Stdlib.Int64.shiftLeft(v0, 2), Stdlib.Int64.shiftRight(v1, 4)), 255)) in
+                if v2 == -2 then out + 1
+                else
+                    let _ = __raw_write_byte(ptr, out + 1, Stdlib.Int64.bitwiseAnd(Stdlib.Int64.bitwiseOr(Stdlib.Int64.shiftLeft(v1, 4), Stdlib.Int64.shiftRight(v2, 2)), 255)) in
+                    if v3 == -2 then out + 2
+                    else
+                        let _ = __raw_write_byte(ptr, out + 2, Stdlib.Int64.bitwiseAnd(Stdlib.Int64.bitwiseOr(Stdlib.Int64.shiftLeft(v2, 6), v3), 255)) in
+                        Stdlib.Base64.__decodeInto(s, ptr, index + 4, len, out + 3)
 
-// Helper to prepend a list in reverse order
-let __prependReversed(bytes: List<Int64>, acc: List<Int64>): List<Int64> =
-    match bytes with
-    | [] -> acc
-    | b :: rest -> Stdlib.Base64.__prependReversed(rest, Stdlib.List.push(acc, b))
+// The bytes of padded base64 text, written straight into the Blob.
+let __decodeBlob(text: String): Stdlib.Option.Option<Blob> =
+    let length = Stdlib.String.__byteLength(text) in
+    if length == 0 then Some(Stdlib.Blob.__createZeroed(0))
+    else if length % 4 != 0 then None
+    else
+        let pads =
+            (if Stdlib.String.__byteAtUnchecked(text, length - 1) == 61 then 1 else 0)
+            + (if Stdlib.String.__byteAtUnchecked(text, length - 2) == 61 then 1 else 0) in
+        let size = (length / 4) * 3 - pads in
+        let capacity = 16 + Stdlib.Blob.__alignedDataSize(size) in
+        let ptr = __raw_alloc(capacity) in
+        if Stdlib.Base64.__decodeInto(text, ptr, 0, length, 16) != 16 + size then
+            let _ = __raw_free_sized(ptr, capacity) in
+            None
+        else
+            let _ = __raw_write_word(ptr, 0, 1) in
+            let _ = __raw_write_word(ptr, 8, size) in
+            Some(__rawptr_to_blob(ptr))
 
 // Decode base64 string to bytes
 let decode(s: String): Stdlib.Result.Result<Blob, String> =
@@ -245,6 +123,6 @@ let decode(s: String): Stdlib.Result.Result<Blob, String> =
             if remainder == 2 then s + "=="
             else if remainder == 3 then s + "="
             else s in
-        match Stdlib.Base64.__decodeHelper(padded, 0, Stdlib.String.__byteLength(padded), []) with
-        | Ok(byteList) -> Ok(Stdlib.Blob.__fromInt64List(byteList))
-        | Error(_) -> Error("Not a valid base64 string")
+        match Stdlib.Base64.__decodeBlob(padded) with
+        | Some(blob) -> Ok(blob)
+        | None -> Error("Not a valid base64 string")

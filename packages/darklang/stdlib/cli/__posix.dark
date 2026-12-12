@@ -65,10 +65,11 @@ let __copyString(text: String, ptr: RawPtr, offset: Int64): Unit =
         Stdlib.Cli.__Posix.__copyString(text, ptr, offset + 1)
 
 let __withCString(text: String, fn: RawPtr -> 'a): 'a =
-    let ptr = __mapped_alloc(Stdlib.String.__byteLength(text) + 1) in
+    let size = Stdlib.String.__byteLength(text) + 1 in
+    let ptr = __raw_alloc(size) in
     let _ = Stdlib.Cli.__Posix.__copyString(text, ptr, 0) in
     let result = fn(ptr) in
-    let _ = __mapped_free(ptr) in
+    let _ = __raw_free_sized(ptr, size) in
     result
 
 let __bufferBytes(ptr: RawPtr, offset: Int64, end_: Int64, bytes: List<Int64>): Blob =
@@ -214,8 +215,7 @@ let __intResult(rc: Int64): Stdlib.Result.Result<Int, Stdlib.Cli.Posix.Error> =
 
 let __getCurrentDirectory(): Stdlib.Result.Result<String, Stdlib.Cli.Posix.Error> =
     let ptr = __mapped_alloc(4096) in
-    // Bootstrap for checked relative paths: it cannot call shared PathIO,
-    // whose checked open would re-enter this path resolver.
+    // It cannot call shared PathIO, whose checked open goes through the path walk below.
     let rc =
         if Stdlib.Cli.__Posix.__mac() then
             Stdlib.Cli.__Posix.__withCString(".", fun name ->
@@ -232,42 +232,43 @@ let __getCurrentDirectory(): Stdlib.Result.Result<String, Stdlib.Cli.Posix.Error
     let _ = __mapped_free(ptr) in
     result
 
-let __absolute(path: String): Stdlib.Result.Result<String, Stdlib.Cli.Posix.Error> =
-    if Stdlib.String.__containsBytes(path, "\0") then Error(Stdlib.Cli.__Posix.__error(22))
-    else if Stdlib.String.startsWith(path, "/") then Ok(path)
+// The current directory's descriptor is not the walk's to close.
+let __closeWalked(fd: Int64): Unit =
+    if fd == Stdlib.Cli.__Posix.__cwdFd() then ()
     else
-        match Stdlib.Cli.__Posix.__getCurrentDirectory() with
-        | Error(e) -> Error(e)
-        | Ok(cwd) -> Ok(cwd + "/" + path)
+        let _ = Stdlib.Cli.__Posix.__close(fd) in
+        ()
 
 // The walk owns its descriptor and closes each ancestor before continuing.
 let __walkParent(fd: Int64, parts: List<String>, fn: Int64 -> String -> Stdlib.Result.Result<'a, Stdlib.Cli.Posix.Error>): Stdlib.Result.Result<'a, Stdlib.Cli.Posix.Error> =
     match parts with
     | [] ->
-        let _ = Stdlib.Cli.__Posix.__close(fd) in
+        let _ = Stdlib.Cli.__Posix.__closeWalked(fd) in
         Error(Stdlib.Cli.__Posix.__error(22))
     | name :: rest ->
         if Stdlib.List.__lengthInt(rest) == 0z then
             let result = fn(fd, name) in
-            let _ = Stdlib.Cli.__Posix.__close(fd) in
+            let _ = Stdlib.Cli.__Posix.__closeWalked(fd) in
             result
         else
             let next = Stdlib.Cli.__Posix.__withCString(name, fun ptr -> Stdlib.Cli.__Posix.__openAt(fd, ptr, Stdlib.Cli.__Posix.__directory() + Stdlib.Cli.__Posix.__nofollow(), 0)) in
-            let _ = Stdlib.Cli.__Posix.__close(fd) in
+            let _ = Stdlib.Cli.__Posix.__closeWalked(fd) in
             if next < 0 then Error(Stdlib.Cli.__Posix.__error(0 - next))
             else Stdlib.Cli.__Posix.__walkParent(next, rest, fn)
 
+// A relative path is walked from the current directory. The kernel keeps that directory's own
+// path free of symlinks, so this is the walk from `/` through getcwd, without the getcwd and the
+// opens of every folder above.
 let __withParent(path: String, fn: Int64 -> String -> Stdlib.Result.Result<'a, Stdlib.Cli.Posix.Error>): Stdlib.Result.Result<'a, Stdlib.Cli.Posix.Error> =
     if path == "" then Error(Stdlib.Cli.__Posix.__error(2))
+    else if Stdlib.String.__containsBytes(path, "\0") then Error(Stdlib.Cli.__Posix.__error(22))
     else
-        match Stdlib.Cli.__Posix.__absolute(path) with
-        | Error(e) -> Error(e)
-        | Ok(absolute) ->
-            let parts = Stdlib.List.filter(Stdlib.String.split(absolute, "/"), fun s -> s != "") in
+        let parts = Stdlib.List.filter(Stdlib.String.split(path, "/"), fun s -> s != "") in
+        if Stdlib.String.startsWith(path, "/") then
             let root = Stdlib.Cli.__Posix.__withCString("/", fun ptr -> Stdlib.Cli.__Posix.__openAt(Stdlib.Cli.__Posix.__cwdFd(), ptr, Stdlib.Cli.__Posix.__directory(), 0)) in
             if root < 0 then Error(Stdlib.Cli.__Posix.__error(0 - root))
-            else
-                Stdlib.Cli.__Posix.__walkParent(root, parts, fn)
+            else Stdlib.Cli.__Posix.__walkParent(root, parts, fn)
+        else Stdlib.Cli.__Posix.__walkParent(Stdlib.Cli.__Posix.__cwdFd(), parts, fn)
 
 let __withEntry(path: String, fn: Int64 -> RawPtr -> Stdlib.Result.Result<'a, Stdlib.Cli.Posix.Error>): Stdlib.Result.Result<'a, Stdlib.Cli.Posix.Error> =
     Stdlib.Cli.__Posix.__withParent(path, fun(fd, name) -> Stdlib.Cli.__Posix.__withCString(name, fun ptr -> fn(fd, ptr)))

@@ -24,6 +24,37 @@ let hasPredefinedKeyIntrinsic = function
   | AST.TInt64 | AST.TBool | AST.TFloat64 | AST.TString | AST.TBlob -> true
   | _ -> false
 
+(* A tuple's hash folds its elements' hashes, FNV-style, so hash-grouping
+   code (List.unique) spreads tuples out. The value is read once per element,
+   so this applies only when it is a plain local or a projection of one. *)
+let tupleHash symbols types args =
+  let rec plain = function
+    | C.Local _ -> true
+    | C.TupleAccess (value, _) -> plain value
+    | _ -> false
+  in
+  match (types, args) with
+  | [ AST.TTuple elements ], [ value ] when plain value ->
+      let hash = resolvedFunctionId symbols "__hash" in
+      Some
+        (List.fold_left
+           (fun (acc, index) element ->
+             let elementHash =
+               C.TypeApp
+                 ( hash,
+                   C.checkedTypeArgs [ element ],
+                   NonEmptyList.singleton (C.TupleAccess (value, index)) )
+             in
+             ( C.BinOp
+                 ( AST.Mul,
+                   C.BinOp (AST.BitXor, acc, elementHash),
+                   C.Int64Literal 1099511628211L ),
+               index + 1 ))
+           (C.Int64Literal (-3750763034362895579L), 0)
+           elements
+        |> fst)
+  | _ -> None
+
 let rec intrinsicallySafeKeyType = function
   | AST.TUnit | AST.TBool | AST.TInt8 | AST.TInt16 | AST.TInt32 | AST.TInt64
   | AST.TInt128 | AST.TInt | AST.TUInt8 | AST.TUInt16 | AST.TUInt32
@@ -170,6 +201,10 @@ let collectTypeApps symbols expr =
             when name <> "__dict_check_key" && (not variables)
                  && hasPredefinedKeyIntrinsic typ ->
               SS.add (name, types) specs
+          | _ when name = "__hash" && not variables -> (
+              match tupleHash symbols types args with
+              | Some expanded -> visit specs expanded
+              | None -> specs)
           | _ -> specs
         else SS.add (name, types) specs
     | C.TupleLiteral values -> many specs (C.tupleElementsToList values)
@@ -455,7 +490,10 @@ let replaceTypeAppsCore symbols registry expr =
             ^ StructuralFormat.semanticType typ)
       | "__hash", [ typ ] when hasPredefinedKeyIntrinsic typ ->
           Ok (call (S.specName name types) args)
-      | "__hash", [ _ ] -> Ok (wrap args (C.Int64Literal 0L))
+      | "__hash", [ _ ] -> (
+          match tupleHash symbols types args with
+          | Some expanded -> replace expanded
+          | None -> Ok (wrap args (C.Int64Literal 0L)))
       | "__key_eq", [ typ ] when hasPredefinedKeyIntrinsic typ ->
           Ok (call (S.specName name types) args)
       | "__key_eq", [ typ ] ->

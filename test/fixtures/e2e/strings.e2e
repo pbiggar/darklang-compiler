@@ -326,3 +326,7 @@ Stdlib.String.repeat "ab" 5L = "ababababab"
 Stdlib.String.repeat "é" 3L = "ééé"
 Stdlib.String.repeat "abc" 1L = "abc"
 Stdlib.String.repeat "abc" 0L = ""
+
+// Decoding normalizes each stretch that NFC changes, wherever it is in the text
+Stdlib.String.fromBlob (Stdlib.Blob.fromList [101uy, 204uy, 129uy, 120uy, 65uy, 204uy, 138uy, 98uy]) = Some "éxÅb"
+Stdlib.String.fromBlob (Stdlib.Blob.fromList [120uy, 101uy, 204uy, 129uy, 204uy, 163uy, 120uy, 120uy, 120uy, 120uy, 120uy, 120uy, 120uy, 120uy, 120uy, 65uy, 204uy, 138uy]) = Some "xẹ́xxxxxxxxxÅ"

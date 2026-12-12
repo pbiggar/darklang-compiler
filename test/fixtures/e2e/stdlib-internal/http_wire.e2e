@@ -32,3 +32,14 @@ Stdlib.__HttpWire.parseUrl "http://bad..host/" = Error "Invalid URL host"
    (Stdlib.String.toBlob "HTTP/1.1 200 OK\r\nContent-Length: 5\r\nTransfer-Encoding: chunked\r\n\r\n")
  |> Stdlib.Result.map (fun head -> head.mode))
   = Error (Stdlib.__HttpWire.ParseError.Invalid "Ambiguous body framing")
+
+// Where a response ends, from its head: -1 head incomplete, -2 only at close, -3 chunked
+Stdlib.__HttpWire.__responseEnd "GET" (Stdlib.String.toBlob "HTTP/1.1 200 OK\r\nContent-Length: 5\r\n\r\nhel") 0L 0L = 43L
+Stdlib.__HttpWire.__responseEnd "GET" (Stdlib.String.toBlob "HTTP/1.1 100 Continue\r\n\r\nHTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nhi") 0L 0L = 65L
+Stdlib.__HttpWire.__responseEnd "HEAD" (Stdlib.String.toBlob "HTTP/1.1 200 OK\r\nContent-Length: 5\r\n\r\n") 0L 0L = 38L
+Stdlib.__HttpWire.__responseEnd "GET" (Stdlib.String.toBlob "HTTP/1.1 200 OK\r\nContent-") 0L 0L = -1L
+Stdlib.__HttpWire.__responseEnd "GET" (Stdlib.String.toBlob "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n5\r\nhel") 0L 0L = -3L
+Stdlib.__HttpWire.__responseEnd "GET" (Stdlib.String.toBlob "HTTP/1.1 200 OK\r\n\r\nuntil close") 0L 0L = -2L
+Stdlib.__HttpWire.__responseEnd "GET" (Stdlib.String.toBlob "HTTP/1.1 101 Switching Protocols\r\n\r\n") 0L 0L = -2L
+Stdlib.__Tls13Client.__endsWithBlankLine [ Stdlib.String.toBlob "\n", Stdlib.String.toBlob "0\r\n\r", Stdlib.String.toBlob "hello\r\n" ] = true
+Stdlib.__Tls13Client.__endsWithBlankLine [ Stdlib.String.toBlob "5\r\nhello\r\n" ] = false

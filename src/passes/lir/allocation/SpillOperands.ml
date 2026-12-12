@@ -168,10 +168,13 @@ let x86SpillTempExcluding excluded =
    (unless dest conflicts with right's allocated register).
    Check if left is actually spilled (StackSlot)
    Both spilled: load left into dest, right into X12
-   Check that dest doesn't also alias R11
+   If dest aliases R11 too (a spilled dest), left goes to pairTemp, saved first;
+   ApplyRegisterAllocation restores it after the instruction
    Only left is spilled; the right operand remains in place.
    Right spilled or neither: use X12 for left, X12 for right (OK since left isn't spilled)
 *)
+let pairTemp = LIR.X4
+
 let loadSpilledPair arch mapping left right destReg =
   if not (isX86_64 arch) then
     let l = loadSpilled mapping left LIR.X12 in
@@ -203,31 +206,14 @@ let loadSpilledPair arch mapping left right destReg =
               ("loadSpilledPair: destination vreg " ^ string_of_int id
              ^ " was not allocated before x86_64 spill repair")
       in
-      let leftTemp =
-        if aliasesX86ScratchReg destPhys then
-          let name =
-            List.assoc destPhys
-              [
-                (LIR.X8, "X8");
-                (LIR.X9, "X9");
-                (LIR.X10, "X10");
-                (LIR.X11, "X11");
-                (LIR.X12, "X12");
-                (LIR.X13, "X13");
-                (LIR.X14, "X14");
-                (LIR.X15, "X15");
-                (LIR.X16, "X16");
-                (LIR.X17, "X17");
-              ]
-          in
-          Crash.crash
-            ("loadSpilledPair: destination register " ^ name
-           ^ " aliases x86_64 scratch register R11")
-        else destPhys
-      in
-      let l = loadSpilled mapping left leftTemp in
-      let r = loadSpilled mapping right LIR.X12 in
-      (l, r)
+      if aliasesX86ScratchReg destPhys then
+        let reg, loads = loadSpilled mapping left pairTemp in
+        let r = loadSpilled mapping right LIR.X12 in
+        ((reg, LIR.SaveRegs ([ pairTemp ], []) :: loads), r)
+      else
+        let l = loadSpilled mapping left destPhys in
+        let r = loadSpilled mapping right LIR.X12 in
+        (l, r)
     else if leftIsSpilled then
       let l = loadSpilled mapping left LIR.X12 in
       let r = loadSpilled mapping right LIR.X12 in

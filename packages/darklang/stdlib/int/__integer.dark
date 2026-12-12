@@ -418,11 +418,23 @@ let __validDigits(value: String, index: Int64): Bool =
         let digit = Stdlib.String.__byteAtUnchecked(value, index) in
         digit >= 48 && digit <= 57 && Stdlib.Int.__validDigits(value, index + 1)
 
+let __parseInt64Digits(value: String, index: Int64, end_: Int64, acc: Int64): Int64 =
+    if index >= end_ then acc
+    else Stdlib.Int.__parseInt64Digits(value, index + 1, end_, acc * 10 + Stdlib.String.__byteAtUnchecked(value, index) - 48)
+
+let __pow10(count: Int64, acc: Int64): Int64 = if count == 0 then acc else Stdlib.Int.__pow10(count - 1, acc * 10)
+
+// Up to 18 digits at a time fit an Int64, so most numbers never reach Int arithmetic.
 let __parseDigits(value: String, index: Int64, acc: Int): Int =
-    if index >= Stdlib.String.__byteLength(value) then acc
+    let length = Stdlib.String.__byteLength(value) in
+    if index >= length then acc
     else
-        let digit = Stdlib.String.__byteAtUnchecked(value, index) - 48 in
-        Stdlib.Int.__parseDigits(value, index + 1, Stdlib.Int.__add(Stdlib.Int.__multiply(acc, Stdlib.Int.__small(10)), Stdlib.Int.__small(digit)))
+        let end_ = if length - index > 18 then index + 18 else length in
+        let chunk = Stdlib.Int.__small(Stdlib.Int.__parseInt64Digits(value, index, end_, 0)) in
+        let next =
+            if Stdlib.Int.__equals(acc, Stdlib.Int.__zero()) then chunk
+            else Stdlib.Int.__add(Stdlib.Int.__multiply(acc, Stdlib.Int.__small(Stdlib.Int.__pow10(end_ - index, 1))), chunk) in
+        Stdlib.Int.__parseDigits(value, end_, next)
 
 let __parse(value: String): Stdlib.Result.Result<Int, Bool> =
     let input = Stdlib.String.trim(value) in
@@ -435,17 +447,41 @@ let __parse(value: String): Stdlib.Result.Result<Int, Bool> =
         let start = if hasSign then 1 else 0 in
         if start == length || Stdlib.Bool.not(Stdlib.Int.__validDigits(input, start)) then Error(false)
         else
-            let magnitude = Stdlib.Int.__parseDigits(input, start, Stdlib.Int.__zero()) in
+            let magnitude = Stdlib.Int.__parseMagnitude(input, start, length) in
             Ok(if negative then Stdlib.Int.__negate(magnitude) else magnitude)
+
+// 19 digits are most Int64s past 2^62: they take Int64 arithmetic when the result fits.
+let __parseMagnitude(input: String, start: Int64, length: Int64): Int =
+    if length - start == 19 then
+        let leading = Stdlib.Int.__parseInt64Digits(input, start, length - 1, 0) in
+        if leading <= 922337203685477579 then
+            Stdlib.Int.__fromInt64(leading * 10 + Stdlib.String.__byteAtUnchecked(input, length - 1) - 48)
+        else Stdlib.Int.__parseDigits(input, start, Stdlib.Int.__zero())
+    else Stdlib.Int.__parseDigits(input, start, Stdlib.Int.__zero())
 
 let __value(value: String): Int =
     match Stdlib.Int.__parse(value) with
     | Ok(parsed) -> parsed
     | Error(_) -> Builtin.crash("Invalid internal Int literal")
 
+// Outside the small range an Int64 takes three limbs; -2^63 is the one magnitude an Int64
+// can't hold, so it is written directly.
 let __fromInt64(value: Int64): Int =
     if value >= Stdlib.Int.__smallMin() && value <= Stdlib.Int.__smallMax() then Stdlib.Int.__small(value)
-    else Stdlib.Int.__value(Stdlib.Int64.toString(value))
+    else
+        let negative = value < 0 in
+        let ptr = Stdlib.Int.__allocate(negative, 3, 3) in
+        let _ =
+            if value == -9223372036854775808 then
+                let _ = __raw_write_word(ptr, 24, 0) in
+                let _ = __raw_write_word(ptr, 32, 0) in
+                __raw_write_word(ptr, 40, 2)
+            else
+                let magnitude = if negative then 0 - value else value in
+                let _ = __raw_write_word(ptr, 24, Stdlib.Int64.bitwiseAnd(magnitude, 2147483647)) in
+                let _ = __raw_write_word(ptr, 32, Stdlib.Int64.bitwiseAnd(Stdlib.Int64.shiftRight(magnitude, 31), 2147483647)) in
+                __raw_write_word(ptr, 40, Stdlib.Int64.shiftRight(magnitude, 62)) in
+        Stdlib.Int.__adopt(ptr, negative, 3)
 
 let __fromUInt64(value: UInt64): Int =
     let bits = __uint64_to_int64_bits(value) in
@@ -465,17 +501,26 @@ let __parsePositiveInt64At(value: String, index: Int64, acc: Int64): Int64 =
     if index >= Stdlib.String.__byteLength(value) then acc
     else Stdlib.Int.__parsePositiveInt64At(value, index + 1, acc * 10 + Stdlib.String.__byteAtUnchecked(value, index) - 48)
 
+// Limbs past the first two hold 2^62 and up: an Int64 has a third limb of 1, or is -2^63.
+let __fitsInt64(value: Int): Bool =
+    Stdlib.Int.__isSmall(value)
+    || Stdlib.Int.__absCount(value) <= 2
+    || (Stdlib.Int.__absCount(value) == 3
+        && (Stdlib.Int.__limb(value, 2) == 1
+            || (Stdlib.Int.__limb(value, 2) == 2 && Stdlib.Int.__limb(value, 1) == 0 && Stdlib.Int.__limb(value, 0) == 0 && Stdlib.Int.__isNegative(value))))
+
 let __toInt64Unchecked(value: Int): Int64 =
     if Stdlib.Int.__isSmall(value) then Stdlib.Int.__smallValue(value)
+    else if Stdlib.Int.__limb(value, 2) == 2 then -9223372036854775808
     else
-        let text = Stdlib.Int.__toString(value) in
-        if text == "-9223372036854775808" then -9223372036854775808
-        else if Stdlib.Int.__isNegative(value) then 0 - Stdlib.Int.__parsePositiveInt64At(text, 1, 0)
-        else Stdlib.Int.__parsePositiveInt64At(text, 0, 0)
+        let magnitude =
+            Stdlib.Int64.bitwiseOr(
+                Stdlib.Int64.bitwiseOr(Stdlib.Int.__limb(value, 0), Stdlib.Int64.shiftLeft(Stdlib.Int.__limb(value, 1), 31)),
+                Stdlib.Int64.shiftLeft(Stdlib.Int.__limb(value, 2), 62)) in
+        if Stdlib.Int.__isNegative(value) then 0 - magnitude else magnitude
 
 let __toInt64(value: Int): Stdlib.Option.Option<Int64> =
-    if Stdlib.Int.__isSmall(value) then Some(Stdlib.Int.__smallValue(value))
-    else if Stdlib.Int.__greaterThanOrEqualTo(value, Stdlib.Int.__value("-9223372036854775808")) && Stdlib.Int.__lessThanOrEqualTo(value, Stdlib.Int.__value("9223372036854775807")) then Some(Stdlib.Int.__toInt64Unchecked(value))
+    if Stdlib.Int.__fitsInt64(value) then Some(Stdlib.Int.__toInt64Unchecked(value))
     else None
 
 let __toInt8(value: Int): Stdlib.Option.Option<Int8> = match Stdlib.Int.__toInt64(value) with | Some(n) when n >= -128 && n <= 127 -> Some(__int64_to_int8(n)) | _ -> None

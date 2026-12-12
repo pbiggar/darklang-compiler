@@ -35,6 +35,8 @@ val isX86_64 : Platform.arch -> bool
 val aliasesX86ScratchReg : LIR.physReg -> bool
 val x86SpillTempExcluding : LIR.reg list -> LIR.physReg
 
+val pairTemp : LIR.physReg
+
 val loadSpilledPair :
   Platform.arch ->
   AllocationModel.allocationResult ->

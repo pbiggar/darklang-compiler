@@ -347,30 +347,53 @@ let applicationState(secure: Stdlib.__Tls13Client.SecureKeys): Stdlib.__Tls13Cli
     outgoing = Stdlib.Blob.empty, outgoingOffset = 0 }
 
 let __readApplication(connection: Stdlib.__Network.TcpConnection, method: String, state: Stdlib.__Tls13Client.ApplicationState, response: Blob): Stdlib.Result.Result<Blob, String> =
-  if state.records > 8192 || Stdlib.Blob.__byteLength(response) > 104923136 then
+  Stdlib.__Tls13Client.__readResponse(connection, method, state, [response], Stdlib.Blob.__byteLength(response), -1)
+
+// Records are kept newest first and joined only to read a head or to check a chunked body
+// that may have ended; with a Content-Length, the response is complete once that many bytes
+// are in. `end` is what __HttpWire.__responseEnd last answered.
+let __readResponse(connection: Stdlib.__Network.TcpConnection, method: String, state: Stdlib.__Tls13Client.ApplicationState, records: List<Blob>, size: Int64, end: Int64): Stdlib.Result.Result<Blob, String> =
+  if state.records > 8192 || size > 104923136 then
     Error("TLS HTTP response limit exceeded")
   else
     match Stdlib.__Tls13Client.readApplicationChunk(connection, state) with
     | Error(message) -> Error(message)
-    | Ok(None) -> Ok(response)
+    | Ok(None) -> Ok(Stdlib.Blob.concat(Stdlib.List.reverse(records)))
     | Ok(Some(pair)) ->
       let (bytes, next) = pair in
-      let updated = Stdlib.Blob.concat([response, bytes]) in
-      if Stdlib.__Tls13Client.__framedComplete(method, updated, 0) then Ok(updated)
-      else Stdlib.__Tls13Client.__readApplication(connection, method, next, updated)
+      let seen = Stdlib.List.push(records, bytes) in
+      let total = size + Stdlib.Blob.__byteLength(bytes) in
+      if end == -1 then
+        let response = Stdlib.Blob.concat(Stdlib.List.reverse(seen)) in
+        let found = Stdlib.__HttpWire.__responseEnd(method, response, 0, 0) in
+        if (found >= 0 && total >= found) || (found == -3 && Stdlib.__Tls13Client.__framedComplete(method, response, 0)) then Ok(response)
+        else Stdlib.__Tls13Client.__readResponse(connection, method, next, [response], total, found)
+      else if end >= 0 && total >= end then Ok(Stdlib.Blob.concat(Stdlib.List.reverse(seen)))
+      else if end == -3 && Stdlib.__Tls13Client.__endsWithBlankLine(seen) then
+        let response = Stdlib.Blob.concat(Stdlib.List.reverse(seen)) in
+        if Stdlib.__Tls13Client.__framedComplete(method, response, 0) then Ok(response)
+        else Stdlib.__Tls13Client.__readResponse(connection, method, next, [response], total, end)
+      else Stdlib.__Tls13Client.__readResponse(connection, method, next, seen, total, end)
 
-let __copyBytes(source: Blob, index: Int64, end_: Int64, bytes: List<Int64>): Blob =
-  if index == end_ then Stdlib.Blob.__fromInt64List(Stdlib.List.reverse(bytes))
-  else Stdlib.__Tls13Client.__copyBytes(source, index + 1, end_,
-         Stdlib.List.push(bytes, Stdlib.Blob.__getByte(source, index)))
+// A chunked body always ends with an empty line.
+let __endsWithBlankLine(records: List<Blob>): Bool =
+  Stdlib.__Tls13Client.__byteFromEnd(records, 0) == 10 && Stdlib.__Tls13Client.__byteFromEnd(records, 1) == 13
+  && Stdlib.__Tls13Client.__byteFromEnd(records, 2) == 10 && Stdlib.__Tls13Client.__byteFromEnd(records, 3) == 13
+
+let __byteFromEnd(records: List<Blob>, back: Int64): Int64 =
+  match records with
+  | [] -> -1
+  | last :: earlier ->
+    let length = Stdlib.Blob.__byteLength(last) in
+    if back < length then Stdlib.Blob.__getByte(last, length - 1 - back)
+    else Stdlib.__Tls13Client.__byteFromEnd(earlier, back - length)
 
 let __sendApplication(connection: Stdlib.__Network.TcpConnection, keys: Stdlib.__Tls13.TrafficKeys, request: Blob, offset: Int64): Stdlib.Result.Result<Stdlib.__Tls13.TrafficKeys, String> =
   let remaining = Stdlib.Blob.__byteLength(request) - offset in
   if remaining == 0 then Ok(keys)
   else
     let chunkLength = if remaining > 2048 then 2048 else remaining in
-    let chunk = Stdlib.__Tls13Client.__copyBytes(request, offset,
-                  offset + chunkLength, []) in
+    let chunk = Stdlib.Blob.__fromBuffer(__blob_to_rawptr(request), 16 + offset, chunkLength) in
     match Stdlib.__Tls13.sealRecord(keys, 23, chunk) with
     | Error(message) -> Error(message)
     | Ok(sealed) ->

@@ -16,12 +16,15 @@ let syscallRead(fd: Int, count: Int64): Stdlib.Result.Result<Blob, Int64> =
     let count = Builtin.__posixWidth32(count) in
     if count < 0 then Error(22)
     else
-        let ptr = __mapped_alloc(if count == 0 then 1 else count) in
+        let size = if count == 0 then 1 else count in
+        // a mapping per read costs two more syscalls, so small buffers come from the heap
+        let small = size <= 65536 in
+        let ptr = if small then __raw_alloc(size) else __mapped_alloc(size) in
         let rc = Stdlib.Cli.__Posix.__read(fd, ptr, count) in
         let result =
             if rc < 0 then Error(0 - rc)
             else Ok(Stdlib.Cli.__Posix.__bufferBytes(ptr, 0, rc, [])) in
-        let _ = __mapped_free(ptr) in
+        let _ = if small then __raw_free_sized(ptr, size) else __mapped_free(ptr) in
         result
 
 let syscallWrite(fd: Int, bytes: Blob): Stdlib.Result.Result<Int64, Int64> =

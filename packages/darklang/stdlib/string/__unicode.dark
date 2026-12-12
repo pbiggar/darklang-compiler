@@ -288,14 +288,24 @@ let __firstNfcCandidate(value: String, index: Int64, length: Int64): Int64 =
             Stdlib.String.__Unicode.__firstNfcCandidate(value, index + Stdlib.String.__utf8Width(byte), length)
         else index
 
+// Only the stretches between NFC boundaries around a candidate can change, so a long text
+// with a few such characters normalizes just those stretches.
 let normalizeValid(value: String): String =
     let length = Stdlib.String.__byteLength(value) in
     let candidate = Stdlib.String.__Unicode.__firstNfcCandidate(value, 0, length) in
     if candidate < 0 then value
     else
+        let windows = Stdlib.String.__Unicode.__nfcWindows(value, candidate, length, []) in
+        Stdlib.String.__Unicode.__renormalizeWindows(value, windows, 0, [])
+
+// The stretches from `candidate` on that NFC may change, first first.
+let __nfcWindows(value: String, candidate: Int64, length: Int64, windows: List<(Int64 * Int64)>): List<(Int64 * Int64)> =
+    if candidate < 0 then Stdlib.List.reverse(windows)
+    else
         let start = Stdlib.String.__Unicode.__nfcBoundaryBefore(value, candidate) in
-        let rest = Stdlib.String.__Unicode.__normalizeAll(Stdlib.String.__byteSlice(value, start, length)) in
-        if start == 0 then rest else __string_concat_raw(Stdlib.String.__byteSlice(value, 0, start), rest)
+        let stop = Stdlib.String.__Unicode.__nfcBoundaryAfter(value, candidate + Stdlib.String.__utf8Width(Stdlib.String.__byteAtUnchecked(value, candidate)), length) in
+        let next = Stdlib.String.__Unicode.__firstNfcCandidate(value, stop, length) in
+        Stdlib.String.__Unicode.__nfcWindows(value, next, length, Stdlib.List.push(windows, (start, stop)))
 
 // Where NFC pieces of `value` meet at byte `join`, the stretch around it that may change under
 // NFC, merged into `windows` (last first). Nothing changes across an NFC boundary.

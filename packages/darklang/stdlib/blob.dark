@@ -24,7 +24,10 @@ let __copyBytes(src: RawPtr, dest: RawPtr, offset: Int64, remaining: Int64): Uni
         Stdlib.Blob.__copyBytes(src, dest, offset + 1, remaining - 1)
 
 let __zeroBytes(ptr: RawPtr, offset: Int64, remaining: Int64): Unit =
-    if remaining <= 0 then ()
+    if remaining >= 8 then
+        let _ = __raw_write_word(ptr, offset, 0) in
+        Stdlib.Blob.__zeroBytes(ptr, offset + 8, remaining - 8)
+    else if remaining <= 0 then ()
     else
         let _ = __raw_write_byte(ptr, offset, 0) in
         Stdlib.Blob.__zeroBytes(ptr, offset + 1, remaining - 1)
@@ -114,7 +117,10 @@ let fromList(bytes: List<UInt8>): Blob =
 
 // Copy into the final immutable allocation, not a boxed list node per byte.
 let __copyRange(src: RawPtr, start: Int64, dest: RawPtr, offset: Int64, remaining: Int64): Unit =
-    if remaining <= 0 then ()
+    if remaining >= 8 then
+        let _ = __raw_write_word(dest, offset, __raw_get<Int64>(src, start)) in
+        Stdlib.Blob.__copyRange(src, start + 8, dest, offset + 8, remaining - 8)
+    else if remaining <= 0 then ()
     else
         let _ = __raw_write_byte(dest, offset, __raw_get_byte(src, start)) in
         Stdlib.Blob.__copyRange(src, start + 1, dest, offset + 1, remaining - 1)
@@ -227,9 +233,9 @@ let fromBase64(value: String): Stdlib.Result.Result<Blob, String> =
         else if remainder == 3 then alphabetNormalized + "="
         else alphabetNormalized in
     let normalized = Stdlib.Blob.__removeBase64Whitespace(padded) in
-    match Stdlib.Base64.__decodeHelper(normalized, 0, Stdlib.String.__byteLength(normalized), []) with
-    | Ok(bytes) -> Ok(Stdlib.Blob.__fromInt64List(bytes))
-    | Error(_) ->
+    match Stdlib.Base64.__decodeBlob(normalized) with
+    | Some(blob) -> Ok(blob)
+    | None ->
         Error("Invalid base64 string: The input is not a valid Base-64 string as it contains a non-base 64 character, more than two padding characters, or an illegal character among the padding characters.")
 
 let fromString(value: String): Blob =

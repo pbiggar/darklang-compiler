@@ -1,0 +1,15 @@
+// Int64.toString at digit-count and nine-digit boundaries, and at both ends of the range.
+Stdlib.Int64.toString 0L = "0"
+Stdlib.Int64.toString 9L = "9"
+Stdlib.Int64.toString 10L = "10"
+Stdlib.Int64.toString -1L = "-1"
+Stdlib.Int64.toString -10L = "-10"
+Stdlib.Int64.toString 999999999L = "999999999"
+Stdlib.Int64.toString 1000000000L = "1000000000"
+Stdlib.Int64.toString -1000000007L = "-1000000007"
+Stdlib.Int64.toString 1000000000000000000L = "1000000000000000000"
+Stdlib.Int64.toString 8123456789012345678L = "8123456789012345678"
+Stdlib.Int64.toString 9223372036854775807L = "9223372036854775807"
+Stdlib.Int64.toString -9223372036854775808L = "-9223372036854775808"
+Stdlib.Int64.toString -9223372036854775807L = "-9223372036854775807"
+let xs = Stdlib.List.map (Stdlib.List.range 0L 120L) (fun i -> i * 9091L - 500L) in Stdlib.List.map xs (fun i -> Stdlib.Int64.parse (Stdlib.Int64.toString i)) == Stdlib.List.map xs (fun i -> Ok i) = true

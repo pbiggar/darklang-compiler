@@ -77,3 +77,6 @@ Stdlib.Cli.File.__globMatches "[[:alpha:]]" "A" false = true
 Stdlib.Cli.File.__globMatches "[" "[" false = true
 Stdlib.Cli.Posix.OpenFlags.flag "unknown" = compileerror="Unknown function"
 Stdlib.Cli.Posix.fdClose (Stdlib.Cli.Posix.Fd { __fd = 4294967299z }) = error="Uncaught exception: Encountered an out-of-range integer value"
+
+// relative paths walk from the current directory, still refusing a symlinked folder
+Stdlib.Cli.Dir.withTemp (fun dir -> let before = Stdlib.Cli.Posix.getCwd () in let made = Stdlib.Cli.Dir.create (dir + "/sub") in let wrote = Stdlib.Cli.File.writeText (dir + "/sub/f") "rel" in let linked = Stdlib.Cli.File.createSymlink (dir + "/sub") (dir + "/link") in let changed = Stdlib.Cli.Dir.setCurrent dir in let plain = Stdlib.Cli.File.readText "sub/f" in let dotted = Stdlib.Cli.File.readText "./sub/../sub/f" in let viaLink = match Stdlib.Cli.File.readText "link/f" with | Error e -> Stdlib.Cli.__Posix.__code e | Ok _ -> 0L in let restored = match before with | Ok path -> Stdlib.Cli.Dir.setCurrent path | Error e -> Error e in (made, wrote, linked, changed, plain, dotted, viaLink, restored) == (Ok (), Ok (), Ok (), Ok (), Ok "rel", Ok "rel", 20L, Ok ())) = Ok true isolated=true
