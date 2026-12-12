@@ -476,6 +476,7 @@ let parseFunction isExternal = function
           entry = S.Label 0;
           blocks = lowered.blocks;
           freshValueTypes = lowered.types;
+          entryRetained = [];
         }
       in
       { source; ssa; isExternal }

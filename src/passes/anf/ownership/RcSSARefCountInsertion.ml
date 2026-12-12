@@ -984,22 +984,29 @@ let insertBlockLocalOperations ctx frontier selfTail (func : S.functionDef) =
     | Some block -> block
     | None -> Crash.crash "SSA RC: missing entry block"
   in
+  let retained =
+    match selfTail with
+    | OwningEntry _ -> Set.empty
+    | _ -> definitions.ownedParams
+  in
   let retains, _, types =
     Set.fold
       (fun parameter (bindings, next, types) ->
         let binding, next, (id, typ) = retain ctx definitions parameter next in
         (binding :: bindings, next, M.add id typ types))
-      (match selfTail with
-      | OwningEntry _ -> Set.empty
-      | _ -> definitions.ownedParams)
-      ([], next, types)
+      retained ([], next, types)
   in
   let blocks =
     S.LabelMap.add func.S.entry
       { entry with S.operations = List.rev retains @ entry.S.operations }
       blocks
   in
-  { func with S.blocks; freshValueTypes = types }
+  {
+    func with
+    S.blocks;
+    freshValueTypes = types;
+    entryRetained = Set.elements retained;
+  }
 
 (*
    A Dict set whose input this function releases right after the call, with

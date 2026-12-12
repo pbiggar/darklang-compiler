@@ -1,0 +1,23 @@
+// A self-tail loop that builds a closure over a borrowed parameter retains it
+// on every pass: the closure gives the reference away each time. A scanner
+// like this (a word, then a comment, then more) crashed.
+let loopCaptureSpan(cs: List<Char>, pred: Char -> Bool, acc: List<Char>): (List<Char> * List<Char>) =
+  match cs with
+  | [c, ...rest] when pred(c) -> loopCaptureSpan(rest, pred, [c, ...acc])
+  | _ -> (Stdlib.List.reverse(acc), cs)
+let loopCaptureScan(cs: List<Char>, acc: List<String>): List<String> =
+  let again = fun rest -> loopCaptureScan(rest, acc)
+  match cs with
+  | [] -> Stdlib.List.reverse(acc)
+  | ['/', ...rest] ->
+    let (_, after) = loopCaptureSpan(rest, fun c -> c != '\n', [])
+    loopCaptureScan(after, acc)
+  | [';', ...rest] -> again(rest)
+  | ['a', ...rest] ->
+    let (word, after) = loopCaptureSpan(cs, fun c -> c == 'a', [])
+    loopCaptureScan(after, [Stdlib.String.fromList(word), ...acc])
+  | [_, ...rest] -> loopCaptureScan(rest, acc)
+let loopCaptureInput () : List<Char> = Stdlib.String.toList (Stdlib.Cli.Stdin.readAll () |> Stdlib.Result.withDefault "")
+loopCaptureScan (loopCaptureInput ()) [] = stdout="[\"a\"]\n" stdin="a/\n"
+loopCaptureScan (loopCaptureInput ()) [] = stdout="[\"aa\", \"a\", \"aaa\"]\n" stdin="aa /x\n; a/\n\naaa;/ end\n"
+loopCaptureScan (loopCaptureInput ()) [] = stdout="[\"aa\"]\n" stdin="/\n/\naa"

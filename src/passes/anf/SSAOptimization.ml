@@ -675,6 +675,7 @@ let equalFunction (left : S.functionDef) (right : S.functionDef) =
   && left.S.entry = right.S.entry
   && S.LabelMap.equal ( = ) left.S.blocks right.S.blocks
   && M.equal ( = ) left.S.freshValueTypes right.S.freshValueTypes
+  && left.S.entryRetained = right.S.entryRetained
 
 let optimizeFunction environmentUnused context options func =
   let compact (func : S.functionDef) =
