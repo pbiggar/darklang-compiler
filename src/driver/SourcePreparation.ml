@@ -184,9 +184,136 @@ let importInheritedValuesWith seed recorder inheritedValues program =
 
 let importInheritedValues = importInheritedValuesWith BS.empty
 
+let rec mapCalls rewrite expr =
+  let recurse = mapCalls rewrite in
+  let args = NonEmptyList.map recurse in
+  match expr with
+  | C.Call (target, values) -> rewrite target (args values)
+  | C.Let (pattern, value, body) -> C.Let (pattern, recurse value, recurse body)
+  | C.RecursiveLet (recursion, value, body) ->
+      C.RecursiveLet (recursion, recurse value, recurse body)
+  | C.Lambda (parameters, annotation, body) ->
+      C.Lambda (parameters, annotation, recurse body)
+  | C.Match (value, cases) ->
+      C.Match
+        ( recurse value,
+          NonEmptyList.map
+            (fun (case : C.matchCase) ->
+              {
+                case with
+                C.guard = Option.map recurse case.C.guard;
+                body = recurse case.C.body;
+              })
+            cases )
+  | C.BoundaryRender (renderer, value) ->
+      C.BoundaryRender (renderer, recurse value)
+  | C.BinOp (operation, left, right) ->
+      C.BinOp (operation, recurse left, recurse right)
+  | C.ReturnScope (target, typ, value) ->
+      C.ReturnScope (target, typ, recurse value)
+  | C.EarlyReturn (target, value) -> C.EarlyReturn (target, recurse value)
+  | C.UnaryOp (operation, value) -> C.UnaryOp (operation, recurse value)
+  | C.If (condition, yes, no) ->
+      C.If (recurse condition, recurse yes, recurse no)
+  | C.Sequence (first, next) -> C.Sequence (recurse first, recurse next)
+  | C.TypeApp (target, parameters, values) ->
+      C.TypeApp (target, parameters, args values)
+  | C.TupleLiteral elements ->
+      C.TupleLiteral (C.mapTupleElements recurse elements)
+  | C.TupleAccess (value, index) -> C.TupleAccess (recurse value, index)
+  | C.DictLiteral (key, value, entries) ->
+      C.DictLiteral
+        ( key,
+          value,
+          List.map (fun (key, value) -> (recurse key, recurse value)) entries )
+  | C.RecordLiteral (reference, fields) ->
+      C.RecordLiteral (reference, C.mapRecordFields recurse fields)
+  | C.RecordUpdate (record, fields) ->
+      C.RecordUpdate
+        ( recurse record,
+          List.map (fun (name, value) -> (name, recurse value)) fields )
+  | C.RecordAccess (record, field) -> C.RecordAccess (recurse record, field)
+  | C.Constructor (reference, fields) ->
+      C.Constructor (reference, List.map recurse fields)
+  | C.ListLiteral values -> C.ListLiteral (List.map recurse values)
+  | C.Apply (target, values) -> C.Apply (recurse target, args values)
+  | C.IndirectApply (target, values) ->
+      C.IndirectApply (recurse target, args values)
+  | C.Closure (target, captures) -> C.Closure (target, List.map recurse captures)
+  | C.InterpolatedString parts ->
+      C.InterpolatedString
+        (List.map
+           (function
+             | C.StringText _ as part -> part
+             | C.StringExpr value -> C.StringExpr (recurse value))
+           parts)
+  | C.UnitLiteral | C.Int64Literal _ | C.Int128Literal _ | C.BigIntLiteral _
+  | C.Int8Literal _ | C.Int16Literal _ | C.Int32Literal _ | C.UInt8Literal _
+  | C.UInt16Literal _ | C.UInt32Literal _ | C.UInt64Literal _
+  | C.UInt128Literal _ | C.BoolLiteral _ | C.StringLiteral _ | C.BlobLiteral _
+  | C.CharLiteral _ | C.FloatLiteral _ | C.RuntimeError _ | C.Local _
+  | C.FuncRef _ | C.GenericFuncRef _ ->
+      expr
+
+let rec calledFunctions expr found =
+  let all values found =
+    List.fold_left (Fun.flip calledFunctions) found values
+  in
+  let args values = all (NonEmptyList.toList values) in
+  match expr with
+  | C.Call (target, values) -> args values (target :: found)
+  | C.Let (_, value, body)
+  | C.RecursiveLet (_, value, body)
+  | C.BinOp (_, value, body)
+  | C.Sequence (value, body) ->
+      all [ value; body ] found
+  | C.Lambda (_, _, value)
+  | C.BoundaryRender (_, value)
+  | C.ReturnScope (_, _, value)
+  | C.EarlyReturn (_, value)
+  | C.UnaryOp (_, value)
+  | C.TupleAccess (value, _)
+  | C.RecordAccess (value, _) ->
+      calledFunctions value found
+  | C.Match (value, cases) ->
+      NonEmptyList.toList cases
+      |> List.fold_left
+           (fun found (case : C.matchCase) ->
+             all (Option.to_list case.C.guard @ [ case.C.body ]) found)
+           (calledFunctions value found)
+  | C.If (condition, yes, no) -> all [ condition; yes; no ] found
+  | C.TypeApp (_, _, values) -> args values found
+  | C.TupleLiteral elements -> all (C.tupleElementsToList elements) found
+  | C.DictLiteral (_, _, entries) ->
+      all (List.concat_map (fun (key, value) -> [ key; value ]) entries) found
+  | C.RecordLiteral (_, fields) ->
+      all (List.map snd (C.recordFieldsInSourceOrder fields)) found
+  | C.RecordUpdate (record, fields) -> all (record :: List.map snd fields) found
+  | C.Constructor (_, values) | C.ListLiteral values | C.Closure (_, values) ->
+      all values found
+  | C.Apply (target, values) | C.IndirectApply (target, values) ->
+      all (target :: NonEmptyList.toList values) found
+  | C.InterpolatedString parts ->
+      all
+        (List.filter_map
+           (function
+             | C.StringText _ -> None | C.StringExpr value -> Some value)
+           parts)
+        found
+  | C.UnitLiteral | C.Int64Literal _ | C.Int128Literal _ | C.BigIntLiteral _
+  | C.Int8Literal _ | C.Int16Literal _ | C.Int32Literal _ | C.UInt8Literal _
+  | C.UInt16Literal _ | C.UInt32Literal _ | C.UInt64Literal _
+  | C.UInt128Literal _ | C.BoolLiteral _ | C.StringLiteral _ | C.BlobLiteral _
+  | C.CharLiteral _ | C.FloatLiteral _ | C.RuntimeError _ | C.Local _
+  | C.FuncRef _ | C.GenericFuncRef _ ->
+      found
+
 (* Materialize checked module values as one lexical binding per execution
    scope. This gives every reference ordinary value semantics through the
-   existing ANF ownership pipeline and leaves no value-only lowering cases. *)
+   existing ANF ownership pipeline and leaves no value-only lowering cases.
+   A function whose calls reach computed values gets a twin taking those
+   values as trailing parameters; its direct calls pass them along, so an
+   entry computes each value once instead of once per call. *)
 let materializeProgramValues program =
   let symbols, topLevels = C.viewProgram program in
   let currentValues =
@@ -354,27 +481,147 @@ let materializeProgramValues program =
       in
       (needed, materialized)
   in
+  let parameterSet (definition : C.functionDef) =
+    NonEmptyList.toList definition.C.params |> List.map fst |> BS.of_list
+  in
+  (* Computed values a body names, directly or through literal aliases. *)
+  let computedUses excluded body =
+    let rec expand pending found =
+      match pending with
+      | [] -> found
+      | id :: rest when BS.mem id found || BS.mem id excluded ->
+          expand rest found
+      | id :: rest ->
+          let next =
+            if BS.mem id cheapValueIds then
+              Option.value ~default:BS.empty (B.find_opt id dependencies)
+              |> BS.elements
+            else []
+          in
+          expand (next @ rest) (BS.add id found)
+    in
+    let direct = BS.inter valueIds (ClosureAnalysis.freeVars body BS.empty) in
+    BS.diff (expand (BS.elements direct) BS.empty) cheapValueIds
+  in
+  let threadable =
+    List.filter_map
+      (function
+        | C.FunctionDef definition when definition.C.typeParams = [] ->
+            Some
+              ( definition.C.id,
+                ( computedUses (parameterSet definition) definition.C.body,
+                  calledFunctions definition.C.body [] ) )
+        | _ -> None)
+      topLevels
+    |> FunctionIdMap.ofList
+  in
+  let rec settle needs =
+    let next =
+      FunctionIdMap.map
+        (fun id need ->
+          let _, calls = FunctionIdMap.find id threadable in
+          List.fold_left
+            (fun need callee ->
+              match FunctionIdMap.tryFind callee needs with
+              | Some more -> BS.union need more
+              | None -> need)
+            need calls)
+        needs
+    in
+    if
+      FunctionIdMap.forall
+        (fun id need -> BS.equal need (FunctionIdMap.find id needs))
+        next
+    then needs
+    else settle next
+  in
+  let needs =
+    settle (FunctionIdMap.map (fun _ (own, _) -> own) threadable)
+    |> FunctionIdMap.filter (fun _ need -> not (BS.is_empty need))
+  in
+  let twinName name = "__dark_value_threaded_" ^ name in
+  let symbols, twins =
+    List.fold_left
+      (fun (symbols, twins) -> function
+        | C.FunctionDef definition -> (
+            match FunctionIdMap.tryFind definition.C.id needs with
+            | Some need ->
+                let twinId, symbols =
+                  C.internFunction (twinName definition.C.name) symbols
+                in
+                (symbols, FunctionIdMap.add definition.C.id (twinId, need) twins)
+            | None -> (symbols, twins))
+        | _ -> (symbols, twins))
+      (symbols, FunctionIdMap.empty)
+      topLevels
+  in
+  let valueLocals need = BS.elements need |> List.map (fun id -> C.Local id) in
+  let callTwins target values =
+    match FunctionIdMap.tryFind target twins with
+    | Some (twinId, need) ->
+        C.Call
+          ( twinId,
+            NonEmptyList.fromList (NonEmptyList.toList values @ valueLocals need)
+          )
+    | None -> C.Call (target, values)
+  in
   let materialized, usedValues =
     List.fold_left
       (fun (items, used) item ->
         match item with
         | C.ValueDef _ -> (items, used)
-        | C.FunctionDef definition ->
-            let parameters =
-              NonEmptyList.toList definition.C.params
-              |> List.map fst |> BS.of_list
-            in
-            let needed, body = wrap parameters definition.C.body in
-            ( C.FunctionDef { definition with C.body } :: items,
-              BS.union used needed )
+        | C.FunctionDef definition -> (
+            let parameters = parameterSet definition in
+            match FunctionIdMap.tryFind definition.C.id twins with
+            | Some (twinId, need) ->
+                let twinParams =
+                  NonEmptyList.toList definition.C.params
+                  @ List.map
+                      (fun id ->
+                        match B.find_opt id valueTypes with
+                        | Some typ -> (id, typ)
+                        | None -> Crash.crash "Missing checked value type")
+                      (BS.elements need)
+                in
+                let twinNeeded, twinBody =
+                  wrap (BS.union parameters need)
+                    (mapCalls callTwins definition.C.body)
+                in
+                let twin =
+                  {
+                    definition with
+                    C.id = twinId;
+                    name = twinName definition.C.name;
+                    params = NonEmptyList.fromList twinParams;
+                    body = twinBody;
+                  }
+                in
+                let entry =
+                  C.Call
+                    ( twinId,
+                      NonEmptyList.fromList
+                        (List.map
+                           (fun (id, _) -> C.Local id)
+                           (NonEmptyList.toList definition.C.params)
+                        @ valueLocals need) )
+                in
+                let needed, body = wrap parameters entry in
+                ( C.FunctionDef twin
+                  :: C.FunctionDef { definition with C.body; recursion = None }
+                  :: items,
+                  BS.union used (BS.union needed twinNeeded) )
+            | None ->
+                let needed, body = wrap parameters definition.C.body in
+                ( C.FunctionDef { definition with C.body } :: items,
+                  BS.union used needed ))
         | C.Expression expr ->
             let needed, body = wrap BS.empty expr in
             (C.Expression body :: items, BS.union used needed)
         | C.TypeDef _ -> (item :: items, used))
       ([], BS.empty) topLevels
   in
-  (* A helper owns each checked value body once. Calls still bind its result
-    in each execution scope, in dependency order, so effects are not cached. *)
+  (* A helper owns each checked value body once; scopes that are not given a
+    value bind its result in dependency order. *)
   let helpers =
     List.filter_map
       (fun (name, (id, typ, body)) ->

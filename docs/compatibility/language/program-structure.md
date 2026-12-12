@@ -35,8 +35,10 @@ Top-level value declarations are represented explicitly by `SourceValue`,
 name-resolution, type-checking, separate-compilation, and entry validation.
 Before ANF, required values are materialized once per execution scope as
 ordinary lexical bindings, so their bodies use the same ownership and lowering
-paths as any other expression. No parser or ANF registry hard-codes particular
-module values.
+paths as any other expression. A function whose calls reach a computed value
+takes it as an extra parameter from its caller, so a value is computed once
+per entry rather than once per call. No parser or ANF registry hard-codes
+particular module values.
 
 ## Focused probes
 

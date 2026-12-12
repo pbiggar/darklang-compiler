@@ -1,0 +1,7 @@
+// A fn that consumes a computed value it reaches leaves the value intact
+// for its other callers. One check: batching it with others hits an
+// ownership-variant name collision that is unrelated to value sharing.
+val consumedTable = Stdlib.List.map (Stdlib.List.range 0L 3L) (fun i -> i * 3L)
+let consumedGrow (n: Int64) : List<Int64> = Stdlib.List.push consumedTable n
+let consumedBoth (n: Int64) : (List<Int64> * List<Int64> * List<Int64>) = (consumedGrow n, consumedGrow (n + 1L), consumedTable)
+consumedBoth 1L = ([1L, 0L, 3L, 6L, 9L], [2L, 0L, 3L, 6L, 9L], [0L, 3L, 6L, 9L])

@@ -1,0 +1,24 @@
+// Computed values reached through calls: direct, recursive, mutual,
+// through lambdas, first-class references and literal aliases.
+val onceTable = Stdlib.List.map (Stdlib.List.range 0L 7L) (fun i -> i * 3L)
+val onceDoubled = Stdlib.List.map onceTable (fun i -> i * 2L)
+val onceAlias = onceDoubled
+val onceBase = 5L
+val onceSum = Stdlib.List.fold onceTable onceBase (fun acc i -> acc + i)
+let onceAt (i: Int64) : Int64 =
+  match Stdlib.List.getAt onceAlias i with
+  | Some v -> v
+  | None -> -1L
+let onceLoop (n: Int64) (acc: Int64) : Int64 =
+  if n == 0L then acc else onceLoop (n - 1L) (acc + onceAt (n % 8L))
+let onceEven (n: Int64) : Int64 = if n == 0L then onceSum else onceOdd (n - 1L)
+let onceOdd (n: Int64) : Int64 = if n == 0L then onceBase else onceEven (n - 1L)
+let onceMapped (xs: List<Int64>) : List<Int64> = Stdlib.List.map xs (fun i -> onceAt i + onceSum)
+let onceRef (i: Int64) : Int64 = Stdlib.List.length onceTable + i
+let onceUnit () : Int64 = onceSum
+onceLoop 100L 0L = 2076L
+onceEven 4L = 89L
+onceOdd 4L = 5L
+onceMapped [0L, 7L, 8L] = [89L, 131L, 88L]
+Stdlib.List.map [1L, 2L] onceRef = [9L, 10L]
+onceUnit () = 89L
