@@ -117,6 +117,6 @@ let __wrapWithCursor(before: String, after: String, maxWidth: Int64): (List<Stri
     let (rows, row, at) = Stdlib.Cli.Tui.Text.__wrap(before + after, maxWidth, Stdlib.String.length(before)) in
     let column =
         match Stdlib.List.getAt(rows, row) with
-        | Some(text) -> Builtin.unwrap(Stdlib.Int.toInt64(Stdlib.Cli.Tui.Text.__styledWidthInt(Stdlib.String.first(text, at))))
+        | Some(text) -> Stdlib.Cli.Tui.Text.styledWidth(Stdlib.String.first(text, at))
         | None -> 0 in
     (rows, row, column)

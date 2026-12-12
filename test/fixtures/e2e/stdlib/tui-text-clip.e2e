@@ -1,0 +1,20 @@
+// Clipping and measuring styled rows: SGR is kept, other escapes and controls are dropped, a
+// cluster is never split, and a long text clips like a short one.
+
+Stdlib.Cli.Tui.Text.clipToWidth "abcdef" 3L = "abc"
+Stdlib.Cli.Tui.Text.clipToWidth "abc" 0L = ""
+Stdlib.Cli.Tui.Text.clipToWidth "\u001b[31mred\u001b[0m" 2L = "\u001b[31mre"
+Stdlib.Cli.Tui.Text.clipToWidth "\u001b[31mred\u001b[0m" 9L = "\u001b[31mred\u001b[0m"
+Stdlib.Cli.Tui.Text.clipToWidth "a\u001b[2Jb" 5L = "ab"
+Stdlib.Cli.Tui.Text.clipToWidth "a\u001bxb" 5L = "axb"
+Stdlib.Cli.Tui.Text.clipToWidth "ab\u001b[31" 5L = "ab"
+Stdlib.Cli.Tui.Text.clipToWidth "a\u001b[3?mb" 5L = "ab"
+Stdlib.Cli.Tui.Text.clipToWidth "a\tb\u0007c" 2L = "ab"
+Stdlib.Cli.Tui.Text.clipToWidth "日本語" 3L = "日"
+Stdlib.Cli.Tui.Text.clipToWidth "éxy" 2L = "éx"
+Stdlib.Cli.Tui.Text.clipToWidth "ab👍🏽c" 4L = "ab👍🏽"
+Stdlib.Cli.Tui.Text.styledWidth "a\u001b[2Jb\u001bxc" = 4L
+Stdlib.Cli.Tui.Text.styledWidth "日本\u0007é" = 5L
+Stdlib.Cli.Tui.Text.styledWidth "\u001b[1m\u001b[0m" = 0L
+Stdlib.Cli.Tui.Text.clipMarked "\u001b[1mbold text\u001b[0m" 5L = "\u001b[1mbold…"
+let text = Stdlib.String.join (Stdlib.List.map (Stdlib.List.range 1L 20000L) (fun i -> "w" + Stdlib.Int64.toString i)) " " in Stdlib.Cli.Tui.Text.clipToWidth text 7L = "w1 w2 w"

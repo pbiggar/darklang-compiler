@@ -2,23 +2,29 @@
 
 module Darklang.Stdlib.Cli.Tui.Text
 
-let __clipToWidth(remaining: List<Char>, available: Int, result: String): String =
-    if available <= 0z then
-        result
+// Clip from byte `index`, stopping once `available` columns are used, so a row costs its width
+// rather than the whole text. Kept bytes since `start` join `result` when something is dropped.
+let __clipFrom(text: String, index: Int64, length: Int64, available: Int64, start: Int64, result: String): String =
+    if available <= 0 || index >= length then result + Stdlib.String.__byteSlice(text, start, index)
     else
-        match remaining with
-        | [] -> result
-        | cluster :: rest ->
+        let end_ = Stdlib.String.__clusterEnd(text, index, length) in
+        let byte = Stdlib.String.__byteAtUnchecked(text, index) in
+        if end_ == index + 1 && byte >= 32 && byte < 127 then
+            Stdlib.Cli.Tui.Text.__clipFrom(text, end_, length, available - 1, start, result)
+        else
+            let piece = Stdlib.String.__byteSlice(text, index, end_) in
+            let cluster = Stdlib.String.__asChar(piece) in
             if Stdlib.Cli.Tui.Text.__isEscape(cluster) then
-                let (afterEscape, sgr) = Stdlib.Cli.Tui.Text.__skipEscape(cluster, rest) in
-                let nextResult =
+                let (next, sgr) = Stdlib.Cli.Tui.Text.__escapeEndAt(text, index, end_, length) in
+                let kept = result + Stdlib.String.__byteSlice(text, start, index) in
+                let kept =
                     match sgr with
-                    | None -> result
-                    | Some(sequence) -> result + sequence in
-                Stdlib.Cli.Tui.Text.__clipToWidth(afterEscape, available, nextResult)
+                    | None -> kept
+                    | Some(sequence) -> kept + sequence in
+                Stdlib.Cli.Tui.Text.__clipFrom(text, next, length, available, next, kept)
             else if Stdlib.Cli.Tui.Text.__isControl(cluster) then
-                Stdlib.Cli.Tui.Text.__clipToWidth(rest, available, result)
+                Stdlib.Cli.Tui.Text.__clipFrom(text, end_, length, available, end_, result + Stdlib.String.__byteSlice(text, start, index))
             else
-                let width = Stdlib.String.__displayWidthInt(Stdlib.Char.toString(cluster)) in
-                if width > available then result
-                else Stdlib.Cli.Tui.Text.__clipToWidth(rest, available - width, result + Stdlib.Char.toString(cluster))
+                let width = Stdlib.String.__clusterDisplayWidth(piece) in
+                if width > available then result + Stdlib.String.__byteSlice(text, start, index)
+                else Stdlib.Cli.Tui.Text.__clipFrom(text, end_, length, available - width, start, result)

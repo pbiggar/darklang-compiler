@@ -32,6 +32,28 @@ let __scanCsi(remaining: List<Char>, validParams: Bool, sequence: String): (List
                 (Stdlib.Char.isDigit(cluster) || cluster == ';' || cluster == ':') in
             Stdlib.Cli.Tui.Text.__scanCsi(rest, valid, sequence + Stdlib.Char.toString(cluster))
 
+// The CSI parameters and final from byte `index` on: where the sequence ends, and whether it is an
+// SGR. Running out of text ends it with no SGR.
+let __csiEndFrom(text: String, index: Int64, length: Int64, validParams: Bool): (Int64 * Bool) =
+    if index >= length then (length, false)
+    else
+        let end_ = Stdlib.String.__clusterEnd(text, index, length) in
+        let cluster = Stdlib.String.__asChar(Stdlib.String.__byteSlice(text, index, end_)) in
+        if Stdlib.Cli.Tui.Text.__isCsiFinal(cluster) then (end_, validParams && cluster == 'm')
+        else
+            let valid =
+                validParams &&
+                (Stdlib.Char.isDigit(cluster) || cluster == ';' || cluster == ':') in
+            Stdlib.Cli.Tui.Text.__csiEndFrom(text, end_, length, valid)
+
+// The escape whose ESC is the bytes `escape` to `index`: where it ends, and its text if it is an
+// SGR. Only `ESC [` starts a sequence; any other ESC is that byte alone.
+let __escapeEndAt(text: String, escape: Int64, index: Int64, length: Int64): (Int64 * Stdlib.Option.Option<String>) =
+    if index < length && Stdlib.String.__byteAtUnchecked(text, index) == 91 && Stdlib.String.__clusterEnd(text, index, length) == index + 1 then
+        let (end_, sgr) = Stdlib.Cli.Tui.Text.__csiEndFrom(text, index + 1, length, true) in
+        (end_, if sgr then Some(Stdlib.String.__byteSlice(text, escape, end_)) else None)
+    else (index, None)
+
 let __skipEscape(escape: Char, remaining: List<Char>): (List<Char> * Stdlib.Option.Option<String>) =
     match remaining with
     | [] -> (remaining, None)

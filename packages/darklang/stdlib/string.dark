@@ -521,13 +521,19 @@ let __sliceInt(value: String, start_: Int, end_: Int): String =
     let endByte = Stdlib.String.__clusterOffset(value, startByte, length, Stdlib.String.__intToInt64(actualEnd - actualStart)) in
     Stdlib.String.__byteSlice(value, startByte, endByte)
 
+// The byte offset where the first `count` clusters end, or the end when there are fewer. Walks
+// only those clusters, so taking or dropping a few from a long text stays cheap.
+let __prefixEnd(value: String, count: Int): Int64 =
+    let length = Stdlib.String.__byteLength(value) in
+    match Stdlib.Int.toInt64(count) with
+    | None -> length
+    | Some(nativeCount) ->
+        let at = Stdlib.String.__clusterOffset(value, 0, length, nativeCount) in
+        if at < 0 then length else at
+
 let __firstInt(string: String, characterCount: Int): String =
-  if characterCount < 0z then
-    ""
-  else if characterCount > String.__lengthInt(string) then
-    string
-  else
-    String.__sliceInt(string, 0z, characterCount)
+    if characterCount < 0z then ""
+    else Stdlib.String.__byteSlice(string, 0, Stdlib.String.__prefixEnd(string, characterCount))
 
 let __lastInt(string: String, characterCount: Int): String =
   if characterCount < 0z then
@@ -541,8 +547,8 @@ let __lastInt(string: String, characterCount: Int): String =
       String.__lengthInt(string))
 
 let __dropFirstInt(value: String, count: Int): String =
-    let zero = Stdlib.Int.fromInt64(0) in
-    if count < zero then value else Stdlib.String.__sliceInt(value, count, Stdlib.String.__lengthInt(value))
+    if count < 0z then value
+    else Stdlib.String.__byteSlice(value, Stdlib.String.__prefixEnd(value, count), Stdlib.String.__byteLength(value))
 
 let __dropLastInt(string: String, characterCount: Int): String =
   if characterCount < 0z then

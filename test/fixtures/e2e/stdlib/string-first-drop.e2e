@@ -1,0 +1,19 @@
+// String.first and dropFirst count clusters from the start, also past the end or below zero.
+
+Stdlib.String.first "étude" 2L = "ét"
+Stdlib.String.dropFirst "étude" 2L = "ude"
+Stdlib.String.first "a\r\nb" 2L = "a\r\n"
+Stdlib.String.dropFirst "a\r\nb" 2L = "b"
+Stdlib.String.first "日本👍🏽x" 3L = "日本👍🏽"
+Stdlib.String.dropFirst "日本👍🏽x" 3L = "x"
+Stdlib.String.first "abc" 3L = "abc"
+Stdlib.String.dropFirst "abc" 3L = ""
+Stdlib.String.first "abc" 9L = "abc"
+Stdlib.String.dropFirst "abc" 9L = ""
+Stdlib.String.first "abc" 0L = ""
+Stdlib.String.dropFirst "abc" 0L = "abc"
+Stdlib.String.first "abc" (-1L) = ""
+Stdlib.String.dropFirst "abc" (-1L) = "abc"
+Stdlib.String.first "" 2L = ""
+Stdlib.String.dropFirst "" 2L = ""
+let text = Stdlib.String.join (Stdlib.List.map (Stdlib.List.range 1L 20000L) (fun i -> "w" + Stdlib.Int64.toString i)) " " in (Stdlib.String.first text 5L, Stdlib.String.length (Stdlib.String.dropFirst text 5L) == Stdlib.String.length text - 5L) = ("w1 w2", true)
