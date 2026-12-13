@@ -44,6 +44,14 @@ let __hash_f64(value: Float): Int64 = 0
 let __hash_str(value: String): Int64 = __string_hash(value)
 let __hash_blob(value: Blob): Int64 = __blob_hash(value)
 
+// A list's hash folds its elements' hashes, FNV-style.
+let __list_hash<'a>(xs: List<a>): Int64 = __list_hash_loop<a>(xs, __hash_offset())
+
+let __list_hash_loop<'a>(xs: List<a>, acc: Int64): Int64 =
+    match xs with
+    | [] -> acc
+    | x :: rest -> __list_hash_loop<a>(rest, Stdlib.Int64.bitwiseXor(acc, __hash<a>(x)) * __hash_prime())
+
 // Key equality specializations (monomorphized by compiler)
 let __key_eq_i64(left: Int64, right: Int64): Bool = left == right
 let __key_eq_bool(left: Bool, right: Bool): Bool = left == right

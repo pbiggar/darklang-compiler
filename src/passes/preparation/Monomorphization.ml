@@ -55,6 +55,23 @@ let tupleHash symbols types args =
         |> fst)
   | _ -> None
 
+(* A list's hash folds its elements' hashes in __list_hash, so dicts keyed
+   by lists spread out instead of sharing one collision node. *)
+let listHash symbols types args =
+  match (types, args) with
+  | [ AST.TList element ], [ value ] ->
+      Some
+        (C.TypeApp
+           ( resolvedFunctionId symbols "__list_hash",
+             C.checkedTypeArgs [ element ],
+             NonEmptyList.singleton value ))
+  | _ -> None
+
+let structuralHash symbols types args =
+  match tupleHash symbols types args with
+  | Some expanded -> Some expanded
+  | None -> listHash symbols types args
+
 let rec intrinsicallySafeKeyType = function
   | AST.TUnit | AST.TBool | AST.TInt8 | AST.TInt16 | AST.TInt32 | AST.TInt64
   | AST.TInt128 | AST.TInt | AST.TUInt8 | AST.TUInt16 | AST.TUInt32
@@ -202,7 +219,7 @@ let collectTypeApps symbols expr =
                  && hasPredefinedKeyIntrinsic typ ->
               SS.add (name, types) specs
           | _ when name = "__hash" && not variables -> (
-              match tupleHash symbols types args with
+              match structuralHash symbols types args with
               | Some expanded -> visit specs expanded
               | None -> specs)
           | _ -> specs
@@ -491,7 +508,7 @@ let replaceTypeAppsCore symbols registry expr =
       | "__hash", [ typ ] when hasPredefinedKeyIntrinsic typ ->
           Ok (call (S.specName name types) args)
       | "__hash", [ _ ] -> (
-          match tupleHash symbols types args with
+          match structuralHash symbols types args with
           | Some expanded -> replace expanded
           | None -> Ok (wrap args (C.Int64Literal 0L)))
       | "__key_eq", [ typ ] when hasPredefinedKeyIntrinsic typ ->
