@@ -49,8 +49,8 @@ let rec toANFCore ids sums typeNames inert expr gen env registry variants
 and toANFUnplannedCore ids sums typeNames inert expr gen env registry variants
     functions names modules =
   ExpressionLowering.lowerExpression (toANFCore ids) (toAtomCore ids)
-    (toANFBoundAtomCore ids) ids sums typeNames inert expr gen env registry
-    variants functions names modules
+    (toANFBoundAtomCore ids) (toANFJoinedAtomCore ids) ids sums typeNames inert
+    expr gen env registry variants functions names modules
 
 and toAtomCore ids sums typeNames inert expr gen env registry variants functions
     names modules =
@@ -70,6 +70,18 @@ and toAtomCore ids sums typeNames inert expr gen env registry variants functions
    their existing branch-local lowering.
 *)
 and toANFBoundAtomCore ids sums typeNames inert expr gen env registry variants
+    functions names modules =
+  boundAtom false ids sums typeNames inert expr gen env registry variants
+    functions names modules
+
+(* A `let` in a long run of branching values joins whatever the value, since
+   copying the rest into each branch would multiply. *)
+and toANFJoinedAtomCore ids sums typeNames inert expr gen env registry variants
+    functions names modules =
+  boundAtom true ids sums typeNames inert expr gen env registry variants
+    functions names modules
+
+and boundAtom always ids sums typeNames inert expr gen env registry variants
     functions names modules =
   match
     toAtomCore ids sums typeNames inert expr gen env registry variants functions
@@ -94,55 +106,55 @@ and toANFBoundAtomCore ids sums typeNames inert expr gen env registry variants
         match expr with
         | CheckedAST.Match _ | CheckedAST.Let _ -> true
         | CheckedAST.If _ | CheckedAST.BinOp ((AST.And | AST.Or), _, _) ->
-            ExpressionLowering.destructionInert sums typeNames inert expr env
-              registry variants functions names modules
+            always
+            || ExpressionLowering.destructionInert sums typeNames inert expr env
+                 registry variants functions names modules
         | _ -> false
       in
       if not joinable then lowerWithBranchLocalBinding ()
-      else (
-          match
-            LoweringTypeInference.inferTypeCore sums typeNames expr
-              (R.typeEnvFromVarEnv env) registry variants functions names
-              modules
-          with
-          | Error _ -> lowerWithBranchLocalBinding ()
-          | Ok resultType ->
-              if K.isSupportedJoinArgumentType resultType then
-                let bound, gen = A.freshVar gen in
-                let* expr, gen =
-                  toANFCore ids sums typeNames inert expr gen env registry
-                    variants functions names modules
-                in
-                let rec returnsToTypedJumps expr gen =
-                  match expr with
-                  | A.Return atom ->
-                      let typed, gen = A.freshVar gen in
-                      ( A.Let
-                          ( typed,
-                            A.TypedAtom (atom, resultType),
-                            A.Jump (bound, A.Var typed) ),
-                        gen )
-                  | A.Jump _ -> (expr, gen)
-                  | A.Join (parameter, continuation, entry) ->
-                      let continuation, gen =
-                        returnsToTypedJumps continuation gen
-                      in
-                      let entry, gen = returnsToTypedJumps entry gen in
-                      (A.Join (parameter, continuation, entry), gen)
-                  | A.Let (id, cexpr, rest) ->
-                      let rest, gen = returnsToTypedJumps rest gen in
-                      (A.Let (id, cexpr, rest), gen)
-                  | A.If (condition, yes, no) ->
-                      let yes, gen = returnsToTypedJumps yes gen in
-                      let no, gen = returnsToTypedJumps no gen in
-                      (A.If (condition, yes, no), gen)
-                in
-                let entry, gen = returnsToTypedJumps expr gen in
-                Ok
-                  ( A.Join
-                      ( { A.id = bound; typ = resultType },
-                        A.Return (A.Var bound),
-                        entry ),
-                    A.Var bound,
-                    gen )
-              else lowerWithBranchLocalBinding ()))
+      else
+        match
+          LoweringTypeInference.inferTypeCore sums typeNames expr
+            (R.typeEnvFromVarEnv env) registry variants functions names modules
+        with
+        | Error _ -> lowerWithBranchLocalBinding ()
+        | Ok resultType ->
+            if K.isSupportedJoinArgumentType resultType then
+              let bound, gen = A.freshVar gen in
+              let* expr, gen =
+                toANFCore ids sums typeNames inert expr gen env registry
+                  variants functions names modules
+              in
+              let rec returnsToTypedJumps expr gen =
+                match expr with
+                | A.Return atom ->
+                    let typed, gen = A.freshVar gen in
+                    ( A.Let
+                        ( typed,
+                          A.TypedAtom (atom, resultType),
+                          A.Jump (bound, A.Var typed) ),
+                      gen )
+                | A.Jump _ -> (expr, gen)
+                | A.Join (parameter, continuation, entry) ->
+                    let continuation, gen =
+                      returnsToTypedJumps continuation gen
+                    in
+                    let entry, gen = returnsToTypedJumps entry gen in
+                    (A.Join (parameter, continuation, entry), gen)
+                | A.Let (id, cexpr, rest) ->
+                    let rest, gen = returnsToTypedJumps rest gen in
+                    (A.Let (id, cexpr, rest), gen)
+                | A.If (condition, yes, no) ->
+                    let yes, gen = returnsToTypedJumps yes gen in
+                    let no, gen = returnsToTypedJumps no gen in
+                    (A.If (condition, yes, no), gen)
+              in
+              let entry, gen = returnsToTypedJumps expr gen in
+              Ok
+                ( A.Join
+                    ( { A.id = bound; typ = resultType },
+                      A.Return (A.Var bound),
+                      entry ),
+                  A.Var bound,
+                  gen )
+            else lowerWithBranchLocalBinding ())
