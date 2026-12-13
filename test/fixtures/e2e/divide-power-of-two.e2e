@@ -1,0 +1,11 @@
+// Division by a power of two rounds toward zero for runtime values too.
+
+let halveAll (values: List<Int64>) (divisor: Int64) : List<Int64> =
+    Stdlib.List.map<Int64, Int64> values (fun v -> v / 8L + v / 2L * divisor)
+
+halveAll [-17L, -16L, -15L, -9L, -8L, -7L, -1L, 0L, 1L, 7L, 8L, 9L, 15L, 16L, 17L] 1000L = [-8002L, -8002L, -7001L, -4001L, -4001L, -3000L, 0L, 0L, 0L, 3000L, 4001L, 4001L, 7001L, 8002L, 8002L]
+
+let minDivided (n: Int64) : Int64 = (n - 9223372036854775807L - 1L) / 4L
+
+minDivided 0L = -2305843009213693952L
+minDivided 3L = -2305843009213693951L

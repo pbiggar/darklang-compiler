@@ -339,7 +339,7 @@ licm_hoist_loop_constant
 ---INPUT---
 let collatzSteps (n: Int64) (steps: Int64) : Int64 =
     if n == 1L then steps
-    else if n % 2L == 0L then collatzSteps (n / 2L) (steps + 1L)
+    else if n % 2L == 0L then collatzSteps (n / 3L) (steps + 1L)
     else collatzSteps (3L * n + 1L) (steps + 1L)
 ---EXPECTED---
 collatzSteps:
@@ -351,7 +351,7 @@ collatzSteps:
     Cmp(v0, Imm 1)
     CondBranch(EQ, Label "collatzSteps_ssa_1", Label "collatzSteps_ssa_2")
   Label "collatzSteps_entry":
-    v4002 <- Mov(Imm 2)
+    v4002 <- Mov(Imm 3)
     Jump(Label "collatzSteps_body")
   Label "collatzSteps_ssa_1":
     X0 <- Mov(Reg v1)

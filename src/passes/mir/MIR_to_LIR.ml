@@ -546,12 +546,34 @@ let selectBinOp dest op left right typ state =
               let+ li, lr, next = ensureInRegister left state in
               (li @ [ L.Sub (lirDest, lr, rightOp) ] @ trunc, next))
       | M.Mul -> twoRegisters (fun l r -> L.Mul (lirDest, l, r)) true
-      | M.Div ->
-          twoRegisters
-            (fun l r ->
-              if isUnsignedIntegerType typ then L.Udiv (lirDest, l, r)
-              else L.Sdiv (lirDest, l, r))
-            true
+      | M.Div -> (
+          match right with
+          (* x / 2^k rounds toward zero: add 2^k - 1 to a negative x, then
+             shift. *)
+          | M.Int64Const n
+            when typ = AST.TInt64 && n > 1L && Int64.logand n (Int64.sub n 1L) = 0L
+            ->
+              let rec log2 n = if n = 1L then 0 else 1 + log2 (Int64.shift_right n 1) in
+              let shift = log2 n in
+              let* li, lr, after = ensureInRegister left state in
+              let sign, after = freshTempReg after in
+              let bias, after = freshTempReg after in
+              let sum, next = freshTempReg after in
+              Ok
+                ( li
+                  @ [
+                      L.Asr_imm (sign, lr, 63);
+                      L.Lsr_imm (bias, sign, 64 - shift);
+                      L.Add (sum, lr, L.Reg bias);
+                      L.Asr_imm (lirDest, sum, shift);
+                    ],
+                  next )
+          | _ ->
+              twoRegisters
+                (fun l r ->
+                  if isUnsignedIntegerType typ then L.Udiv (lirDest, l, r)
+                  else L.Sdiv (lirDest, l, r))
+                true)
       | M.Mod ->
           let+ loads, _, modulo, next =
             buildIntegerModuloParts lirDest left right typ state
