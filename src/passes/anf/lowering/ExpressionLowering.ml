@@ -160,16 +160,15 @@ let destructionInert sums typeNames inert expr env registry variants functions
     (ExtractListRegions.evidence registry variants typeNames sums)
     inert infer expr
 
-(* Whether the rest of a scope binds another branching value, so that copying
-   it into each branch would multiply again. *)
+let branches = function
+  | C.If _ | C.Match _ | C.BinOp ((AST.And | AST.Or), _, _) -> true
+  | _ -> false
+
+(* Whether the rest of a scope binds or discards another branching value, so
+   that copying it into each branch would multiply again. *)
 let rec bindsBranchingValue = function
-  | C.Let (_, value, body) ->
-      (match value with
-        | C.If _ | C.Match _ | C.BinOp ((AST.And | AST.Or), _, _) -> true
-        | _ -> bindsBranchingValue value)
-      || bindsBranchingValue body
-  | C.Sequence (first, rest) ->
-      bindsBranchingValue first || bindsBranchingValue rest
+  | C.Let (_, value, body) | C.Sequence (value, body) ->
+      branches value || bindsBranchingValue value || bindsBranchingValue body
   | C.If (_, yes, no) -> bindsBranchingValue yes || bindsBranchingValue no
   | C.Match (_, cases) ->
       List.exists
@@ -224,6 +223,29 @@ let lowerExpression (toANFCore : LoweringCallbacks.expressionLowerer)
   let infer value =
     I.inferTypeCore sums typeNames value (R.typeEnvFromVarEnv env) registry
       variants functions names modules
+  in
+  (* A branching statement whose value is discarded joins before the rest
+     when the rest holds another one, so a run of `if`s or `match`es adds a
+     join each instead of doubling the rest of the function each time. Each
+     branch then releases its value before the join, so a value whose release
+     can run user code keeps the rest in each branch, released last. *)
+  let joinsDiscarded value rest =
+    branches value && bindsBranchingValue rest
+    &&
+    match infer value with
+    | Ok typ -> Destruction.hasInertDestruction typ
+    | Error _ -> false
+  in
+  let joinDiscarded value rest gen =
+    let* value, gen = anf value gen in
+    let join, gen = A.freshVar gen in
+    let* rest, gen = anf rest gen in
+    Ok
+      ( A.Join
+          ( { A.id = join; typ = AST.TUnit },
+            rest,
+            K.bindReturns value (fun _ -> A.Jump (join, A.UnitLiteral)) ),
+        gen )
   in
   let finish gen cexpr =
     let id, gen = A.freshVar gen in
@@ -365,6 +387,12 @@ let lowerExpression (toANFCore : LoweringCallbacks.expressionLowerer)
         in
         match atom value gen with
         | Ok (value, bindings, gen) -> compileContinuation value bindings gen
+        | Error _
+          when (match pattern with
+                 | C.LPUnit | C.LPWildcard -> true
+                 | _ -> false)
+               && joinsDiscarded value body ->
+            joinDiscarded value body gen
         | Error _ ->
             (* A branching value joins before the body when the body binds
                another one, so a run of `let`s of an `if`, `&&` or `match`
@@ -604,6 +632,8 @@ let lowerExpression (toANFCore : LoweringCallbacks.expressionLowerer)
       let* yes, gen = anf yes gen in
       let* no, gen = anf no gen in
       Ok (K.bindReturns setup (fun _ -> A.If (condition, yes, no)), gen)
+  | C.Sequence (first, next) when joinsDiscarded first next ->
+      joinDiscarded first next gen
   | C.Sequence (first, next) ->
       let* first, gen = anf first gen in
       let* next, gen = anf next gen in
