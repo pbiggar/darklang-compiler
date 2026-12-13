@@ -20,8 +20,7 @@ let setAt(list: List<'a>, index: Int64, value: 'a): Result.Result<List<'a>, Inde
   if index < 0 || index >= length(list) then
     Result.Result.Error(IndexError.IndexOutOfBounds)
   else
-    Result.Result.Ok(
-      indexedMap(list, fun(i, v) -> if i == index then value else v))
+    Result.Result.Ok(Stdlib.List.__setAtHelper(list, index, value, false))
 
 val empty = []
 
