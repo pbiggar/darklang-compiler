@@ -7,14 +7,37 @@ open X64ReleaseSelection
 open FieldReferenceCounts
 module X = X86_64
 
+(* [dst] becomes the number of its set bits, without a branch; [t1] and [t2]
+   are clobbered. An internal node's refcount sits after one word per child. *)
+let popcount dst t1 t2 =
+  [
+    X86_64.MOV_reg (t1, dst);
+    X86_64.SHR_imm (t1, 1);
+    X86_64.MOV_imm (t2, 0x5555555555555555L);
+    X86_64.AND_reg (t1, t2);
+    X86_64.SUB_reg (dst, t1);
+    X86_64.MOV_reg (t1, dst);
+    X86_64.MOV_imm (t2, 0x3333333333333333L);
+    X86_64.AND_reg (dst, t2);
+    X86_64.SHR_imm (t1, 2);
+    X86_64.AND_reg (t1, t2);
+    X86_64.ADD_reg (dst, t1);
+    X86_64.MOV_reg (t1, dst);
+    X86_64.SHR_imm (t1, 4);
+    X86_64.ADD_reg (dst, t1);
+    X86_64.MOV_imm (t2, 0x0f0f0f0f0f0f0f0fL);
+    X86_64.AND_reg (dst, t2);
+    X86_64.MOV_imm (t2, 0x0101010101010101L);
+    X86_64.IMUL_reg (dst, t2);
+    X86_64.SHR_imm (dst, 56);
+  ]
+
 let generateDictRefCountIncHelper () =
   let label name = "__dark_dict_rc_inc_" ^ name in
   let helperRet = label "ret" in
   let internalTag = label "internal" in
   let leafTag = label "leaf" in
   let collisionTag = label "collision" in
-  let popcountLoop = label "popcount_loop" in
-  let popcountDone = label "popcount_done" in
   let haveOffset = label "have_offset" in
 
   [
@@ -48,17 +71,10 @@ let generateDictRefCountIncHelper () =
     X86_64.ADD_imm (X86_64.RSI, 8l);
     X86_64.JMP haveOffset;
     X86_64.Label internalTag;
-    X86_64.MOV_load (X86_64.R8, X86_64.RDI, 0l);
-    X86_64.XOR_reg (X86_64.RSI, X86_64.RSI);
-    X86_64.Label popcountLoop;
-    X86_64.TEST_reg (X86_64.R8, X86_64.R8);
-    X86_64.Jcc (X86_64.EQ, popcountDone);
-    X86_64.MOV_reg (X86_64.R9, X86_64.R8);
-    X86_64.SUB_imm (X86_64.R9, 1l);
-    X86_64.AND_reg (X86_64.R8, X86_64.R9);
-    X86_64.ADD_imm (X86_64.RSI, 1l);
-    X86_64.JMP popcountLoop;
-    X86_64.Label popcountDone;
+    X86_64.MOV_load (X86_64.RSI, X86_64.RDI, 0l);
+  ]
+  @ popcount X86_64.RSI X86_64.R8 X86_64.R9
+  @ [
     X86_64.SHL_imm (X86_64.RSI, 3);
     X86_64.ADD_imm (X86_64.RSI, 8l);
     X86_64.Label haveOffset;
@@ -82,8 +98,6 @@ let generateDictRefCountDecHelper helperLabel keyReleasePlan
   let internalTag = label "internal" in
   let leafTag = label "leaf" in
   let collisionTag = label "collision" in
-  let popcountLoop = label "popcount_loop" in
-  let popcountDone = label "popcount_done" in
   let haveOffset = label "have_offset" in
   let collectInternal = label "collect_internal" in
   let collectLoop = label "collect_loop" in
@@ -347,17 +361,10 @@ let generateDictRefCountDecHelper helperLabel keyReleasePlan
     X86_64.XOR_reg (X86_64.R8, X86_64.R8);
     X86_64.JMP haveOffset;
     X86_64.Label internalTag;
-    X86_64.MOV_load (X86_64.R9, X86_64.RDI, 0l);
-    X86_64.XOR_reg (X86_64.R8, X86_64.R8);
-    X86_64.Label popcountLoop;
-    X86_64.TEST_reg (X86_64.R9, X86_64.R9);
-    X86_64.Jcc (X86_64.EQ, popcountDone);
-    X86_64.MOV_reg (X86_64.R10, X86_64.R9);
-    X86_64.SUB_imm (X86_64.R10, 1l);
-    X86_64.AND_reg (X86_64.R9, X86_64.R10);
-    X86_64.ADD_imm (X86_64.R8, 1l);
-    X86_64.JMP popcountLoop;
-    X86_64.Label popcountDone;
+    X86_64.MOV_load (X86_64.R8, X86_64.RDI, 0l);
+  ]
+  @ popcount X86_64.R8 X86_64.R9 X86_64.R10
+  @ [
     X86_64.MOV_reg (X86_64.RSI, X86_64.R8);
     X86_64.SHL_imm (X86_64.RSI, 3);
     X86_64.ADD_imm (X86_64.RSI, 8l);
