@@ -881,6 +881,11 @@ let insertBlockLocalOperations ctx frontier selfTail (func : S.functionDef) =
               Crash.crash
                 "SSA RC: jump argument count does not match parameters";
             let pairs = List.combine target.S.parameters args in
+            let required =
+              liveOwners definitions (getBlockLive successor liveness.L.atEntry)
+            in
+            (* An owner still live in the successor keeps its reference, so
+               the parameter needs its own. *)
             let bindings, next, types, transferred =
               List.fold_left
                 (fun (bindings, next, types, transferred)
@@ -892,7 +897,9 @@ let insertBlockLocalOperations ctx frontier selfTail (func : S.functionDef) =
                     | A.Var source when not (isNonRcSentinel definitions source)
                       -> (
                         match ownerOf definitions source with
-                        | Some owner when not (Set.mem owner transferred) ->
+                        | Some owner
+                          when (not (Set.mem owner transferred))
+                               && not (Set.mem owner required) ->
                             (bindings, next, types, Set.add owner transferred)
                         | _ ->
                             let binding, next, (id, typ) =
@@ -933,9 +940,6 @@ let insertBlockLocalOperations ctx frontier selfTail (func : S.functionDef) =
                         (liveOwners definitions (Set.singleton source))
                   | _ -> owners)
                 Set.empty pairs
-            in
-            let required =
-              liveOwners definitions (getBlockLive successor liveness.L.atEntry)
             in
             let owners =
               Set.diff

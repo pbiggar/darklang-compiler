@@ -177,9 +177,25 @@ let rec bindsBranchingValue = function
   | C.ReturnScope (_, _, body) -> bindsBranchingValue body
   | _ -> false
 
+(* How many branching values the longest path through a scope binds or
+   discards one after another. *)
+let rec branchingDepth = function
+  | C.Let (_, value, body) | C.Sequence (value, body) ->
+      (if branches value then 1 else 0) + branchingDepth body
+  | C.If (_, yes, no) -> max (branchingDepth yes) (branchingDepth no)
+  | C.Match (_, cases) ->
+      List.fold_left
+        (fun deepest (case : C.matchCase) ->
+          max deepest (branchingDepth case.C.body))
+        0
+        (NonEmptyList.toList cases)
+  | C.ReturnScope (_, _, body) -> branchingDepth body
+  | _ -> 0
+
 let lowerExpression (toANFCore : LoweringCallbacks.expressionLowerer)
     (toAtomCore : LoweringCallbacks.atomLowerer)
-    (toANFBoundAtomCore : LoweringCallbacks.boundAtomLowerer) functionIds sums
+    (toANFBoundAtomCore : LoweringCallbacks.boundAtomLowerer)
+    (toANFJoinedAtomCore : LoweringCallbacks.boundAtomLowerer) functionIds sums
     typeNames inert expr gen env registry variants functions names modules =
   let fieldIndex id =
     match R.tryFindFieldIndex id typeNames with
@@ -220,6 +236,10 @@ let lowerExpression (toANFCore : LoweringCallbacks.expressionLowerer)
     toANFBoundAtomCore sums typeNames inert value gen env registry variants
       functions names modules
   in
+  let joined value gen =
+    toANFJoinedAtomCore sums typeNames inert value gen env registry variants
+      functions names modules
+  in
   let infer value =
     I.inferTypeCore sums typeNames value (R.typeEnvFromVarEnv env) registry
       variants functions names modules
@@ -227,15 +247,8 @@ let lowerExpression (toANFCore : LoweringCallbacks.expressionLowerer)
   (* A branching statement whose value is discarded joins before the rest
      when the rest holds another one, so a run of `if`s or `match`es adds a
      join each instead of doubling the rest of the function each time. Each
-     branch then releases its value before the join, so a value whose release
-     can run user code keeps the rest in each branch, released last. *)
-  let joinsDiscarded value rest =
-    branches value && bindsBranchingValue rest
-    &&
-    match infer value with
-    | Ok typ -> Destruction.hasInertDestruction typ
-    | Error _ -> false
-  in
+     branch drops its value before the jump. *)
+  let joinsDiscarded value rest = branches value && bindsBranchingValue rest in
   let joinDiscarded value rest gen =
     let* value, gen = anf value gen in
     let join, gen = A.freshVar gen in
@@ -394,21 +407,16 @@ let lowerExpression (toANFCore : LoweringCallbacks.expressionLowerer)
                && joinsDiscarded value body ->
             joinDiscarded value body gen
         | Error _ ->
-            (* A branching value joins before the body when the body binds
-               another one, so a run of `let`s of an `if`, `&&` or `match`
-               adds a join each instead of doubling the rest of the function
-               each time. A single one keeps the rest in each branch, where
-               it optimizes per branch. One whose release can run user code
-               also keeps the rest of the function in each branch, so it is
-               released last, as the interpreter does. *)
+            (* A branching value joins before the body when two more follow
+               it, so a run of `let`s of an `if`, `&&` or `match` adds a join
+               each instead of doubling the rest of the function each time.
+               Shorter runs keep the rest in each branch, where it optimizes
+               per branch. Values are released after their last use either
+               way, so joining moves no release. *)
             let* value, gen =
-              if
-                bindsBranchingValue body
-                && destructionInert sums typeNames inert value env registry
-                     variants functions names modules
-              then
-                let* setup, joined, gen = bound value gen in
-                Ok (K.bindReturns setup (fun _ -> A.Return joined), gen)
+              if branchingDepth body >= 2 then
+                let* setup, value, gen = joined value gen in
+                Ok (K.bindReturns setup (fun _ -> A.Return value), gen)
               else anf value gen
             in
             let root, gen = A.freshVar gen in

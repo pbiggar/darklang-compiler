@@ -16,5 +16,6 @@ val lowerExpression :
   LoweringCallbacks.expressionLowerer ->
   LoweringCallbacks.atomLowerer ->
   LoweringCallbacks.boundAtomLowerer ->
+  LoweringCallbacks.boundAtomLowerer ->
   TypeRegistries.functionIdRegistry ->
   LoweringCallbacks.expressionLowerer
