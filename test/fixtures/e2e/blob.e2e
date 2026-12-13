@@ -62,3 +62,10 @@ Stdlib.Base64.decode "Zm=v" = Error "Not a valid base64 string"
 Stdlib.Base64.decode "Zg==Zg==" = Error "Not a valid base64 string"
 Stdlib.Base64.decode "Z" = Error "Not a valid base64 string"
 let b = Stdlib.Blob.fromList (Stdlib.List.map (Stdlib.List.range 0L 4999L) (fun i -> Stdlib.Option.withDefault (Stdlib.UInt8.fromInt64 (i % 256L)) 0uy)) in Stdlib.Base64.decode (Stdlib.Base64.encode b) == Ok b = true
+
+// fromList writes the bytes straight into the blob
+Stdlib.Blob.length (Stdlib.Blob.fromList []) = 0z
+Stdlib.Blob.toList (Stdlib.Blob.fromList [7uy]) = [7uy]
+Stdlib.Blob.toList (Stdlib.Blob.fromList [1uy, 2uy, 3uy, 4uy, 5uy, 6uy, 7uy, 8uy, 9uy]) = [1uy, 2uy, 3uy, 4uy, 5uy, 6uy, 7uy, 8uy, 9uy]
+Stdlib.Blob.fromList [0uy, 128uy, 255uy] == Stdlib.Blob.fromList [0uy, 128uy, 255uy] = true
+let xs = Stdlib.List.map (Stdlib.List.range 0L 9999L) (fun i -> Stdlib.Option.withDefault (Stdlib.UInt8.fromInt64 (i % 251L)) 0uy) in Stdlib.Blob.toList (Stdlib.Blob.fromList xs) == xs = true

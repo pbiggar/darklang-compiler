@@ -106,14 +106,24 @@ let __toList(blob: Blob, index: Int64, acc: List<UInt8>): List<UInt8> =
 let toList(blob: Blob): List<UInt8> =
     Stdlib.Blob.__toList(blob, Stdlib.Blob.__byteLength(blob) - (1), [])
 
-let __fromList(bytes: List<UInt8>, acc: List<Int64>): Blob =
+let __writeUInt8List(ptr: RawPtr, bytes: List<UInt8>, offset: Int64): Int64 =
     match bytes with
-    | [] -> Stdlib.Blob.__fromInt64List(Stdlib.List.reverse(acc))
+    | [] -> offset
     | byte :: rest ->
-        Stdlib.Blob.__fromList(rest, Stdlib.List.push(acc, Stdlib.Blob.__uint8ToInt64(byte)))
+        let _ = __raw_write_byte(ptr, offset, Stdlib.Blob.__uint8ToInt64(byte)) in
+        Stdlib.Blob.__writeUInt8List(ptr, rest, offset + 1)
 
+// Writes straight into the final allocation, without an Int64 copy of the list.
 let fromList(bytes: List<UInt8>): Blob =
-    Stdlib.Blob.__fromList(bytes, [])
+    let length = Stdlib.List.__length(bytes) in
+    if length == 0 then Stdlib.Blob.__createZeroed(0)
+    else
+        let dataSize = Stdlib.Blob.__alignedDataSize(length) in
+        let ptr = __raw_alloc(16 + dataSize) in
+        let _ = __raw_write_word(ptr, 0, 1) in
+        let _ = __raw_write_word(ptr, 8, length) in
+        let _ = Stdlib.Blob.__writeUInt8List(ptr, bytes, 16) in
+        __rawptr_to_blob(ptr)
 
 // Copy into the final immutable allocation, not a boxed list node per byte.
 let __copyRange(src: RawPtr, start: Int64, dest: RawPtr, offset: Int64, remaining: Int64): Unit =
