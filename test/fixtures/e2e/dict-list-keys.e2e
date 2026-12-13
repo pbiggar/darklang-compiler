@@ -1,0 +1,17 @@
+// Dicts keyed by lists: every key is found, and many keys stay fast.
+
+let listKeyFill (n: Int64) (i: Int64) (d: Dict<List<Int64>, Int64>) : Dict<List<Int64>, Int64> =
+  if i >= n then d else listKeyFill n (i + 1L) (Stdlib.Dict.set d [i % 97L, i / 97L, 5L] i)
+
+let listKeyFound (d: Dict<List<Int64>, Int64>) (n: Int64) (i: Int64) (acc: Int64) : Int64 =
+  if i >= n then acc
+  else listKeyFound d n (i + 1L) (acc + Stdlib.Option.withDefault (Stdlib.Dict.get d [i % 97L, i / 97L, 5L]) (-1000000L))
+
+Stdlib.Dict.size (listKeyFill 50000L 0L (Dict {})) = 50000L
+listKeyFound (listKeyFill 3000L 0L (Dict {})) 3000L 0L 0L = 4498500L
+Stdlib.Dict.get (listKeyFill 3000L 0L (Dict {})) [4L, 30L, 5L] = Stdlib.Option.Option.Some 2914L
+Stdlib.Dict.get (listKeyFill 3000L 0L (Dict {})) [4L, 31L] = Stdlib.Option.Option.None
+Stdlib.Dict.size (Stdlib.Dict.remove (listKeyFill 3000L 0L (Dict {})) [0L, 0L, 5L]) = 2999L
+Stdlib.Dict.get (Stdlib.Dict.fromList [([[1L], [2L, 3L]], "a"), ([[1L, 2L], [3L]], "b"), ([], "c")]) [[1L, 2L], [3L]] = Stdlib.Option.Option.Some "b"
+Stdlib.Dict.get (Stdlib.Dict.fromList [([(1L, "x")], 1L), ([(1L, "y")], 2L)]) [(1L, "y")] = Stdlib.Option.Option.Some 2L
+Stdlib.List.unique [[3L, 1L], [1L, 3L], [3L, 1L], [], [1L, 3L]] = [[3L, 1L], [1L, 3L], []]
