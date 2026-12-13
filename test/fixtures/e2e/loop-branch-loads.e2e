@@ -1,0 +1,17 @@
+// A loop reads a parameter's payload only in the match arm that checked its case.
+
+type LoopTable = { size: Int64, rows: List<Int64> }
+
+type LoopBox =
+    | Small of LoopTable
+    | Big of LoopTable * LoopTable
+
+let loopBoxSize (b: LoopBox) : Int64 = match b with | Small t -> t.size | Big (a, c) -> a.size * c.size
+let loopBoxSum (b: LoopBox) (n: Int64) (acc: Int64) : Int64 = if n <= 0L then acc else loopBoxSum b (n - 1L) (acc + loopBoxSize b)
+let loopHeadSum (xs: List<Int64>) (n: Int64) (acc: Int64) : Int64 = if n <= 0L then acc else loopHeadSum xs (n - 1L) (acc + (match xs with | [] -> 0L | h :: _ -> h))
+
+loopBoxSum (LoopBox.Small (LoopTable { size = 3L, rows = [1L] })) 5L 0L = 15L
+loopBoxSum (LoopBox.Big (LoopTable { size = 3L, rows = [] }, LoopTable { size = 4L, rows = [] })) 5L 0L = 60L
+loopBoxSum (LoopBox.Small (LoopTable { size = 3L, rows = [] })) 0L 0L = 0L
+loopHeadSum [] 5L 0L = 0L
+loopHeadSum [7L, 8L] 5L 0L = 35L

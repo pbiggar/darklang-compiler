@@ -262,10 +262,44 @@ let applyLoopInvariantCodeMotionWithEffectFreeCalls functions
             "LICM preheader canonicalization removed every reachable loop"
     else topology
   in
+  let dominators = (T.buildDominatorTopology cfg).T.immediateDominators in
+  let fixedLayout =
+    LabelMap.fold
+      (fun _ block regs ->
+        List.fold_left
+          (fun regs instr ->
+            match instr with
+            | Phi (dest, _, Some (AST.TTuple _ | AST.TRecord _))
+            | Mov (dest, _, Some (AST.TTuple _ | AST.TRecord _))
+            | HeapLoad (dest, _, _, Some (AST.TTuple _ | AST.TRecord _)) ->
+                VRegSet.add dest regs
+            | _ -> regs)
+          regs block.instrs)
+      cfg.blocks VRegSet.empty
+  in
   let optimized, changed =
     LabelMap.fold
       (fun header blocks (cfg, changed) ->
         let copies = buildCopyMapForLicm cfg in
+        (* A load behind a branch moves out only from a tuple or record: a
+           sum payload or a list node may only be readable once that branch
+           has checked its tag. *)
+        let exiting =
+          LabelSet.filter
+            (fun label ->
+              match LabelMap.find_opt label cfg.blocks with
+              | Some block ->
+                  List.exists
+                    (fun successor -> not (LabelSet.mem successor blocks))
+                    (T.getSuccessors block)
+              | None -> false)
+            blocks
+        in
+        let runsEveryIteration label =
+          LabelSet.for_all
+            (fun exit -> T.dominates cfg.entry dominators label exit)
+            exiting
+        in
         let outside =
           Option.value ~default:[]
             (LabelMap.find_opt header topology.T.predecessors)
@@ -406,6 +440,11 @@ let applyLoopInvariantCodeMotionWithEffectFreeCalls functions
                                     isHoistableInstrWithEffectFreeCalls
                                       functions instr
                                     && usesInvariant
+                                    && (match instr with
+                                       | HeapLoad (_, addr, _, _) ->
+                                           runsEveryIteration label
+                                           || VRegSet.mem addr fixedLayout
+                                       | _ -> true)
                                   then
                                     ( found @ [ instr ],
                                       VRegSet.add dest invariants,
