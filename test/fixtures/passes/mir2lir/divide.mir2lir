@@ -3,12 +3,12 @@ Division of two registers
 
 ---INPUT-MIR---
 v0 <- 20
-v2 <- v0 / 4
+v2 <- v0 / 3
 ret v2
 
 ---OUTPUT-LIR---
 v0 <- Mov(Imm 20)
-v4000 <- Mov(Imm 4)
+v4000 <- Mov(Imm 3)
 v2 <- Sdiv(v0, Reg v4000)
 X0 <- Mov(Reg v2)
 Ret
