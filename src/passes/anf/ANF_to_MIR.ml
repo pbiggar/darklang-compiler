@@ -1734,23 +1734,25 @@ let convertSSAANFFunction (ssaFunc : SSAANF.functionDef) typeById typeReg
     if hasSelfTail then TempSet.of_list ssaFunc.SSAANF.entryRetained
     else paramIds
   in
-  let rec splitEntryRetains = function
+  (* Each owned value is retained there once; a second retain of it is the
+     body's own. *)
+  let rec splitEntryRetains retained = function
     | (_, ANF.RefCountInc (ANF.Var id, size, kind, typ)) :: rest
-      when TempSet.mem id entryRetained ->
-        let following, body = splitEntryRetains rest in
+      when TempSet.mem id retained ->
+        let following, body = splitEntryRetains (TempSet.remove id retained) rest in
         ( MIR.RefCountInc (inputReg id, size, rcKindToMIR kind, typ) :: following,
           body )
     | (_, ANF.RefCountIncString (ANF.Var id)) :: rest
-      when TempSet.mem id entryRetained ->
-        let following, body = splitEntryRetains rest in
+      when TempSet.mem id retained ->
+        let following, body = splitEntryRetains (TempSet.remove id retained) rest in
         (MIR.RefCountIncString (MIR.Register (inputReg id)) :: following, body)
-    | (_, ANF.RefCountIncBlob (ANF.Var id)) :: rest when TempSet.mem id entryRetained
+    | (_, ANF.RefCountIncBlob (ANF.Var id)) :: rest when TempSet.mem id retained
       ->
-        let following, body = splitEntryRetains rest in
+        let following, body = splitEntryRetains (TempSet.remove id retained) rest in
         (MIR.RefCountIncBlob (MIR.Register (inputReg id)) :: following, body)
-    | (_, ANF.RefCountIncInt (ANF.Var id)) :: rest when TempSet.mem id entryRetained
+    | (_, ANF.RefCountIncInt (ANF.Var id)) :: rest when TempSet.mem id retained
       ->
-        let following, body = splitEntryRetains rest in
+        let following, body = splitEntryRetains (TempSet.remove id retained) rest in
         (MIR.RefCountIncInt (MIR.Register (inputReg id)) :: following, body)
     | operations -> ([], operations)
   in
@@ -1762,7 +1764,7 @@ let convertSSAANFFunction (ssaFunc : SSAANF.functionDef) typeById typeReg
     | None -> Crash.crash "SSA ANF to MIR: missing entry block"
   in
   let entryRetains, entryOperations =
-    splitEntryRetains entryBlock.SSAANF.operations
+    splitEntryRetains entryRetained entryBlock.SSAANF.operations
   in
   let blocksToLower =
     SSAANF.LabelMap.add ssaFunc.SSAANF.entry

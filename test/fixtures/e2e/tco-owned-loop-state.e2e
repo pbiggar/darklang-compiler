@@ -58,3 +58,15 @@ let tcoCount (acc: (Dict<Int64, Int64> * Int64)) (i: Int64) : (Dict<Int64, Int64
 // The same through List.fold, which also owns the list it walks.
 let result = (match Stdlib.List.fold (Stdlib.List.range 0L 99999L) (Stdlib.Dict.empty, 0L) (fun acc i -> let (d, c) = acc in (Stdlib.Dict.set d (i % 1000L) i, c + 1L)) with | (d, c) -> Stdlib.Dict.size d + c) in result = stdout="101000\n" stderr=""
 let result = (match Stdlib.List.fold [1L, 2L, 3L, 2L] (Stdlib.Dict.empty, 0L) (fun acc i -> let (d, c) = acc in (Stdlib.Dict.set d i c, c + 1L)) with | (d, c) -> Stdlib.Dict.size d * 10L + c) in result = stdout="34\n" stderr="" disable_opt_freelist=true
+
+// A list a self loop sets an element of, falling back to an empty list when
+// the set fails: the list is still owned loop state, so each pass updates it
+// in place.
+let tcoSetAt (i: Int64) (xs: List<Int64>) : List<Int64> = if i == 0L then xs else tcoSetAt (i - 1L) (Stdlib.Result.withDefault (Stdlib.List.setAt xs (i % 1000L) i) []) let result = Stdlib.List.fold (tcoSetAt 2000000L (Stdlib.List.range 0L 999L)) 0L (fun acc x -> acc + x) in result = stdout="500500\n" stderr=""
+let tcoSetAt (i: Int64) (xs: List<Int64>) : List<Int64> = if i == 0L then xs else tcoSetAt (i - 1L) (match Stdlib.List.setAt xs (i % 5L) i with | Ok ys -> ys | Error _ -> []) let result = Stdlib.List.fold (tcoSetAt 40L [1L, 2L, 3L, 4L, 5L]) 0L (fun acc x -> acc + x) in result = stdout="15\n" stderr="" disable_opt_freelist=true
+let tcoSetAt (i: Int64) (xs: List<Int64>) : List<Int64> = if i == 0L then xs else tcoSetAt (i - 1L) (Stdlib.Result.withDefault (Stdlib.List.setAt xs (i % 7L) i) []) let result = Stdlib.List.length (tcoSetAt 40L [1L, 2L, 3L, 4L, 5L]) in result = stdout="0\n" stderr="" disable_opt_freelist=true
+
+// Owned list loop state that each pass also puts in a tuple: the loop's entry
+// retains the list once, and the tuple retains it on every pass.
+let tcoTupled (xs: List<String>) (n: Int64) : Int64 = match (xs, n) with | (ys, 0L) -> Stdlib.List.length ys | (ys, k) -> tcoTupled (Stdlib.List.push ys (Stdlib.Int64.toString k)) (k - 1L) let result = tcoTupled ["a"] 5L + tcoTupled [] 50L in result = stdout="56\n" stderr=""
+let tcoKeep (acc: String) (n: Int64) (seen: List<String>) : List<String> = if n == 0L then seen else tcoKeep (acc + "a") (n - 1L) (Stdlib.List.push seen acc) let result = tcoKeep "" 3L [] in result = ["aa", "a", ""]

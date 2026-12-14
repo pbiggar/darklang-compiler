@@ -198,9 +198,17 @@ let definitions ?(alsoSelf = fun _ -> false) ctx frontier (func : S.functionDef)
       operations
   in
   let updatedList index (param : A.typedParam) =
+    let empty value =
+      match M.find_opt value operations with
+      | Some (A.Atom (A.IntLiteral (A.Int64 0L))) -> true
+      | _ -> false
+    in
+    (* an empty list (a fallback when the set fails) counts as made here *)
     let passed args =
       match List.nth_opt args index with
+      | Some (A.Var value) when empty (root value) -> Some param.A.id
       | Some (A.Var value) -> Some (root value)
+      | Some (A.IntLiteral (A.Int64 0L)) -> Some param.A.id
       | _ -> None
     in
     match param.A.typ with
