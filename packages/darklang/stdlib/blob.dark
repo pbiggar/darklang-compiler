@@ -32,12 +32,16 @@ let __zeroBytes(ptr: RawPtr, offset: Int64, remaining: Int64): Unit =
         let _ = __raw_write_byte(ptr, offset, 0) in
         Stdlib.Blob.__zeroBytes(ptr, offset + 1, remaining - 1)
 
-let __createZeroed(size: Int64): Blob =
-    let length = if size <= 0 then 0 else size in
-    let dataSize = Stdlib.Blob.__alignedDataSize(length) in
-    let ptr = __raw_alloc(16 + dataSize) in
+// A new blob's memory with its header written; the bytes from offset 16 are for the caller.
+let __allocate(length: Int64): RawPtr =
+    let ptr = __raw_alloc(16 + Stdlib.Blob.__alignedDataSize(length)) in
     let _ = __raw_write_word(ptr, 0, 1) in
     let _ = __raw_write_word(ptr, 8, length) in
+    ptr
+
+let __createZeroed(size: Int64): Blob =
+    let length = if size <= 0 then 0 else size in
+    let ptr = Stdlib.Blob.__allocate(length) in
     let _ = Stdlib.Blob.__zeroBytes(ptr, 16, length) in
     __rawptr_to_blob(ptr)
 
@@ -52,10 +56,7 @@ let __fromInt64List(bytes: List<Int64>): Blob =
     let length = Stdlib.List.__length(bytes) in
     if length == 0 then Stdlib.Blob.__createZeroed(0)
     else
-        let dataSize = Stdlib.Blob.__alignedDataSize(length) in
-        let ptr = __raw_alloc(16 + dataSize) in
-        let _ = __raw_write_word(ptr, 0, 1) in
-        let _ = __raw_write_word(ptr, 8, length) in
+        let ptr = Stdlib.Blob.__allocate(length) in
         let _ = Stdlib.Blob.__writeInt64List(ptr, bytes, 16) in
         __rawptr_to_blob(ptr)
 
@@ -118,10 +119,7 @@ let fromList(bytes: List<UInt8>): Blob =
     let length = Stdlib.List.__length(bytes) in
     if length == 0 then Stdlib.Blob.__createZeroed(0)
     else
-        let dataSize = Stdlib.Blob.__alignedDataSize(length) in
-        let ptr = __raw_alloc(16 + dataSize) in
-        let _ = __raw_write_word(ptr, 0, 1) in
-        let _ = __raw_write_word(ptr, 8, length) in
+        let ptr = Stdlib.Blob.__allocate(length) in
         let _ = Stdlib.Blob.__writeUInt8List(ptr, bytes, 16) in
         __rawptr_to_blob(ptr)
 
