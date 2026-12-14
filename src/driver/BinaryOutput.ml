@@ -169,6 +169,26 @@ let elapsedDetail verbosity duration =
     in
     Output.println ("        " ^ FloatFormat.roundTrip (rounded /. 10.) ^ "ms")
 
+(* Runtime helpers (list and dict releases and the like) are not LIR
+   functions, but each is entered by a call to its label; jumps only reach
+   labels inside a function or helper. So every called label that isn't a
+   function names a helper. *)
+let helperSymbols instructions labelPositions functionSymbols =
+  let named = StringOrder.Set.of_list (List.map fst functionSymbols) in
+  instructions
+  |> List.fold_left
+       (fun called instruction ->
+         match instruction with
+         | X86_64.CALL target when not (StringOrder.Set.mem target named) ->
+             StringOrder.Set.add target called
+         | _ -> called)
+       StringOrder.Set.empty
+  |> StringOrder.Set.elements
+  |> List.filter_map (fun name ->
+      Option.map
+        (fun offset -> (name, offset))
+        (StringOrder.Map.find_opt name labelPositions))
+
 (* Run codegen, encoding, and binary generation. *)
 let generateBinary target verbosity (options : CompilerOptions.compilerOptions)
     elapsed recorder codegenLabel emitLabel dumpAsm dumpMachineCode session
@@ -233,19 +253,21 @@ let generateBinary target verbosity (options : CompilerOptions.compilerOptions)
           options.CompilerOptions.enableLeakCheck entry
       in
       let (LIR.Program (functions, _, _)) = allocatedProgram in
+      let labelPositions = resolved.X86_64_Resolve.labelPositions in
+      let functionSymbols =
+        List.filter_map
+          (fun name ->
+            Option.map
+              (fun offset -> (name, offset))
+              (StringOrder.Map.find_opt name labelPositions))
+          ("_start"
+          :: List.map (fun (func : LIR.functionDef) -> func.LIR.name) functions)
+      in
       let binary =
         Binary_Generation_ELF_X86_64.withFunctionSymbols binary
           (Bytes.length resolved.X86_64_Resolve.machineCode)
-          (List.filter_map
-             (fun name ->
-               Option.map
-                 (fun offset -> (name, offset))
-                 (StringOrder.Map.find_opt name
-                    resolved.X86_64_Resolve.labelPositions))
-             ("_start"
-             :: List.map
-                  (fun (func : LIR.functionDef) -> func.LIR.name)
-                  functions))
+          (functionSymbols
+          @ helperSymbols instructions labelPositions functionSymbols)
       in
       let duration = elapsed () -. start in
       record "x86-64 Emit" duration;
