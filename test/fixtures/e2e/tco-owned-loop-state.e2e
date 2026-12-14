@@ -36,3 +36,25 @@ type TcoRound = { owners: List<Int64>, count: Int64 } let nextRound (i: Int64) :
 // The same through a match, with a String accumulator: the owning entry owns
 // the accumulator as the borrowing entry does.
 type TcoFound = { before: List<Int64>, after: List<Int64> } let findZero (input: List<Int64>) : Stdlib.Option.Option<TcoFound> = match input with | [] -> Stdlib.Option.Option.None | x :: rest -> Stdlib.Option.Option.Some (TcoFound { before = [x], after = rest }) let scan (input: List<Int64>) (acc: String) : String = match findZero input with | None -> acc | Some found -> (let next = acc + Stdlib.Int64.toString (Stdlib.List.length found.before) in if Stdlib.List.isEmpty found.after then next else scan found.after next) let result = scan [1L, 0L, 5L] "" in result = stdout="111\n" stderr="" // leak_check
+
+// A List that a self tail call replaces with a fresh one each pass, as a
+// round that maps the whole list: the list becomes owned loop state, so each
+// old list is released before the jump instead of all of them after the
+// recursion unwinds. 200 thousand lists of 1000 would pass the 4 GB heap.
+let tcoBump (n: Int64) (xs: List<Int64>) : Int64 = if n == 0L then Stdlib.List.fold xs 0L (fun acc x -> acc + x) else tcoBump (n - 1L) (Stdlib.List.map xs (fun x -> x + 1L)) let result = tcoBump 200000L (Stdlib.List.range 1L 1000L) in result = stdout="200500500\n" stderr=""
+let tcoBump (n: Int64) (xs: List<Int64>) : Int64 = if n == 0L then Stdlib.List.fold xs 0L (fun acc x -> acc + x) else tcoBump (n - 1L) (Stdlib.List.map xs (fun x -> x + 1L)) let result = tcoBump 50L [1L, 2L, 3L] in result = stdout="156\n" stderr="" disable_opt_freelist=true
+
+// The same with the final list returned in a tuple, and a list accumulator.
+let tcoRounds (xs: List<Int64>) (k: Int64) : (List<Int64> * Int64) = if k <= 0L then (xs, k) else tcoRounds (Stdlib.List.map xs (fun w -> w * 2L)) (k - 1L) let result = (match tcoRounds [1L, 3L] 10L with | (xs, _) -> Stdlib.List.fold xs 0L (fun acc x -> acc + x)) in result = stdout="4096\n" stderr=""
+let tcoPushes (xs: List<Int64>) (k: Int64) : List<Int64> = if k <= 0L then xs else tcoPushes (Stdlib.List.push xs k) (k - 1L) let result = Stdlib.List.length (tcoPushes [] 5000000L) in result = stdout="5000000\n" stderr=""
+let tcoPushes (xs: List<Int64>) (k: Int64) : List<Int64> = if k <= 0L then xs else tcoPushes (Stdlib.List.push xs k) (k - 1L) let result = Stdlib.List.fold (tcoPushes [] 3L) 0L (fun acc x -> acc * 10L + x) in result = stdout="123\n" stderr=""
+
+// A returned tuple accumulator is owned like a record: each pass releases
+// the old tuple and with it the old dictionary. Ten million of them would
+// pass the 4 GB heap.
+let tcoCount (acc: (Dict<Int64, Int64> * Int64)) (i: Int64) : (Dict<Int64, Int64> * Int64) = if i >= 10000000L then acc else (let (d, c) = acc in tcoCount (Stdlib.Dict.set d (i % 1000L) i, c + 1L) (i + 1L)) let result = (match tcoCount (Stdlib.Dict.empty, 0L) 0L with | (d, c) -> Stdlib.Dict.size d + c) in result = stdout="10001000\n" stderr=""
+let tcoCount (acc: (Dict<Int64, Int64> * Int64)) (i: Int64) : (Dict<Int64, Int64> * Int64) = if i >= 50L then acc else (let (d, c) = acc in tcoCount (Stdlib.Dict.set d (i % 7L) i, c + 1L) (i + 1L)) let result = (match tcoCount (Stdlib.Dict.empty, 0L) 0L with | (d, c) -> Stdlib.Dict.size d + c) in result = stdout="57\n" stderr="" disable_opt_freelist=true
+
+// The same through List.fold, which also owns the list it walks.
+let result = (match Stdlib.List.fold (Stdlib.List.range 0L 99999L) (Stdlib.Dict.empty, 0L) (fun acc i -> let (d, c) = acc in (Stdlib.Dict.set d (i % 1000L) i, c + 1L)) with | (d, c) -> Stdlib.Dict.size d + c) in result = stdout="101000\n" stderr=""
+let result = (match Stdlib.List.fold [1L, 2L, 3L, 2L] (Stdlib.Dict.empty, 0L) (fun acc i -> let (d, c) = acc in (Stdlib.Dict.set d i c, c + 1L)) with | (d, c) -> Stdlib.Dict.size d * 10L + c) in result = stdout="34\n" stderr="" disable_opt_freelist=true

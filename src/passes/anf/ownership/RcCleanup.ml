@@ -200,7 +200,7 @@ let internalOwnedTailParamKind (func : A.functionDef) index
   in
   let supported =
     match param.A.typ with
-    | AST.TRecord _ -> true
+    | AST.TRecord _ | AST.TTuple _ -> true
     | _ ->
         let needle = "$trmo" in
         let len = String.length needle in

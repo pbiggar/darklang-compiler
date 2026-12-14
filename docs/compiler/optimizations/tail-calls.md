@@ -40,15 +40,18 @@ see [self-recursion loop lowering](self-recursion.md).
 A tail call returns directly to the current caller, so the current function
 must finish all of its ownership work before jumping. Cleanup that overlaps a
 tail-call argument blocks the transformation unless a more precise ownership
-rule proves a transfer. Record-accumulator loops, for example, retain the
-initial borrowed value, release each replaced value, and transfer the new owned
-value across the backedge. The same applies to a record, sum, tuple or
+rule proves a transfer. Record- and tuple-accumulator loops, for example,
+retain the initial borrowed value, release each replaced value, and transfer the
+new owned value across the backedge. The same applies to a record, sum, tuple or
 dictionary parameter that a self tail call replaces with a freshly built
 value: it becomes owned loop state, so the old value is released before the
 backedge instead of the new one after the call. Matches and self calls that
 are not tail calls don't prevent this; such a call enters at the function's
-entry and retains like any other caller. List and string parameters stay
-borrowed.
+entry and retains like any other caller. A string, list or dictionary that
+every self tail call replaces with a value made in the call is owned the same
+way, also next to a returned tuple accumulator, so a loop that maps a whole
+list each pass keeps one list alive, not one per pass, and `List.fold` with a
+`(Dict, count)` accumulator keeps one dictionary.
 
 A self tail call that hands on a value read out of one that dies at the call,
 like an interpreter's next code read out of a lookup result, would have to
