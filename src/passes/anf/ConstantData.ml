@@ -342,42 +342,48 @@ let rewriteRun builder fresh lets tail =
       && isConstant id
       && match classify cexpr with Some _ -> true | None -> false
     in
-    let rec settle kept =
-      let live = Hashtbl.create 64 in
-      List.iter (fun used -> Hashtbl.replace live used ()) (exprUses [] tail);
-      let next =
-        List.fold_right
-          (fun ((id, cexpr) as binding) acc ->
-            let keep =
-              (not (removable binding))
-              || Hashtbl.mem live id
-              ||
-              match Hashtbl.find_opt defs id with
-              | Some (Write (raw, _, _)) -> Hashtbl.mem kept raw
-              | _ -> false
-            in
-            if keep then (
-              Hashtbl.replace live id ();
-              (* a write doesn't keep its block alive *)
-              let uses =
-                match Hashtbl.find_opt defs id with
-                | Some (Write (_, _, value)) when removable binding ->
-                    addAtomUses value []
-                | _ -> cexprUses cexpr
-              in
-              List.iter (fun used -> Hashtbl.replace live used ()) uses;
-              binding :: acc)
-            else acc)
-          rewritten []
-      in
-      let keptNow = Hashtbl.create 64 in
-      List.iter (fun (id, _) -> Hashtbl.replace keptNow id ()) next;
-      if Hashtbl.length keptNow = Hashtbl.length kept then next
-      else settle keptNow
+    (* What is still read: the tail's uses, every binding that can't go, and
+       what a kept binding reads. A removable write reads only its value and is
+       kept exactly while its block is. One walk, so a long chain of blocks
+       settles in one pass rather than one round per level. *)
+    let bindings = Hashtbl.create 1024 in
+    let writesOn = Hashtbl.create 64 in
+    List.iter
+      (fun ((id, _) as binding) ->
+        Hashtbl.replace bindings id binding;
+        match Hashtbl.find_opt defs id with
+        | Some (Write (raw, _, _)) when removable binding ->
+            Hashtbl.add writesOn raw id
+        | _ -> ())
+      rewritten;
+    let uses id =
+      match Hashtbl.find_opt bindings id with
+      | None -> []
+      | Some ((_, cexpr) as binding) -> (
+          match Hashtbl.find_opt defs id with
+          | Some (Write (_, _, value)) when removable binding ->
+              addAtomUses value []
+          | _ -> cexprUses cexpr)
     in
-    let all = Hashtbl.create 64 in
-    List.iter (fun (id, _) -> Hashtbl.replace all id ()) rewritten;
-    Some (settle all)
+    let live = Hashtbl.create 1024 in
+    let rec mark = function
+      | [] -> ()
+      | id :: rest when Hashtbl.mem live id -> mark rest
+      | id :: rest ->
+          Hashtbl.replace live id ();
+          mark (uses id @ Hashtbl.find_all writesOn id @ rest)
+    in
+    mark (exprUses [] tail);
+    mark
+      (List.filter_map
+         (fun ((id, _) as binding) ->
+           if removable binding then None else Some id)
+         rewritten);
+    Some
+      (List.filter
+         (fun ((id, _) as binding) ->
+           (not (removable binding)) || Hashtbl.mem live id)
+         rewritten)
 
 let rec rewriteExpr builder fresh expr =
   let lets, tail = splitLets [] expr in
