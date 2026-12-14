@@ -19,42 +19,46 @@ let closureCaptureTypesFromParams functions =
       | _ -> None)
   |> StringOrder.Map.of_list
 
-let closurePayloadSizesFromParams functions =
-  functions
-  |> List.filter_map (fun (func : LIR.functionDef) ->
-      match func.LIR.typedParams with
-      | { LIR.typ = AST.TTuple fields; _ } :: _ ->
-          Some (func.LIR.name, mul (List.length fields) 8)
-      | _ -> None)
-  |> StringOrder.Map.of_list
+(* Every function's code follows a `mov rcx, marker` that never runs: the
+   tag in its high half and the closure payload size in its low half. A retain
+   or release reads the size from just before the code pointer, instead of
+   comparing that pointer with every closure function. *)
+let payloadMarkerTag = 0x434C4F53L
 
-let generateClosureRefCountIncHelper closurePayloadSizes =
+let payloadMarkerOfSize size =
+  X.MOV_imm
+    (X.RCX, Int64.logor (Int64.shift_left payloadMarkerTag 32) (Int64.of_int size))
+
+let payloadMarker (func : LIR.functionDef) =
+  payloadMarkerOfSize
+    (match func.LIR.typedParams with
+    | { LIR.typ = AST.TTuple fields; _ } :: _ -> mul (List.length fields) 8
+    | _ -> 8)
+
+(* RDX holds the code pointer; RCX gets the payload size, 8 without a marker. *)
+let loadPayloadSize ready =
+  [
+    X.MOV_imm32 (X.RCX, 8l);
+    X.MOV_load (X.R10, X.RDX, -8l);
+    X.SHR_imm (X.R10, 32);
+    X.CMP_imm (X.R10, Int64.to_int32 payloadMarkerTag);
+    X.Jcc (X.NE, ready);
+    X.MOV_load (X.RCX, X.RDX, -8l);
+    X.SHL_imm (X.RCX, 32);
+    X.SHR_imm (X.RCX, 32);
+  ]
+
+let generateClosureRefCountIncHelper () =
   let label name = "__dark_closure_rc_inc_" ^ name in
   let helperRet = label "ret" in
   let payloadReady = label "payload_ready" in
-  let payloadCases =
-    StringOrder.Map.bindings closurePayloadSizes
-    |> List.filter (fun (_, size) -> size <> 8)
-    |> List.mapi (fun index (funcName, payloadSize) ->
-        let nextCase = label ("payload_next_" ^ string_of_int index) in
-        [
-          X.LEA_rip (X.R10, funcName);
-          X.CMP_reg (X.RDX, X.R10);
-          X.Jcc (X.NE, nextCase);
-          X.MOV_imm32 (X.RCX, Int32.of_int payloadSize);
-          X.JMP payloadReady;
-          X.Label nextCase;
-        ])
-    |> List.concat
-  in
   [
     X.Label closureRefCountIncHelperLabel;
     X.TEST_reg (X.RAX, X.RAX);
     X.Jcc (X.EQ, helperRet);
     X.MOV_load (X.RDX, X.RAX, 0l);
-    X.MOV_imm32 (X.RCX, 8l);
   ]
-  @ payloadCases
+  @ loadPayloadSize payloadReady
   @ [
       X.Label payloadReady;
       X.MOV_reg (X.RDI, X.RAX);
@@ -67,7 +71,7 @@ let generateClosureRefCountIncHelper closurePayloadSizes =
     ]
 
 let generateClosureRefCountDecHelper enableLeakCheck recordRegistry
-    sumShapeRegistry closurePayloadSizes closureCaptureTypes =
+    sumShapeRegistry closureCaptureTypes =
   let label name = "__dark_closure_rc_dec_" ^ name in
   let helperRet = label "ret" in
   let payloadReady = label "payload_ready" in
@@ -99,21 +103,6 @@ let generateClosureRefCountDecHelper enableLeakCheck recordRegistry
       profiledFn = false;
       functionNames = FunctionIdMap.empty;
     }
-  in
-  let payloadCases =
-    StringOrder.Map.bindings closurePayloadSizes
-    |> List.filter (fun (_, size) -> size <> 8)
-    |> List.mapi (fun index (funcName, payloadSize) ->
-        let nextCase = label ("payload_next_" ^ string_of_int index) in
-        [
-          X.LEA_rip (X.R10, funcName);
-          X.CMP_reg (X.RDX, X.R10);
-          X.Jcc (X.NE, nextCase);
-          X.MOV_imm32 (X.RCX, Int32.of_int payloadSize);
-          X.JMP payloadReady;
-          X.Label nextCase;
-        ])
-    |> List.concat
   in
   let releaseDynamicBufferCapture skipTagged fieldOffset suffix =
     let doneLabel = label ("capture_dynamic_done_" ^ suffix) in
@@ -259,9 +248,8 @@ let generateClosureRefCountDecHelper enableLeakCheck recordRegistry
     X.TEST_reg (X.RAX, X.RAX);
     X.Jcc (X.EQ, helperRet);
     X.MOV_load (X.RDX, X.RAX, 0l);
-    X.MOV_imm32 (X.RCX, 8l);
   ]
-  @ payloadCases
+  @ loadPayloadSize payloadReady
   @ [
       X.Label payloadReady;
       X.MOV_reg (X.RDI, X.RAX);

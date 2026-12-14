@@ -2588,7 +2588,6 @@ let x64ClosureReferenceChecks () =
       @ X64Operands.genPrintChars [ 'F' ]
       @ [ X.MOV_imm32 (X.RDI, 0l) ]
       @ X64Operands.genExitSyscall @ helpers
-      @ [ X.Label "closed_fn"; X.RET ]
     in
     let resolved = checked (X86_64_Resolve.resolveAndEncode code) in
     let binary =
@@ -2606,16 +2605,18 @@ let x64ClosureReferenceChecks () =
     @ [ X.CMP_reg (reg, X.RCX); X.Jcc (X.NE, "failed") ]
   in
   let helpers size types =
-    let sizes = StringOrder.Map.singleton "closed_fn" size in
-    let inc =
-      X64ClosureReferenceCounts.generateClosureRefCountIncHelper sizes
-    in
+    let inc = X64ClosureReferenceCounts.generateClosureRefCountIncHelper () in
     let dec =
       X64ClosureReferenceCounts.generateClosureRefCountDecHelper false
-        StringOrder.Map.empty StringOrder.Map.empty sizes
+        StringOrder.Map.empty StringOrder.Map.empty
         (StringOrder.Map.singleton "closed_fn" types)
     in
     inc @ dec
+    @ [
+        X64ClosureReferenceCounts.payloadMarkerOfSize size;
+        X.Label "closed_fn";
+        X.RET;
+      ]
   in
   let setup size count =
     [
@@ -2944,11 +2945,9 @@ let x64ListReferenceChecks () =
     @ [ X.CALL "list_helper"; X.MOV_load (X.RAX, X.RBP, 808l) ]
     @ compare X.RAX 0L @ preserves @ finish)
     nested;
-  let closureSizes = StringOrder.Map.singleton "closed_fn" 8 in
   let closure =
     X64ClosureReferenceCounts.generateClosureRefCountDecHelper false
-      StringOrder.Map.empty StringOrder.Map.empty closureSizes
-      StringOrder.Map.empty
+      StringOrder.Map.empty StringOrder.Map.empty StringOrder.Map.empty
   in
   check
     (setup @ node 400 8 1L 0L @ node 800 8 1L 0L
@@ -3328,12 +3327,10 @@ let x64RcEmissionChecks () =
         X64ReleaseSelection.dictRefCountDecHelperLabel dictPlan false
         StringOrder.Map.empty StringOrder.Map.empty
   in
-  let closureSizes = StringOrder.Map.singleton "closed_fn" 8 in
   let closureHelpers =
-    X64ClosureReferenceCounts.generateClosureRefCountIncHelper closureSizes
+    X64ClosureReferenceCounts.generateClosureRefCountIncHelper ()
     @ X64ClosureReferenceCounts.generateClosureRefCountDecHelper false
-        StringOrder.Map.empty StringOrder.Map.empty closureSizes
-        StringOrder.Map.empty
+        StringOrder.Map.empty StringOrder.Map.empty StringOrder.Map.empty
   in
   let streamHelpers =
     FieldReferenceCounts.generateStreamRefCountDecHelper ctx @ closureHelpers
@@ -3643,8 +3640,7 @@ let x64MemoryChecks () =
   let listHelper = X64ListReferenceCounts.generateListRefCountIncHelper () in
   let dictHelper = X64DictReferenceCounts.generateDictRefCountIncHelper () in
   let closureHelper =
-    X64ClosureReferenceCounts.generateClosureRefCountIncHelper
-      (StringOrder.Map.singleton "value_fn" 8)
+    X64ClosureReferenceCounts.generateClosureRefCountIncHelper ()
   in
   List.iter
     (fun valuePhysical ->

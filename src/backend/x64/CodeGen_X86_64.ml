@@ -744,7 +744,6 @@ let translateProgram ?profile
   let emitClosureRcDecHelper =
     baseNeedsClosureRcDecHelper || needsStreamRcDecHelper
   in
-  let closurePayloadSizes = closurePayloadSizesFromParams functions in
   let recursiveNominalRcDecHelpers =
     recursiveReleaseTypes |> MemoryPlanning.SemanticTypeSet.elements
     |> List.concat_map
@@ -949,12 +948,12 @@ let translateProgram ?profile
       let closureDecHelper =
         if emitClosureRcDecHelper then
           generateClosureRefCountDecHelper enableLeakCheck recordRegistry
-            sumShapeRegistry closurePayloadSizes closureCaptureTypes
+            sumShapeRegistry closureCaptureTypes
         else []
       in
       let closureIncHelper =
         if needsClosureRcIncHelper then
-          generateClosureRefCountIncHelper closurePayloadSizes
+          generateClosureRefCountIncHelper ()
         else []
       in
       let streamDecHelper =
