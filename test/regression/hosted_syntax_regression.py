@@ -300,6 +300,15 @@ ENTITIES["calls-shared-hash"] = fn("Hosted.callsShared", [("x", INT64)], INT64,
         location=dict(owner="Hosted", modules=["B"], name="second"))]}), []]}, [], [ARG0]]})
 # The server finds Hosted.B.second by name, and answers with the fn at Hosted.A.first.
 FIND_ALSO = {"Hosted.B.second": "shared-fn-hash"}
+# Equal vals share a hash too: the val arrives as Hosted.A.firstIds, and a
+# caller names it Hosted.B.secondIds.
+VALUES = {"shared-val-hash": ("Hosted.A.firstIds", dict(description="",
+    body={"EList": [1, [{"EInt64": [2, 1]}, {"EInt64": [3, 2]}]]}))}
+FIND_ALSO_VALUES = {"Hosted.B.secondIds": "shared-val-hash"}
+ENTITIES["reads-shared-val-hash"] = fn("Hosted.readsShared", [("x", INT64)], {"TList": [INT64]},
+    {"EValue": [1, dict(originalName=["Hosted", "B", "secondIds"], resolved={"Ok": [dict(
+        name={"Package": [{"Hash": ["shared-val-hash"]}]},
+        location=dict(owner="Hosted", modules=["B"], name="secondIds"))]})]})
 # The compiler's Tui.Text.clipToWidth takes an Int64 width, as the interpreter's does.
 CLIP = {"EFnName": [1, dict(originalName=["Stdlib", "Cli", "Tui", "Text", "clipToWidth"], resolved={"Ok": [dict(
     name={"Package": [{"Hash": ["clip-hash"]}]},
@@ -356,7 +365,7 @@ TYPES["overflow-type-hash"] = ("Hosted.Overflow", OVERFLOW_TYPE)
 
 def main():
     compiler = str(Path(sys.argv[1]).resolve())
-    for hash_, (_, body) in ENTITIES.items():
+    for hash_, (_, body) in [*ENTITIES.items(), *VALUES.items()]:
         body["hash"] = {"Hash": [hash_]}
 
     class Handler(http.server.BaseHTTPRequestHandler):
@@ -369,6 +378,16 @@ def main():
                         payload = {"Hash": [hash_]}
                 if parts[2] in FIND_ALSO:
                     payload = {"Hash": [FIND_ALSO[parts[2]]]}
+            elif len(parts) == 3 and parts[:2] == ["value", "find"]:
+                for hash_, (name, _) in VALUES.items():
+                    if name == parts[2]:
+                        payload = {"Hash": [hash_]}
+                if parts[2] in FIND_ALSO_VALUES:
+                    payload = {"Hash": [FIND_ALSO_VALUES[parts[2]]]}
+            elif len(parts) == 4 and parts[:3] == ["value", "get", "with-location"]:
+                if parts[3] in VALUES:
+                    name, body = VALUES[parts[3]]
+                    payload = dict(entity=body, location=location(name))
             elif len(parts) == 4 and parts[:3] == ["type", "get", "with-location"]:
                 if parts[3] in TYPES:
                     name, body = TYPES[parts[3]]
@@ -432,6 +451,8 @@ def main():
                 "type", "trait", "impl", "of", "match", "with", "fun", "when", "true", "false", "_"]
             assert run("Hosted.firstOk 7L\n") == 7
             assert run("Hosted.callsShared 7L\n") == 7
+            assert run("Hosted.readsShared 7L\n") == [1, 2]
+            assert run("Hosted.B.secondIds\n") == [1, 2]
             assert run("Hosted.clipped 3L\n") == "abc"
             assert run("Hosted.closeBad 1L\n") == 9
             assert run("Hosted.sleepZero 1L\n") == 0

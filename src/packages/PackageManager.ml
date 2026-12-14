@@ -2090,7 +2090,8 @@ let resolveNames config resolutionEnv knownTraits names =
          ProgramTypes.PackageFn.Parameter are one record. The entity arrives
          under one of them; every other name the code uses is declared as an
          alias of it. Equal fns share a hash too, and one is written again
-         under each other name, a root's name included. *)
+         under each other name, a root's name included. Equal vals do as well,
+         and each other name is a val that reads the one that arrived. *)
       let declared =
         List.fold_left
           (fun names entity -> StringOrder.Set.add entity.location names)
@@ -2105,7 +2106,8 @@ let resolveNames config resolutionEnv knownTraits names =
         |> List.filter_map (fun (hash, name) ->
             match StringOrder.Map.find_opt hash byHash with
             | Some target
-              when (target.kind = PackageType || target.kind = PackageFunction)
+              when (target.kind = PackageType || target.kind = PackageFunction
+                    || target.kind = PackageValue)
                    && (not (StringOrder.Set.mem name declared))
                    && (not (isKnownName name))
                    && List.length (String.split_on_char '.' name) > 1 ->
@@ -2116,14 +2118,22 @@ let resolveNames config resolutionEnv knownTraits names =
       let* aliasSources =
         ResultList.mapResults
           (fun (name, target) ->
-            if target.kind = PackageFunction then
-              renderEntity { target with location = name }
-            else
             let parts = String.split_on_char '.' name in
             let leaf = publicName (List.hd (List.rev parts)) in
             let moduleName =
               publicName (String.concat "." (List.rev (List.tl (List.rev parts))))
             in
+            if target.kind = PackageFunction then
+              renderEntity { target with location = name }
+            else if target.kind = PackageValue then
+              Ok
+                {
+                  name = "package:" ^ name ^ "@" ^ target.hash;
+                  source =
+                    "module " ^ moduleName ^ "\nval " ^ leaf ^ " = "
+                    ^ publicName target.location;
+                }
+            else
             let* types =
               match
                 Option.bind (tryField "entity" (parse target.json)) (fun value ->
