@@ -152,14 +152,19 @@ let definitions ?(alsoSelf = fun _ -> false) ctx frontier (func : S.functionDef)
            | _ -> false)
          selfArguments
   in
-  (* Owning String or Dict accumulators only pays when the self call becomes a
-     loop, which needs every value it releases afterwards owned too; a
-     function with none keeps its borrowed lists. *)
   let accumulator index (param : A.typedParam) =
     returningSelf && accumulates index
     && match param.A.typ with
        | AST.TString | AST.TList _ | AST.TDict _ -> true
        | _ -> false
+  in
+  (* Loop state and returned records or tuples are owned on their own. *)
+  let ownedState (param : A.typedParam) =
+    Set.mem param.A.id frontier
+    || Set.mem param.A.id atEntry
+       && match param.A.typ with
+          | AST.TRecord _ | AST.TTuple _ -> true
+          | _ -> contains func.S.name "$trmo"
   in
   (* Any other managed argument must be the parameter itself, unchanged, or
      its release after the call would keep the call from becoming a loop. *)
@@ -172,17 +177,15 @@ let definitions ?(alsoSelf = fun _ -> false) ctx frontier (func : S.functionDef)
         | None -> false)
       selfArguments
   in
+  (* Owning accumulators only pays when the self call becomes a loop, which
+     needs every value it releases afterwards owned too. *)
   let ownsAccumulators =
-    List.exists Fun.id
-      (List.mapi
-         (fun index (param : A.typedParam) ->
-           accumulator index param
-           && match param.A.typ with AST.TString | AST.TDict _ -> true | _ -> false)
-         func.S.typedParams)
+    List.exists Fun.id (List.mapi accumulator func.S.typedParams)
     && List.for_all Fun.id
          (List.mapi
             (fun index (param : A.typedParam) ->
-              accumulator index param || passedThrough index param
+              accumulator index param || ownedState param
+              || passedThrough index param
               || not
                    (P.rcShapeNeedsOwnedScopeRelease
                       (Shape.rcShapeForType ctx param.A.typ)))
@@ -192,21 +195,17 @@ let definitions ?(alsoSelf = fun _ -> false) ctx frontier (func : S.functionDef)
     Set.of_list
       (List.filter_map Fun.id
          (List.mapi
-         (fun index (param : A.typedParam) ->
-           if
-             (Set.mem param.A.id frontier
-             || Set.mem param.A.id atEntry
-                && (match param.A.typ with
-                   | AST.TRecord _ -> true
-                   | _ -> contains func.S.name "$trmo")
-             (* A self-recursive loop owns the values it replaces each
-                iteration, so the next iteration can release the old ones. *)
-             || ownsAccumulators && accumulator index param)
-             && P.rcShapeNeedsOwnedScopeRelease
-                  (Shape.rcShapeForType ctx param.A.typ)
-           then Some param.A.id
-           else None)
-         func.S.typedParams))
+            (fun index (param : A.typedParam) ->
+              if
+                (ownedState param
+                (* A self-recursive loop owns the values it replaces each
+                   iteration, so the next iteration can release the old ones. *)
+                || ownsAccumulators && accumulator index param)
+                && P.rcShapeNeedsOwnedScopeRelease
+                     (Shape.rcShapeForType ctx param.A.typ)
+              then Some param.A.id
+              else None)
+            func.S.typedParams))
   in
   {
     operations;
