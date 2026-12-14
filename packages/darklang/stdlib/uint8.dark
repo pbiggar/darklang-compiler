@@ -101,7 +101,7 @@ let fromInt16(value: Int16): Stdlib.Option.Option<UInt8> = Stdlib.Int.toUInt8(St
 let fromUInt16(value: UInt16): Stdlib.Option.Option<UInt8> = Stdlib.Int.toUInt8(Stdlib.Int.fromUInt16(value))
 let fromInt32(value: Int32): Stdlib.Option.Option<UInt8> = Stdlib.Int.toUInt8(Stdlib.Int.fromInt32(value))
 let fromUInt32(value: UInt32): Stdlib.Option.Option<UInt8> = Stdlib.Int.toUInt8(Stdlib.Int.fromUInt32(value))
-let fromInt64(value: Int64): Stdlib.Option.Option<UInt8> = Stdlib.Int.toUInt8(Stdlib.Int.fromInt64(value))
+let fromInt64(value: Int64): Stdlib.Option.Option<UInt8> = if value >= 0 && value <= 255 then Some(__int64_to_uint8(value)) else None
 let fromUInt64(value: UInt64): Stdlib.Option.Option<UInt8> = Stdlib.Int.toUInt8(Stdlib.Int.fromUInt64(value))
 let fromInt128(value: Int128): Stdlib.Option.Option<UInt8> = Stdlib.Int.toUInt8(Stdlib.Int.fromInt128(value))
 let fromUInt128(value: UInt128): Stdlib.Option.Option<UInt8> = Stdlib.Int.toUInt8(Stdlib.Int.fromUInt128(value))
