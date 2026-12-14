@@ -228,7 +228,50 @@ let __digitsSetAt<'a>(digits: List<a>, index: Int64, replacement: a): List<a> =
 let __setAt<'a>(list: List<a>, index: Int64, replacement: a): List<a> =
     if index < 0 then list
     else if index >= Stdlib.List.__length<a>(list) then list
+    else Stdlib.List.__setAtHelper<a>(list, index, replacement, false)
+
+// The compiler passes `unique` only when the caller releases `list` right
+// after this call and reads nothing in between that could alias it.
+let __setAtHelper<'a>(list: List<a>, index: Int64, replacement: a, unique: Bool): List<a> =
+    if unique then Stdlib.List.__setAtUnique<a>(list, index, replacement)
     else Stdlib.List.__digitsSetAt<a>(list, index, replacement)
+
+// __digitsSetAt for a list nothing else references once the caller lets go of
+// it: each node on the path whose count is 1 is updated in place. A node with
+// another reference takes the copying path from there down.
+let __setAtUnique<'a>(digits: List<a>, index: Int64, replacement: a): List<a> =
+    let digit = __list_to_rawptr<a>(digits) in
+    if __raw_get<Int64>(digit, 32) != 1 then Stdlib.List.__digitsSetAt<a>(digits, index, replacement)
+    else
+        let weight = __raw_get<Int64>(digit, 0) in
+        let offset = if index < weight then 16 else 24 in
+        let child =
+            if index < weight then Stdlib.List.__treeSetAtUnique<a>(__raw_get<List<a>>(digit, 16), weight, index, replacement)
+            else Stdlib.List.__setAtUnique<a>(__raw_get<List<a>>(digit, 24), index - weight, replacement) in
+        let _ = __raw_take<List<a>>(digit, offset) in
+        let _ = __raw_write_word(digit, offset, 0) in
+        let _ = __raw_slot_init<List<a>>(digit, offset, child) in
+        digits
+
+let __treeSetAtUnique<'a>(tree: List<a>, weight: Int64, index: Int64, replacement: a): List<a> =
+    let node = __list_to_rawptr<a>(tree) in
+    if __raw_get<Int64>(node, if weight == 1 then 8 else 24) != 1 then
+        Stdlib.List.__treeSetAt<a>(tree, weight, index, replacement)
+    else if index == 0 then
+        let _ = __raw_take<a>(node, 0) in
+        let _ = __raw_write_word(node, 0, 0) in
+        let _ = __raw_slot_init<a>(node, 0, replacement) in
+        tree
+    else
+        let childWeight = (weight - 1) / 2 in
+        let offset = if index <= childWeight then 8 else 16 in
+        let child =
+            if index <= childWeight then Stdlib.List.__treeSetAtUnique<a>(__raw_get<List<a>>(node, 8), childWeight, index - 1, replacement)
+            else Stdlib.List.__treeSetAtUnique<a>(__raw_get<List<a>>(node, 16), childWeight, index - childWeight - 1, replacement) in
+        let _ = __raw_take<List<a>>(node, offset) in
+        let _ = __raw_write_word(node, offset, 0) in
+        let _ = __raw_slot_init<List<a>>(node, offset, child) in
+        tree
 
 // Preserve the forest shape so map allocates exactly one output tree node per
 // element and one output digit per source digit.

@@ -171,6 +171,8 @@ let rec leadingRetainedParams paramIds = function
    insertion marks this shape by retaining the initial parameter and releasing
    the previous parameter before the call. The post-call release belongs to the
    ordinary recursive frame; a loop instead adopts that argument's ownership.
+   A call whose only cleanup releases an owned list parameter it hands on unchanged
+   is the same shape: the next iteration keeps that parameter's ownership.
 *)
 let tryTransferOwnedSelfTailArgument aliasRoots borrowRoots ownedParams
     releasedTemps typedParams callTempId tailCall remainingBody =
@@ -182,7 +184,28 @@ let tryTransferOwnedSelfTailArgument aliasRoots borrowRoots ownedParams
     | Return (Var tid) when tid = callTempId -> Some []
     | _ -> None
   in
-  match (tailCall, cleanupBindings remainingBody) with
+  let handsOnItself = function
+    | Some [ (_, (RefCountDec (Var released, _, _, _) | RefCountDecString (Var released))) ]
+      -> (
+        match tailCall with
+        | TailCall (_, args) ->
+            List.exists2
+              (fun (param : typedParam) arg ->
+                arg = Var released && param.id = released
+                && (match param.typ with AST.TList _ -> true | _ -> false)
+                && TS.mem param.id ownedParams)
+              typedParams args
+        | _ -> false)
+    | _ -> false
+  in
+  let cleanups = cleanupBindings remainingBody in
+  if
+    List.length typedParams
+    = (match tailCall with TailCall (_, args) -> List.length args | _ -> -1)
+    && handsOnItself cleanups
+  then Some ([], Return (Var callTempId))
+  else
+  match (tailCall, cleanups) with
   | TailCall (_, args), Some cleanups -> (
       let cleanupRoots =
         List.map

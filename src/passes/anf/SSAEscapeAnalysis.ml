@@ -27,8 +27,25 @@ let scalarAtom types = function
       Option.fold ~none:false ~some:E.isScalarType (M.find_opt id types)
   | A.StringLiteral _ | A.FuncRef _ -> false
 
-let scalarAggregate types = function
+(* A sum's managed payload may be read straight from its source instead:
+   dropping the box only moves that value's release, which nothing can
+   observe. *)
+let replaceableAtom typeReg sumReg types atom =
+  scalarAtom types atom
+  ||
+  match atom with
+  | A.Var id ->
+      Option.fold ~none:false
+        ~some:(E.hasNonObservableDestruction typeReg sumReg true)
+        (M.find_opt id types)
+  | _ -> false
+
+let scalarAggregate typeReg sumReg types = function
   | A.TupleAlloc fields when List.for_all (scalarAtom types) fields ->
+      Some { fields }
+  | A.RecordAlloc ({ A.valueType = AST.TSum _; _ } as descriptor, fields)
+    when List.length descriptor.A.fields = List.length fields
+         && List.for_all (replaceableAtom typeReg sumReg types) fields ->
       Some { fields }
   | (A.RecordAlloc (descriptor, fields) | A.RecordClone (descriptor, _, fields))
     when List.length descriptor.A.fields = List.length fields
@@ -89,12 +106,13 @@ let tryField index aggregate =
         ("SSA escape analysis: projection index " ^ string_of_int index
        ^ " is out of bounds")
 
-let replaceScalars (func : S.functionDef) =
+let replaceScalars typeReg sumReg (func : S.functionDef) =
   let operations = allOperations func in
   let aggregates =
     List.filter_map
       (fun (id, operation) ->
-        Option.bind (scalarAggregate func.S.freshValueTypes operation)
+        Option.bind
+          (scalarAggregate typeReg sumReg func.S.freshValueTypes operation)
           (fun aggregate ->
             if aggregateHasOnlyLocalUses func operations id then
               Some (id, aggregate)
@@ -280,7 +298,7 @@ let reusesInBlock typeReg sumReg (func : S.functionDef) (block : S.block) =
   { block with S.operations = visit [] block.S.operations }
 
 let optimizeFunction typeReg sumReg func =
-  let replaced = replaceScalars func in
+  let replaced = replaceScalars typeReg sumReg func in
   {
     replaced with
     S.blocks =

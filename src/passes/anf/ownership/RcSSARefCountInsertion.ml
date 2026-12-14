@@ -33,6 +33,29 @@ let named reg target predicate =
 
 let starts prefix name = String.starts_with ~prefix name
 
+type uniqueSet = { helper : string; unique : string; flagIndex : int }
+
+let uniqueSets =
+  [
+    {
+      helper = "Darklang.Stdlib.Dict.__setHelper";
+      unique = "Darklang.Stdlib.Dict.__setHelperUnique";
+      flagIndex = 5;
+    };
+    {
+      helper = "Darklang.Stdlib.List.__setAtHelper";
+      unique = "Darklang.Stdlib.List.__setAtUnique";
+      flagIndex = 3;
+    };
+    (* where the flag's helper was inlined *)
+    {
+      helper = "Darklang.Stdlib.List.__digitsSetAt";
+      unique = "Darklang.Stdlib.List.__setAtUnique";
+      flagIndex = 3;
+    };
+  ]
+
+
 let contains text part =
   let rec at index =
     index + String.length part <= String.length text
@@ -152,11 +175,58 @@ let definitions ?(alsoSelf = fun _ -> false) ctx frontier (func : S.functionDef)
            | _ -> false)
          selfArguments
   in
+  let rec root value =
+    match M.find_opt value operations with
+    | Some (A.Atom (A.Var source) | A.TypedAtom (A.Var source, _)) -> root source
+    | _ -> value
+  in
+  (* A list the loop sets an element of, handed on changed or unchanged:
+     owning it lets the set update it in place. *)
+  let setsInto (param : A.typedParam) =
+    M.exists
+      (fun _ operation ->
+        match operation with
+        | A.Call (target, A.Var list :: _) ->
+            root list = param.A.id
+            && named ctx.F.funcReg target (fun name ->
+                   List.exists
+                     (fun set ->
+                       starts "Darklang.Stdlib.List." set.helper
+                       && (name = set.helper || starts (set.helper ^ "_") name))
+                     uniqueSets)
+        | _ -> false)
+      operations
+  in
+  let updatedList index (param : A.typedParam) =
+    let passed args =
+      match List.nth_opt args index with
+      | Some (A.Var value) -> Some (root value)
+      | _ -> None
+    in
+    match param.A.typ with
+    | AST.TList _ ->
+        setsInto param
+        && List.exists
+             (fun args ->
+               exists
+                 (fun value -> value <> param.A.id && Set.mem value ownedOperations)
+                 (passed args))
+             selfArguments
+        && List.for_all
+             (fun args ->
+               exists
+                 (fun value -> value = param.A.id || Set.mem value ownedOperations)
+                 (passed args))
+             selfArguments
+    | _ -> false
+  in
   let accumulator index (param : A.typedParam) =
-    returningSelf && accumulates index
-    && match param.A.typ with
-       | AST.TString | AST.TList _ | AST.TDict _ -> true
-       | _ -> false
+    returningSelf
+    && (accumulates index
+        && (match param.A.typ with
+           | AST.TString | AST.TList _ | AST.TDict _ -> true
+           | _ -> false)
+       || updatedList index param)
   in
   (* Loop state and returned records or tuples are owned on their own. *)
   let ownedState (param : A.typedParam) =
@@ -1012,15 +1082,16 @@ let insertBlockLocalOperations ctx frontier selfTail (func : S.functionDef) =
   }
 
 (*
-   A Dict set whose input this function releases right after the call, with
-   nothing in between reading a value made before it, may update that Dict in
-   place where its count is 1 (see Stdlib.Dict.__setHelper). The call either
-   still takes the `unique` flag, or the flag was specialized away as false and
-   the call moves to the matching __setHelperUnique.
+   A Dict or List set whose input this function releases right after the
+   call, with nothing in between reading a value made before it, may update
+   that collection in place where its count is 1 (see Stdlib.Dict.__setHelper
+   and Stdlib.List.__setAtHelper). The call either still takes the `unique`
+   flag, or the flag was specialized away as false and the call moves to the
+   matching unique helper.
 *)
 let uniqueHelpers = ref None
 
-let uniqueHelperFor reg name =
+let uniqueHelperFor reg set name =
   let byName =
     match !uniqueHelpers with
     | Some (known, table) when known == reg -> table
@@ -1028,51 +1099,67 @@ let uniqueHelperFor reg name =
         let table = Hashtbl.create 64 in
         FunctionIdMap.iter
           (fun id (candidate, _) ->
-            if starts "Darklang.Stdlib.Dict.__setHelperUnique" candidate then
-              Hashtbl.replace table candidate id)
+            if List.exists (fun set -> starts set.unique candidate) uniqueSets
+            then Hashtbl.replace table candidate id)
           reg;
         uniqueHelpers := Some (reg, table);
         table
   in
-  let prefix = "Darklang.Stdlib.Dict.__setHelper" in
   Hashtbl.find_opt byName
-    (prefix ^ "Unique"
-    ^ String.sub name (String.length prefix) (String.length name - String.length prefix))
+    (set.unique
+    ^ String.sub name (String.length set.helper)
+        (String.length name - String.length set.helper))
 
-let markUniqueDictSets reg (func : S.functionDef) =
-  (* The helper's name with the types of its parameters after node. *)
+let markUniqueSets reg (func : S.functionDef) =
   let setHelper target =
     match FunctionIdMap.tryFind target reg with
-    | Some (name, AST.TFunction (_ :: rest, _))
-      when name = "Darklang.Stdlib.Dict.__setHelper"
-           || starts "Darklang.Stdlib.Dict.__setHelper_" name ->
-        Some (name, rest)
+    | Some (name, AST.TFunction (params, _)) ->
+        List.find_map
+          (fun set ->
+            if name = set.helper || starts (set.helper ^ "_") name then
+              Some (set, name, params)
+            else None)
+          uniqueSets
     | _ -> None
   in
-  let rec releasedNext dict fresh = function
-    | (_, A.RefCountDec (A.Var released, _, _, _)) :: _ when released = dict -> true
-    (* Releasing another value cannot observe the Dict. *)
+  let rec releasedNext value fresh = function
+    | (_, A.RefCountDec (A.Var released, _, _, _)) :: _ when released = value -> true
+    (* Releasing another value cannot observe the collection. *)
     | (_, (A.RefCountDec _ | A.RefCountDecString _ | A.RefCountDecBlob _ | A.RefCountDecInt _))
       :: rest ->
-        releasedNext dict fresh rest
+        releasedNext value fresh rest
     | (id, operation) :: rest ->
         Set.subset (ANFEffects.cexprTempUses operation) fresh
-        && releasedNext dict (Set.add id fresh) rest
+        && releasedNext value (Set.add id fresh) rest
     | [] -> false
   in
   let unique target args =
-    match (setHelper target, args) with
-    | Some (_, [ _; _; _; _; AST.TBool ]), [ node; key; hash; value; level; A.BoolLiteral false ] ->
-        Some (A.Call (target, [ node; key; hash; value; level; A.BoolLiteral true ]))
+    match setHelper target with
+    | Some (set, _, params)
+      when List.length params = set.flagIndex + 1
+           && List.length args = set.flagIndex + 1
+           && List.nth params set.flagIndex = AST.TBool
+           && List.nth args set.flagIndex = A.BoolLiteral false ->
+        Some
+          (A.Call
+             ( target,
+               List.mapi
+                 (fun index arg ->
+                   if index = set.flagIndex then A.BoolLiteral true else arg)
+                 args ))
     (* the flag specialized away; the registry may still list it *)
-    | Some (name, _ :: AST.TInt64 :: _ :: AST.TInt64 :: _), [ _; _; _; _; _ ] ->
-        Option.map (fun helper -> A.Call (helper, args)) (uniqueHelperFor reg name)
+    | Some (set, name, params)
+      when List.length params >= set.flagIndex
+           && List.length args = set.flagIndex ->
+        Option.map
+          (fun helper -> A.Call (helper, args))
+          (uniqueHelperFor reg set name)
     | _ -> None
   in
   let rec mark = function
-    | (id, (A.Call (target, (A.Var dict :: _ as args)) as call)) :: rest -> (
+    | (id, (A.Call (target, (A.Var value :: _ as args)) as call)) :: rest -> (
         match unique target args with
-        | Some updated when releasedNext dict (Set.singleton id) rest ->
+        | Some updated when releasedNext value (Set.singleton id) rest ->
             (id, updated) :: mark rest
         | _ -> (id, call) :: mark rest)
     | operation :: rest -> operation :: mark rest
@@ -1087,5 +1174,5 @@ let markUniqueDictSets reg (func : S.functionDef) =
   }
 
 let insertBlockLocal ctx frontier selfTail func =
-  markUniqueDictSets ctx.F.funcReg
+  markUniqueSets ctx.F.funcReg
     (insertBlockLocalOperations ctx frontier selfTail func)

@@ -1,0 +1,29 @@
+// List.setAt writes in place where nothing else holds the list, and copies where something does.
+
+let setEach (xs: List<Int64>) (i: Int64) (n: Int64) (m: Int64) : List<Int64> = if i >= n then xs else setEach (match Stdlib.List.setAt xs ((i * 7L) % m) i with | Ok ys -> ys | Error _ -> xs) (i + 1L) n m
+let setSome (xs: List<Int64>) (i: Int64) (n: Int64) : List<Int64> = if i >= n then xs else if i % 1000L == 0L then setSome (Stdlib.Result.withDefault (Stdlib.List.setAt xs (i / 1000L) i) xs) (i + 1L) n else setSome xs (i + 1L) n
+let setKeep (xs: List<Int64>) (i: Int64) (kept: List<List<Int64>>) : List<List<Int64>> = if i >= 3L then Stdlib.List.push kept xs else setKeep (Stdlib.Result.withDefault (Stdlib.List.setAt xs 1L (i + 10L)) xs) (i + 1L) (Stdlib.List.push kept xs)
+let setNames (xs: List<String>) (i: Int64) (n: Int64) : List<String> = if i >= n then xs else setNames (Stdlib.Result.withDefault (Stdlib.List.setAt xs (i % 5L) ("name" + Stdlib.Int64.toString i)) xs) (i + 1L) n
+let sum (xs: List<Int64>) : Int64 = Stdlib.List.fold xs 0L (fun a b -> a + b)
+
+// unique: a copy each time would need 300,000 copies of 100,000 elements
+let xs = setEach (Stdlib.List.repeat 100000L 0L) 0L 300000L 100000L in (Stdlib.List.length xs, Stdlib.List.getAt xs 7L, Stdlib.List.getAt xs 99999L) = (100000L, Some 200001L, Some 242857L)
+let xs = setEach (Stdlib.List.range 0L 9L) 0L 4L 10L in xs = [0L, 3L, 2L, 3L, 2L, 5L, 6L, 1L, 8L, 9L]
+
+// shared: the caller still holds the list
+let a = Stdlib.List.range 0L 9L in let b = setEach a 0L 4L 10L in (a, b) = ([0L, 1L, 2L, 3L, 4L, 5L, 6L, 7L, 8L, 9L], [0L, 3L, 2L, 3L, 2L, 5L, 6L, 1L, 8L, 9L])
+let a = Stdlib.List.range 0L 99L in let b = setEach (Stdlib.List.push a 7L) 0L 50L 101L in (sum a, Stdlib.List.length b, Stdlib.List.getAt a 6L, Stdlib.List.getAt b 7L) = (4950L, 101L, Some 6L, Some 1L)
+setKeep [1L, 2L, 3L] 0L [] = [[1L, 12L, 3L], [1L, 11L, 3L], [1L, 10L, 3L], [1L, 2L, 3L]]
+let a = [1L, 2L, 3L] in let kept = setKeep a 0L [] in (a, Stdlib.List.length kept) = ([1L, 2L, 3L], 4L)
+
+// a loop that mostly hands the list on unchanged stays a loop
+let xs = setSome (Stdlib.List.repeat 1000L 0L) 0L 1000000L in (sum xs, Stdlib.List.getAt xs 999L) = (499500000L, Some 999000L)
+
+// replaced managed elements are released
+setNames ["a", "b", "c", "d", "e"] 0L 1000L = ["name995", "name996", "name997", "name998", "name999"]
+let names = ["a", "b", "c", "d", "e"] in let renamed = setNames names 0L 7L in (names, renamed) = (["a", "b", "c", "d", "e"], ["name5", "name6", "name2", "name3", "name4"])
+
+// fold accumulators and bounds
+let xs = Stdlib.List.fold (Stdlib.List.range 0L 1999L) (Stdlib.List.repeat 100000L 3L) (fun cs i -> Stdlib.Result.withDefault (Stdlib.List.setAt cs (i * 7L) 1L) cs) in sum xs = 296000L
+let a = [1L, 2L] in (Stdlib.List.setAt a 2L 9L, Stdlib.List.setAt a (-1L) 9L, a) = (Error Stdlib.List.IndexError.IndexOutOfBounds, Error Stdlib.List.IndexError.IndexOutOfBounds, [1L, 2L])
+let xs = setEach [] 0L 3L 1L in xs = []
