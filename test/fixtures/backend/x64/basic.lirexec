@@ -71,6 +71,71 @@ Ret
 7
 
 ---NAME---
+SDIV of a dividend in the scratch register by RDX
+---INPUT-LIR---
+X8 <- Mov(Imm 42)
+X7 <- Mov(Imm 6)
+X1 <- Sdiv(X8, Reg X7)
+PrintInt64(X1)
+Ret
+---EXPECT-EXIT---
+0
+---EXPECT-STDOUT---
+7
+
+---NAME---
+SDIV of a dividend in the scratch register by RAX
+---INPUT-LIR---
+X8 <- Mov(Imm 42)
+X0 <- Mov(Imm 6)
+X1 <- Sdiv(X8, Reg X0)
+PrintInt64(X1)
+Ret
+---EXPECT-EXIT---
+0
+---EXPECT-STDOUT---
+7
+
+---NAME---
+SDIV of a dividend in RDX by RAX
+---INPUT-LIR---
+X7 <- Mov(Imm 42)
+X0 <- Mov(Imm 6)
+X1 <- Sdiv(X7, Reg X0)
+PrintInt64(X1)
+Ret
+---EXPECT-EXIT---
+0
+---EXPECT-STDOUT---
+7
+
+---NAME---
+SDIV by -1 in the scratch register
+---INPUT-LIR---
+X2 <- Mov(Imm 42)
+X8 <- Mov(Imm -1)
+X1 <- Sdiv(X2, Reg X8)
+PrintInt64(X1)
+Ret
+---EXPECT-EXIT---
+0
+---EXPECT-STDOUT---
+-42
+
+---NAME---
+SDIV of INT64_MIN by -1 wraps
+---INPUT-LIR---
+X2 <- Mov(Imm -9223372036854775808)
+X3 <- Mov(Imm -1)
+X1 <- Sdiv(X2, Reg X3)
+PrintInt64(X1)
+Ret
+---EXPECT-EXIT---
+0
+---EXPECT-STDOUT---
+-9223372036854775808
+
+---NAME---
 Print positive Int64
 ---INPUT-LIR---
 X0 <- Mov(Imm 42)

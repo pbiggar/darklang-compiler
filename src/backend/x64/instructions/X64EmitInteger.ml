@@ -285,64 +285,49 @@ let emitMul (_ctx : X64CodeGenTypes.funcCtx) (dest : LIR.reg) (left : LIR.reg)
                 in
                 setup @ [ X.IMUL_reg (destReg, rightReg) ])))
 
+(* RAX <- left and the divisor in a register IDIV/DIV leave alone. A divisor in
+   RAX, RDX or the scratch register goes through the red zone into scratch,
+   since left may itself be in scratch or RDX. *)
+let divisionOperands leftReg rightReg =
+  let moveLeft =
+    if leftReg <> X.RAX then [ X.MOV_reg (X.RAX, leftReg) ] else []
+  in
+  if rightReg = X.RAX || rightReg = X.RDX || rightReg = scratch then
+    ( scratch,
+      [ X.MOV_store (X.RSP, -16l, rightReg) ]
+      @ moveLeft
+      @ [ X.MOV_load (scratch, X.RSP, -16l) ] )
+  else (rightReg, moveLeft)
+
+(* RDX is saved at -8 in the red zone around the division. *)
+let divisionResult destReg =
+  (if destReg = X.RDX then [ X.MOV_reg (scratch, X.RAX) ]
+   else if destReg <> X.RAX then [ X.MOV_reg (destReg, X.RAX) ]
+   else [])
+  @ [ X.MOV_load (X.RDX, X.RSP, -8l) ]
+  @ if destReg = X.RDX then [ X.MOV_reg (X.RDX, scratch) ] else []
+
 let emitSdiv (_ctx : X64CodeGenTypes.funcCtx) (dest : LIR.reg) (left : LIR.reg)
     (right : LIR.reg) =
-  (*  IDIV: RDX:RAX / src → RAX=quotient, RDX=remainder. *)
-  (*  Clobbers both RAX and RDX. Save/restore RDX using the red zone *)
-  (*  (below RSP) to avoid changing RSP. *)
-  (*  Special case: INT64_MIN / -1 traps with #DE (SIGFPE). LIR.Sdiv *)
-  (*  is defined to wrap to INT64_MIN, so detect the case and bypass. *)
+  (*  IDIV: RDX:RAX / src -> RAX=quotient, RDX=remainder. *)
+  (*  INT64_MIN / -1 traps with #DE (SIGFPE); LIR.Sdiv wraps to INT64_MIN, *)
+  (*  so dividing by -1 negates instead. *)
   resolveReg dest
   |> bind (fun destReg ->
       resolveReg left
       |> bind (fun leftReg ->
           resolveReg right
           |> Result.map (fun rightReg ->
-              let overflowLabel = freshLabel "idiv_overflow" in
+              let negateLabel = freshLabel "idiv_negate" in
               let doneLabel = freshLabel "idiv_done" in
-              let divisor =
-                if rightReg = X.RAX || rightReg = X.RDX then scratch
-                else rightReg
-              in
-              let saveDivisor =
-                if rightReg = X.RAX || rightReg = X.RDX then
-                  [ X.MOV_reg (scratch, rightReg) ]
-                else []
-              in
-              let moveLeft =
-                if leftReg <> X.RAX then [ X.MOV_reg (X.RAX, leftReg) ] else []
-                (*  Check for INT64_MIN / -1 overflow *)
-              in
-              saveDivisor @ moveLeft
-              @ [ X.CMP_imm (divisor, -1l) ]
-              @ [ X.Jcc (X.NE, doneLabel) ]
-              (*  divisor is -1, check if dividend is INT64_MIN *)
-              @ loadImm64 scratch Int64.min_int
-              @ [ X.CMP_reg (X.RAX, scratch) ]
-              @ [ X.Jcc (X.EQ, overflowLabel) ]
-              (*  Normal IDIV path *)
+              let divisor, setup = divisionOperands leftReg rightReg in
+              [ X.MOV_store (X.RSP, -8l, X.RDX) ]
+              @ setup
+              @ [ X.CMP_imm (divisor, -1l); X.Jcc (X.EQ, negateLabel) ]
+              @ [ X.CQO; X.IDIV divisor; X.JMP doneLabel ]
+              @ [ X.Label negateLabel; X.NEG X.RAX ]
               @ [ X.Label doneLabel ]
-              (*  Restore divisor if it was moved to scratch for the CMP *)
-              @ (if rightReg = X.RAX || rightReg = X.RDX then
-                   [ X.MOV_reg (scratch, divisor) ]
-                   (*  re-setup (was clobbered by INT64_MIN load) *)
-                 else [])
-              @ (if rightReg = X.RAX || rightReg = X.RDX then
-                   [ X.MOV_reg (scratch, rightReg) ]
-                 else [])
-              @ (if leftReg <> X.RAX then [ X.MOV_reg (X.RAX, leftReg) ] else [])
-              @ [ X.MOV_store (X.RSP, -8l, X.RDX) ]
-              @ [ X.CQO; X.IDIV divisor ]
-              @ (if destReg = X.RDX then [ X.MOV_reg (scratch, X.RAX) ]
-                 else if destReg <> X.RAX then [ X.MOV_reg (destReg, X.RAX) ]
-                 else [])
-              @ [ X.MOV_load (X.RDX, X.RSP, -8l) ]
-              @ (if destReg = X.RDX then [ X.MOV_reg (X.RDX, scratch) ] else [])
-              @ [ X.JMP (overflowLabel ^ "_end") ]
-              (*  Overflow path: return INT64_MIN *)
-              @ [ X.Label overflowLabel ]
-              @ loadImm64 destReg Int64.min_int
-              @ [ X.Label (overflowLabel ^ "_end") ])))
+              @ divisionResult destReg)))
 
 let emitUdiv (_ctx : X64CodeGenTypes.funcCtx) (dest : LIR.reg) (left : LIR.reg)
     (right : LIR.reg) =
@@ -352,27 +337,11 @@ let emitUdiv (_ctx : X64CodeGenTypes.funcCtx) (dest : LIR.reg) (left : LIR.reg)
       |> bind (fun leftReg ->
           resolveReg right
           |> Result.map (fun rightReg ->
-              let divisor =
-                if rightReg = X.RAX || rightReg = X.RDX then scratch
-                else rightReg
-              in
-              let saveDivisor =
-                if rightReg = X.RAX || rightReg = X.RDX then
-                  [ X.MOV_reg (scratch, rightReg) ]
-                else []
-              in
-              saveDivisor
-              @ (if leftReg <> X.RAX then [ X.MOV_reg (X.RAX, leftReg) ] else [])
-              @ [
-                  X.MOV_store (X.RSP, -8l, X.RDX);
-                  X.XOR_reg (X.RDX, X.RDX);
-                  X.DIV divisor;
-                ]
-              @ (if destReg = X.RDX then [ X.MOV_reg (scratch, X.RAX) ]
-                 else if destReg <> X.RAX then [ X.MOV_reg (destReg, X.RAX) ]
-                 else [])
-              @ [ X.MOV_load (X.RDX, X.RSP, -8l) ]
-              @ if destReg = X.RDX then [ X.MOV_reg (X.RDX, scratch) ] else [])))
+              let divisor, setup = divisionOperands leftReg rightReg in
+              [ X.MOV_store (X.RSP, -8l, X.RDX) ]
+              @ setup
+              @ [ X.XOR_reg (X.RDX, X.RDX); X.DIV divisor ]
+              @ divisionResult destReg)))
 
 let emitMsub (_ctx : X64CodeGenTypes.funcCtx) (dest : LIR.reg)
     (mulLeft : LIR.reg) (mulRight : LIR.reg) (sub : LIR.reg) =
