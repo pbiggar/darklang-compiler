@@ -74,7 +74,9 @@ let translateFunction enableLeakCheck profileIds recordRegistry sumShapeRegistry
               | None -> []),
               X64Profile.exitHook )
       in
-      let funcLabel = [ X86_64.Label func.LIR.name ] in
+      let funcLabel =
+        [ X64ClosureReferenceCounts.payloadMarker func; X86_64.Label func.LIR.name ]
+      in
       (* Generate leak check report for _start exit. *)
       let leakReport =
         if func.LIR.name = "_start" && enableLeakCheck then
