@@ -69,3 +69,11 @@ Stdlib.Blob.toList (Stdlib.Blob.fromList [7uy]) = [7uy]
 Stdlib.Blob.toList (Stdlib.Blob.fromList [1uy, 2uy, 3uy, 4uy, 5uy, 6uy, 7uy, 8uy, 9uy]) = [1uy, 2uy, 3uy, 4uy, 5uy, 6uy, 7uy, 8uy, 9uy]
 Stdlib.Blob.fromList [0uy, 128uy, 255uy] == Stdlib.Blob.fromList [0uy, 128uy, 255uy] = true
 let xs = Stdlib.List.map (Stdlib.List.range 0L 9999L) (fun i -> Stdlib.Option.withDefault (Stdlib.UInt8.fromInt64 (i % 251L)) 0uy) in Stdlib.Blob.toList (Stdlib.Blob.fromList xs) == xs = true
+
+// byte reads cover the whole 0-255 range
+Stdlib.Blob.getAt (Stdlib.Blob.fromList [0uy, 128uy, 255uy]) 0L = Some 0uy
+Stdlib.Blob.getAt (Stdlib.Blob.fromList [0uy, 128uy, 255uy]) 1L = Some 128uy
+Stdlib.Blob.getAt (Stdlib.Blob.fromList [0uy, 128uy, 255uy]) 2L = Some 255uy
+Stdlib.Blob.getAt (Stdlib.Blob.fromList [0uy, 128uy, 255uy]) 3L = None
+Stdlib.Blob.getAt (Stdlib.Blob.fromList [0uy, 128uy, 255uy]) (-1L) = None
+Stdlib.Blob.toList (Stdlib.Blob.fromList [255uy, 0uy, 1uy, 254uy]) = [255uy, 0uy, 1uy, 254uy]

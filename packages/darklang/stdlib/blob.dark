@@ -81,15 +81,10 @@ let __hexEncode(blob: Blob, index: Int64, acc: List<String>): List<String> =
     else
         Stdlib.Blob.__hexEncode(blob, index - 1, Stdlib.List.push(acc, Stdlib.Blob.__byteToHex(Stdlib.Blob.__getByte(blob, index))))
 
-let __int64ToUInt8(value: Int64): UInt8 =
-    match Stdlib.Int.toUInt8(Stdlib.Int.fromInt64(value)) with
-    | Some(converted) -> converted
-    | None -> Builtin.crash("Blob byte did not fit UInt8")
+// A stored byte is always 0-255, so it converts without a range check.
+let __int64ToUInt8(value: Int64): UInt8 = __int64_to_uint8(value)
 
-let __uint8ToInt64(value: UInt8): Int64 =
-    match Stdlib.Int.toInt64(Stdlib.Int.fromUInt8(value)) with
-    | Some(converted) -> converted
-    | None -> Builtin.crash("UInt8 did not fit Int64")
+let __uint8ToInt64(value: UInt8): Int64 = __uint8_to_int64(value)
 
 let __intToInt64(value: Int): Int64 =
     match Stdlib.Int.toInt64(value) with
