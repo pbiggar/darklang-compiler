@@ -32,8 +32,11 @@ logs, the markdown report, and decision JSON remain in the reported results
 directory. Use `--verbose` when interactive diagnosis needs streamed details.
 
 The compiled leak check builds the canonical Dark benchmarks with leak
-instrumentation and runs their quick and full workloads. It requires the
-expected stdout, a zero exit code, and empty stderr for each run. The merge
+instrumentation and runs their quick and full workloads, and does the same for
+each program in `test/fixtures/leak-gate/` (expected stdout in its `.out`):
+bugs that need a whole file compiled together, such as stdlib code inlined
+into it, show there and not in E2E tests. It requires the expected stdout, a
+zero exit code, and empty stderr for each run. The merge
 train blocks a failing `leaks` gate unless a human approves an exception for
 the exact candidate.
 

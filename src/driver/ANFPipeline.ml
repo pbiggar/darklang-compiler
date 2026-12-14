@@ -43,7 +43,7 @@ let stdlibInliningConfig =
   }
 
 (* Lower accumulator helpers, construct SSA, then optimize and elaborate ownership. *)
-let buildAnf verbosity (options : compilerOptions) elapsed
+let buildAnf ?compiledApart verbosity (options : compilerOptions) elapsed
     (registries : AST_to_ANF.registries) nextFunctionOrdinal inliningConfig
     externalInlineCandidates externalOptimizationFunctions
     nonInlineableFunctionNames functions ownershipContracts
@@ -299,7 +299,7 @@ let buildAnf verbosity (options : compilerOptions) elapsed
       }
     else
       SSADirectCallSpecialization.specializeProgramWithFunctionNames
-        registries.AST_to_ANF.functionNames
+        ?compiledApart registries.AST_to_ANF.functionNames
         higherOrder.SSAHigherOrderSpecialization.functions
   in
   let specializationElapsed = elapsed () -. specializationStart in

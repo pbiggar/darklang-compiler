@@ -1,7 +1,7 @@
 # Lists
 
 Dark lists are immutable sequences represented as direct-payload skew-binary
-random-access lists. The representation is persistent and uses reference
+random-access lists over an optional flat vector. The representation is persistent and uses reference
 counting for every shared root, structural edge, and managed element payload.
 
 ## Surface Syntax
@@ -54,17 +54,36 @@ prepend combines two equal leading trees with the new value as their parent;
 otherwise it adds a weight-one tree. Removing the head either drops a
 weight-one digit or splits one complete tree into two child digits.
 
+A list built whole is a vector instead: a 32-way radix tree of flat nodes, so
+reading it costs one load per level and about 8.5 bytes per `Int64` element.
+
+| Tag | Node | Fields before refcount | Allocation |
+|---|---|---|---|
+| 4 | vector root | start, length, tree, shift | 40 bytes |
+| 5 | vector inner node | count, 32 children | 272 bytes |
+| 6 | vector leaf | count, 32 elements | 272 bytes |
+
+Element `i` is slot `start + i` of the tree; `length` sits where a digit keeps
+its suffix length, so `length` reads both shapes alike. `map`, `reverse`,
+`sort`, `concat` (when its left side is the longer) and the builders on top
+of them (`range`, `filter`, ...) make a
+vector when the result has more than 32 elements. `push` onto a vector adds a
+skew digit whose rest is the vector, so a list is a skew prefix of pushed
+values over at most one vector. `tail` and `drop` of a vector share its tree
+and move `start`; `setAt` copies the path to the element.
+
 ## Complexity
 
 | Operation | Complexity |
 |---|---|
-| `push`, `head`, `tail`, `length`, `isEmpty` | O(1) worst case |
-| `getAt`, `last`, extension `getAtOrDefault`, private `setAt` | O(log n) |
+| `push`, `head`, `tail`, `length`, `isEmpty` | O(1) worst case (`head` of a vector: O(log₃₂ n)) |
+| `getAt`, `last`, extension `getAtOrDefault`, private `setAt` | O(log n); on a vector O(log₃₂ n) |
 | `map`, `filter`, `reverse`, `append` | O(n) |
 | `pushBack`, `dropLast` | O(n) |
 
-`map` preserves the forest shape and allocates one output tree node per element
-plus one digit per source digit. Traversal-oriented operations use repeated
+`map` of up to 32 elements preserves the forest shape and allocates one output
+tree node per element plus one digit per source digit; longer results are
+vectors. Traversal-oriented operations use repeated
 head/tail with O(1) prepend accumulators and reverse once where order requires
 it. Workloads that repeatedly append at the right should instead build in
 reverse with `push`.

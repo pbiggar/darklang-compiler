@@ -26,6 +26,7 @@ let generateListRefCountIncHelper () : Symbolic.instr list =
   in
   let size24 = label "size_24" in
   let size32 = label "size_32" in
+  let size264 = label "size_264" in
   let haveSize = label "have_size" in
   let helperRet = label "ret" in
   [
@@ -33,11 +34,17 @@ let generateListRefCountIncHelper () : Symbolic.instr list =
     Symbolic.CBZ (Symbolic.X0, helperRet);
     Symbolic.AND_imm (Symbolic.X1, Symbolic.X0, 7L);
     Symbolic.CBZ (Symbolic.X1, helperRet);
-    Symbolic.CMP_imm (Symbolic.X1, 3);
+    Symbolic.CMP_imm (Symbolic.X1, 6);
     Symbolic.B_cond_label (Symbolic.GT, helperRet);
     Symbolic.AND_imm (Symbolic.X2, Symbolic.X0, 0xFFFFFFFFFFFFFFF8L);
+    (* A bare tag 4 is the spare-tag sentinel of a sum, not a vector. *)
+    Symbolic.CBZ (Symbolic.X2, helperRet);
     Symbolic.CMP_imm (Symbolic.X1, 1);
     Symbolic.B_cond_label (Symbolic.EQ, size32);
+    Symbolic.CMP_imm (Symbolic.X1, 4);
+    Symbolic.B_cond_label (Symbolic.EQ, size32);
+    Symbolic.CMP_imm (Symbolic.X1, 5);
+    Symbolic.B_cond_label (Symbolic.GE, size264);
     Symbolic.CMP_imm (Symbolic.X1, 3);
     Symbolic.B_cond_label (Symbolic.EQ, size24);
     Symbolic.MOVZ (Symbolic.X3, 8, 0);
@@ -47,6 +54,9 @@ let generateListRefCountIncHelper () : Symbolic.instr list =
     Symbolic.B_label haveSize;
     Symbolic.Label size32;
     Symbolic.MOVZ (Symbolic.X3, 32, 0);
+    Symbolic.B_label haveSize;
+    Symbolic.Label size264;
+    Symbolic.MOVZ (Symbolic.X3, 264, 0);
     Symbolic.B_label haveSize;
     Symbolic.Label haveSize;
     Symbolic.ADD_reg (Symbolic.X2, Symbolic.X2, Symbolic.X3);
@@ -109,7 +119,7 @@ let generateListRefCountDecHelperWith (helperLabel : string)
       Symbolic.CBZ (Symbolic.X8, doneLabel);
       Symbolic.AND_imm (Symbolic.X9, Symbolic.X8, 7L);
       Symbolic.CBZ (Symbolic.X9, doneLabel);
-      Symbolic.CMP_imm (Symbolic.X9, 3);
+      Symbolic.CMP_imm (Symbolic.X9, 6);
       Symbolic.B_cond_label (Symbolic.GT, doneLabel);
       Symbolic.AND_imm (Symbolic.X10, Symbolic.X8, 0xFFFFFFFFFFFFFFF8L);
       Symbolic.CMP_reg (Symbolic.X10, Symbolic.X27);
@@ -144,6 +154,17 @@ let generateListRefCountDecHelperWith (helperLabel : string)
   let afterPrefix = label "after_prefix" in
   let afterSuffix = label "after_suffix" in
   let freeNode = label "free_node" in
+  let size264 = label "size_264" in
+  let collectVRoot = label "collect_vroot" in
+  let collectVNode = label "collect_vnode" in
+  let vnodeLoop = label "vnode_loop" in
+  let vnodeDone = label "vnode_done" in
+  let collectVLeaf = label "collect_vleaf" in
+  let vleafNext = label "vleaf_next" in
+  let vleafElement = label "vleaf_element" in
+  let vleafAfter = label "vleaf_after" in
+  let vleafDone = label "vleaf_done" in
+  let releasePayloadAt = label "release_payload_at" in
   let releaseClosurePayload =
     [
       Symbolic.LDR (Symbolic.X8, Symbolic.X3, 0);
@@ -627,7 +648,14 @@ let generateListRefCountDecHelperWith (helperLabel : string)
       Symbolic.B_cond_label (Symbolic.EQ, size8);
       Symbolic.CMP_imm (Symbolic.X2, 3);
       Symbolic.B_cond_label (Symbolic.EQ, size24);
+      Symbolic.CMP_imm (Symbolic.X2, 4);
+      Symbolic.B_cond_label (Symbolic.EQ, size32);
+      Symbolic.CMP_imm (Symbolic.X2, 6);
+      Symbolic.B_cond_label (Symbolic.LE, size264);
       Symbolic.B_label popOrRet;
+      Symbolic.Label size264;
+      Symbolic.MOVZ (Symbolic.X4, 264, 0);
+      Symbolic.B_label haveSize;
       Symbolic.Label size8;
       Symbolic.MOVZ (Symbolic.X4, 8, 0);
       Symbolic.B_label haveSize;
@@ -649,7 +677,73 @@ let generateListRefCountDecHelperWith (helperLabel : string)
       Symbolic.B_cond_label (Symbolic.EQ, collectLeaf);
       Symbolic.CMP_imm (Symbolic.X2, 3);
       Symbolic.B_cond_label (Symbolic.EQ, collectNode2);
+      Symbolic.CMP_imm (Symbolic.X2, 4);
+      Symbolic.B_cond_label (Symbolic.EQ, collectVRoot);
+      Symbolic.CMP_imm (Symbolic.X2, 5);
+      Symbolic.B_cond_label (Symbolic.EQ, collectVNode);
+      Symbolic.CMP_imm (Symbolic.X2, 6);
+      Symbolic.B_cond_label (Symbolic.EQ, collectVLeaf);
       Symbolic.B_label freeNode;
+      Symbolic.Label collectVRoot;
+      Symbolic.MOVZ (Symbolic.X0, 0, 0);
+      Symbolic.LDR (Symbolic.X8, Symbolic.X3, 16);
+    ]
+  @ addChild "vroot_tree"
+  @ [
+      Symbolic.B_label freeNode;
+      (* vector inner node: count at 0, children from 8 *)
+      Symbolic.Label collectVNode;
+      Symbolic.MOVZ (Symbolic.X0, 0, 0);
+      Symbolic.LDR (Symbolic.X11, Symbolic.X3, 0);
+      Symbolic.ADD_imm (Symbolic.X12, Symbolic.X3, 8);
+      Symbolic.Label vnodeLoop;
+      Symbolic.CBZ (Symbolic.X11, vnodeDone);
+      Symbolic.LDR (Symbolic.X8, Symbolic.X12, 0);
+    ]
+  @ addChild "vnode_child"
+  @ [
+      Symbolic.ADD_imm (Symbolic.X12, Symbolic.X12, 8);
+      Symbolic.SUB_imm (Symbolic.X11, Symbolic.X11, 1);
+      Symbolic.B_label vnodeLoop;
+      Symbolic.Label vnodeDone;
+      Symbolic.B_label freeNode;
+      Symbolic.Label collectVLeaf;
+      Symbolic.MOVZ (Symbolic.X0, 0, 0);
+    ]
+  (* vector leaf: count at 0, values from 8. Without a payload to release *)
+  (* it is just freed; otherwise the dead refcount word at 264 holds the *)
+  (* next index while each value goes through the leaf payload release. *)
+  @ (if isEmpty releaseLeafPayload then [ Symbolic.B_label freeNode ]
+     else
+       [
+         Symbolic.MOV_reg (Symbolic.X20, Symbolic.X3);
+         Symbolic.Label vleafNext;
+         Symbolic.LDR (Symbolic.X9, Symbolic.X20, 264);
+         Symbolic.LDR (Symbolic.X10, Symbolic.X20, 0);
+         Symbolic.CMP_reg (Symbolic.X9, Symbolic.X10);
+         Symbolic.B_cond_label (Symbolic.GE, vleafDone);
+         Symbolic.CBZ (Symbolic.X0, vleafElement);
+         Symbolic.SUB_imm (Symbolic.SP, Symbolic.SP, 16);
+         Symbolic.STR (Symbolic.X0, Symbolic.SP, 0);
+         Symbolic.ADD_imm (Symbolic.X1, Symbolic.X1, 1);
+         Symbolic.MOVZ (Symbolic.X0, 0, 0);
+         Symbolic.Label vleafElement;
+         Symbolic.MOVZ (Symbolic.X19, 6, 0);
+         Symbolic.MOVZ (Symbolic.X21, 264, 0);
+         Symbolic.ADD_shifted (Symbolic.X3, Symbolic.X20, Symbolic.X9, 3);
+         Symbolic.ADD_imm (Symbolic.X3, Symbolic.X3, 8);
+         Symbolic.B_label releasePayloadAt;
+         Symbolic.Label vleafAfter;
+         Symbolic.LDR (Symbolic.X9, Symbolic.X3, 264);
+         Symbolic.ADD_imm (Symbolic.X9, Symbolic.X9, 1);
+         Symbolic.STR (Symbolic.X9, Symbolic.X3, 264);
+         Symbolic.B_label vleafNext;
+         Symbolic.Label vleafDone;
+         Symbolic.MOV_reg (Symbolic.X3, Symbolic.X20);
+         Symbolic.MOVZ (Symbolic.X4, 264, 0);
+         Symbolic.B_label freeNode;
+       ])
+  @ [
       Symbolic.Label collectSingle;
       Symbolic.MOVZ (Symbolic.X0, 0, 0);
       Symbolic.LDR (Symbolic.X8, Symbolic.X3, 16);
@@ -738,6 +832,7 @@ let generateListRefCountDecHelperWith (helperLabel : string)
         Symbolic.MOV_reg (Symbolic.X19, Symbolic.X2);
         Symbolic.MOV_reg (Symbolic.X20, Symbolic.X3);
         Symbolic.MOV_reg (Symbolic.X21, Symbolic.X4);
+        Symbolic.Label releasePayloadAt;
       ]
   @ releaseLeafPayload
   @ preserveForPayloadRelease
@@ -745,6 +840,8 @@ let generateListRefCountDecHelperWith (helperLabel : string)
         Symbolic.MOV_reg (Symbolic.X2, Symbolic.X19);
         Symbolic.MOV_reg (Symbolic.X3, Symbolic.X20);
         Symbolic.MOV_reg (Symbolic.X4, Symbolic.X21);
+        Symbolic.CMP_imm (Symbolic.X2, 6);
+        Symbolic.B_cond_label (Symbolic.EQ, vleafAfter);
       ]
   @ [
       Symbolic.CMP_imm (Symbolic.X2, 3);

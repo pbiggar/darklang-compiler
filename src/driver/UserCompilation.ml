@@ -316,7 +316,14 @@ let compileUserWithPlan ?writtenSources (plan : P.userCompilePlan) =
       in
       let build next registry candidates optimizations noInline funcs ownership
           early =
-        ANFPipeline.buildAnf plan.P.verbosity plan.P.options elapsed registry
+        (* The stdlib's prebuilt copies of instantiated functions keep their
+           signatures; the program must call them the same way. *)
+        let compiledApart id =
+          FunctionIdMap.containsKey id plan.P.stdlib.X.callGraphSummaries
+          || FunctionIdMap.containsKey id plan.P.prebuiltCallGraphSummaries
+        in
+        ANFPipeline.buildAnf ~compiledApart plan.P.verbosity plan.P.options
+          elapsed registry
           next InliningCommon.defaultConfig candidates optimizations noInline
           funcs ownership early plan.P.passTimingRecorder
       in

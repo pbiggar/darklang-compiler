@@ -9,6 +9,7 @@ val stdlibInliningConfig : InliningCommon.inliningConfig
 
 (* The elapsed callback supplies the caller-owned stopwatch's milliseconds. *)
 val buildAnf :
+  ?compiledApart:(AST.functionId -> bool) ->
   int ->
   CompilerOptions.compilerOptions ->
   (unit -> float) ->

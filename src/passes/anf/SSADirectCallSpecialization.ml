@@ -83,7 +83,7 @@ let uniformLiteralAt index calls =
       Some (F.atomForScalarLiteral first)
   | _ -> None
 
-let buildRewriteMap analysis functions =
+let buildRewriteMap compiledApart analysis functions =
   FunctionIdMap.ofList
     (List.filter_map
        (fun (func : S.functionDef) ->
@@ -91,6 +91,9 @@ let buildRewriteMap analysis functions =
          | None -> None
          | Some _ when F.FunctionSet.mem func.S.id analysis.F.indirectTargets ->
              None
+         (* A copy compiled in another unit keeps the full signature, and the
+            link may pick either copy. *)
+         | Some _ when compiledApart func.S.id -> None
          | Some calls ->
              let rewrites =
                List.mapi
@@ -463,7 +466,8 @@ let cloneFunction names clones originals (clone : F.literalClone) =
       blocks;
     }
 
-let specializeProgramWithFunctionNames names functions =
+let specializeProgramWithFunctionNames ?(compiledApart = fun _ -> false) names
+    functions =
   let names =
     List.fold_left
       (fun names (func : S.functionDef) ->
@@ -472,7 +476,7 @@ let specializeProgramWithFunctionNames names functions =
   in
   let exposed = List.map exposeKnownIndirectTargets functions in
   let analysis = analyzeProgram exposed in
-  let rewrites = buildRewriteMap analysis exposed in
+  let rewrites = buildRewriteMap compiledApart analysis exposed in
   let rewritten = List.map (rewriteFunction rewrites) exposed in
   let analysis = analyzeProgram rewritten in
   let calls = knownCallsInProgram names rewritten in

@@ -153,7 +153,7 @@ let sortByComparator(list: List<'a>, fn: 'a -> 'a -> Int): Result.Result<List<'a
             match failed with
             | Some(returned) ->
                 Error($"Expected comparator function to return -1, 0, or 1, but it returned {Stdlib.display returned}")
-            | None -> Ok(Stdlib.List.__sortedDigits<a>(buffer, length * 8, length, Stdlib.List.__empty<a>())) in
+            | None -> Ok(Stdlib.List.__listFromBuffer<a>(buffer, length * 8, length)) in
         let _ = __raw_free_sized(buffer, bytes) in
         result
 
@@ -205,25 +205,13 @@ let sort<'a>(list: List<a>): List<a> =
         let buffer = __raw_alloc(bytes) in
         let _ = Stdlib.List.__sortFill<a>(list, buffer, 0) in
         let sortedAt = Stdlib.List.__sortPasses<a>(buffer, 0, length * 8, length, 1) in
-        let sorted = Stdlib.List.__sortedDigits<a>(buffer, sortedAt, length, Stdlib.List.__empty<a>()) in
+        let sorted = Stdlib.List.__listFromBuffer<a>(buffer, sortedAt, length) in
         let _ = __raw_free_sized(buffer, bytes) in
         sorted
 
-let __sortFillTree<'a>(tree: List<a>, weight: Int64, buffer: RawPtr, offset: Int64): Int64 =
-    let node = __list_to_rawptr<a>(tree) in
-    let _ = __raw_write_word(buffer, offset, __raw_get<Int64>(node, 0)) in
-    if weight == 1 then offset + 8
-    else
-        let childWeight = (weight - 1) / 2 in
-        let next = Stdlib.List.__sortFillTree<a>(__raw_get<List<a>>(node, 8), childWeight, buffer, offset + 8) in
-        Stdlib.List.__sortFillTree<a>(__raw_get<List<a>>(node, 16), childWeight, buffer, next)
-
 let __sortFill<'a>(list: List<a>, buffer: RawPtr, offset: Int64): Unit =
-    if __list_is_null<a>(list) then ()
-    else
-        let digit = __list_to_rawptr<a>(list) in
-        let next = Stdlib.List.__sortFillTree<a>(__raw_get<List<a>>(digit, 16), __raw_get<Int64>(digit, 0), buffer, offset) in
-        Stdlib.List.__sortFill<a>(__raw_get<List<a>>(digit, 24), buffer, next)
+    let _ = Stdlib.List.__fillWords<a>(list, buffer, offset) in
+    ()
 
 // Returns the byte offset of the half that ends up sorted.
 let __sortPasses<'a>(buffer: RawPtr, source: Int64, target: Int64, length: Int64, width: Int64): Int64 =
@@ -256,38 +244,6 @@ let __sortCopy(buffer: RawPtr, from: Int64, fromEnd: Int64, out: Int64): Unit =
     else
         let _ = __raw_write_word(buffer, out, __raw_get<Int64>(buffer, from)) in
         Stdlib.List.__sortCopy(buffer, from + 8, fromEnd, out + 8)
-
-// The largest complete tree weight (2^k - 1) that fits in `count`.
-let __sortTreeWeight(count: Int64, weight: Int64): Int64 =
-    if weight * 2 + 1 > count then weight else Stdlib.List.__sortTreeWeight(count, weight * 2 + 1)
-
-// A complete tree in list order (value, left, right) of the `weight` words at `offset`.
-let __sortedTree<'a>(buffer: RawPtr, offset: Int64, weight: Int64): List<a> =
-    if weight == 1 then
-        let leaf = __raw_alloc(16) in
-        let _ = __raw_slot_init<a>(leaf, 0, __raw_get<a>(buffer, offset)) in
-        let _ = __raw_write_word(leaf, 8, 1) in
-        __rawptr_to_list<a>(leaf, 2)
-    else
-        let childWeight = (weight - 1) / 2 in
-        let left = Stdlib.List.__sortedTree<a>(buffer, offset + 8, childWeight) in
-        let right = Stdlib.List.__sortedTree<a>(buffer, offset + 8 + childWeight * 8, childWeight) in
-        let node = __raw_alloc(32) in
-        let _ = __raw_slot_init<a>(node, 0, __raw_get<a>(buffer, offset)) in
-        let _ = __raw_slot_init<List<a>>(node, 8, left) in
-        let _ = __raw_slot_init<List<a>>(node, 16, right) in
-        let _ = __raw_write_word(node, 24, 1) in
-        __rawptr_to_list<a>(node, 3)
-
-// The first `count` words at `offset` as digits ahead of `rest`, largest tree last.
-let __sortedDigits<'a>(buffer: RawPtr, offset: Int64, count: Int64, rest: List<a>): List<a> =
-    if count == 0 then rest
-    else
-        let weight = Stdlib.List.__sortTreeWeight(count, 1) in
-        let start = count - weight in
-        let tree = Stdlib.List.__sortedTree<a>(buffer, offset + start * 8, weight) in
-        let restLength = if __list_is_null<a>(rest) then 0 else __raw_get<Int64>(__list_to_rawptr<a>(rest), 8) in
-        Stdlib.List.__sortedDigits<a>(buffer, offset, start, Stdlib.List.__allocDigit<a>(weight, weight + restLength, tree, rest))
 
 let __sortByValues<'key, 'value>(pairs: List<(key * value)>): List<value> =
     match pairs with
@@ -537,7 +493,21 @@ let dropLast(list: List<'a>): List<'a> =
 
 // Generate every Int64 from the lower through the upper bound, inclusively.
 let range(start: Int64, end_: Int64): List<Int64> =
-    Stdlib.List.__rangeHelper(start, end_, Stdlib.List.__empty())
+    if end_ - start < 32 then Stdlib.List.__rangeHelper(start, end_, Stdlib.List.__empty())
+    else
+        let length = end_ - start + 1 in
+        let bytes = length * 8 in
+        let buffer = __raw_alloc(bytes) in
+        let _ = Stdlib.List.__rangeFill(buffer, 0, bytes, start) in
+        let result = Stdlib.List.__vectorFromOwnedBuffer<Int64>(buffer, length) in
+        let _ = __raw_free_sized(buffer, bytes) in
+        result
+
+let __rangeFill(buffer: RawPtr, offset: Int64, end_: Int64, value: Int64): Unit =
+    if offset >= end_ then ()
+    else
+        let _ = __raw_write_word(buffer, offset, value) in
+        Stdlib.List.__rangeFill(buffer, offset + 8, end_, value + 1)
 
 let __rangeHelper(current: Int64, end_: Int64, acc: List<Int64>): List<Int64> =
     if current > end_ then Stdlib.List.__reverse(acc)

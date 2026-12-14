@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compile canonical Dark benchmarks with leak accounting and check both workloads."""
+"""Compile canonical Dark benchmarks and the leak-gate programs with leak accounting and check their output."""
 
 from __future__ import annotations
 
@@ -33,6 +33,10 @@ def main() -> int:
                 str(binaries / name),
             ]
         )
+    # Programs whose bugs only show when compiled as a whole file.
+    programs = sorted((root / "test/fixtures/leak-gate").glob("*.dark"))
+    for program in programs:
+        command.extend([str(program), str(binaries / program.stem)])
     compiled = subprocess.run(command, cwd=root, capture_output=True, text=True, timeout=600)
     if compiled.returncode:
         (artifacts / "compile.log").write_text(compiled.stdout + compiled.stderr)
@@ -64,6 +68,21 @@ def main() -> int:
             except subprocess.TimeoutExpired:
                 result = {"name": name, "profile": profile, "passed": False, "error": "timeout"}
             results.append(result)
+
+    for program in programs:
+        run = subprocess.run([str(binaries / program.stem)], cwd=root, capture_output=True, text=True, timeout=120)
+        results.append(
+            {
+                "name": program.stem,
+                "profile": "program",
+                "exit_code": run.returncode,
+                "stdout": run.stdout,
+                "stderr": run.stderr,
+                "passed": run.returncode == 0
+                and run.stdout == program.with_suffix(".out").read_text()
+                and run.stderr == "",
+            }
+        )
 
     report = artifacts / "results.json"
     report.write_text(json.dumps(results, indent=2) + "\n")

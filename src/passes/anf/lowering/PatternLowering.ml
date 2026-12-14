@@ -707,34 +707,13 @@ let lowerMatch (toANFCore : LoweringCallbacks.expressionLowerer)
   let numericIncludingBig pat =
     numeric pat || match pat with C.PBigInt _ -> true | _ -> false
   in
-  let unwrapLeaf elem leaf gen bindings =
-    let ptr, gen = A.freshVar gen in
-    let value, gen = A.freshVar gen in
-    ( A.Var value,
-      value,
-      bindings
-      @ [
-          (ptr, A.Prim (A.BitAnd, leaf, int (-8L)));
-          ( value,
-            A.RawGet
-              ( A.Var ptr,
-                int 0L,
-                if elem = AST.TFloat64 then Some AST.TFloat64 else None ) );
-        ],
-      gen )
-  in
   let singletonLoads elem source gen =
-    let ptr, gen = A.freshVar gen in
-    let node, gen = A.freshVar gen in
-    let value, _, bindings, gen =
-      unwrapLeaf elem (A.Var node) gen
-        [
-          (ptr, A.Prim (A.BitAnd, source, int (-8L)));
-          (node, A.RawGet (A.Var ptr, int 16L, None));
-        ]
-    in
+    let value, gen = A.freshVar gen in
     let typed, gen = A.freshVar gen in
-    (A.Var typed, typed, bindings @ [ (typed, A.TypedAtom (value, elem)) ], gen)
+    ( A.Var typed,
+      typed,
+      [ (value, head elem source); (typed, A.TypedAtom (A.Var value, elem)) ],
+      gen )
   in
   let tupleVariables pats source typ env bindings gen =
     let* types =
@@ -1511,14 +1490,13 @@ let lowerMatch (toANFCore : LoweringCallbacks.expressionLowerer)
         let notEmpty, gen = A.freshVar gen in
         let ptr, gen = A.freshVar gen in
         let compileBranch gen =
-          let node, gen = A.freshVar gen in
-          let value, _, bindings, gen =
-            unwrapLeaf elem (A.Var node) gen
-              [ (node, A.RawGet (A.Var ptr, int 16L, None)) ]
-          in
+          let value, gen = A.freshVar gen in
           let typedHead, gen = A.freshVar gen in
           let bindings =
-            bindings @ [ (typedHead, A.TypedAtom (value, elem)) ]
+            [
+              (value, head elem source);
+              (typedHead, A.TypedAtom (A.Var value, elem));
+            ]
           in
           let rawTail, gen = A.freshVar gen in
           let typedTail, gen = A.freshVar gen in
