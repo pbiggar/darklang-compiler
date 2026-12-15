@@ -1,10 +1,5 @@
 module Darklang.Stdlib.Cli.Architecture
 
-type Architecture =
-  | X86_64
-  | Aarch64
-  | Arm
-  | Arm64
 
 let getArchitecture(): Stdlib.Result.Result<Architecture, String> =
   match Builtin.runtimeTargetArchitecture() with

@@ -1,9 +1,5 @@
 module Darklang.Stdlib.Cli.Host
 
-type Host =
-  { os: OS.OS
-    arch: Architecture.Architecture
-    defaultShell: Shell.Shell }
 
 /// Identifies and returns the operating system and architecture of the runtime host.
 /// Returns {{Ok <Host>}} on success, or an {{Error}} with combined stderr if it fails
