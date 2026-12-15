@@ -17,7 +17,12 @@ let emitHeapAlloc ctx dest sizeBytes =
         Int32.logand (Int32.add (Int32.of_int sizeBytes) 15l) (-8l)
       in
       let storeInitialRefcount =
-        if destReg = X.RCX then
+        if destReg <> scratch then
+          [
+            X.MOV_imm32 (scratch, 1l);
+            X.MOV_store (destReg, Int32.of_int sizeBytes, scratch);
+          ]
+        else if destReg = X.RCX then
           [
             X.PUSH scratch;
             X.MOV_imm32 (scratch, 1l);
@@ -37,12 +42,12 @@ let emitHeapAlloc ctx dest sizeBytes =
         if sizeBytes >= 0 && sizeBytes < freeListSize then
           let bumpLabel = freshLabel "heap_bump" in
           let freeListDoneLabel = freshLabel "heap_fl_done" in
-          let freeListHeadReg = if destReg = X.RCX then scratch else X.RCX in
+          let freeListHeadReg = if destReg = scratch then X.RCX else scratch in
           let preserveHeadReg =
-            if destReg = X.RCX then [] else [ X.PUSH X.RCX ]
+            if destReg = scratch then [ X.PUSH X.RCX ] else []
           in
           let restoreHeadReg =
-            if destReg = X.RCX then [] else [ X.POP X.RCX ]
+            if destReg = scratch then [ X.POP X.RCX ] else []
           in
           ( preserveHeadReg
             @ [
