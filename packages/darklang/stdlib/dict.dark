@@ -2,9 +2,6 @@
 
 module Darklang.Stdlib.Dict
 
-val empty = Dict { }
-
-let isEmpty(dict: Dict<'k, 'v>): Bool = dict == Dict.empty
 
 // Compare entries by lookup so dictionary equality does not require ordering
 // its keys. In particular, runtime values can be structurally equal without
@@ -22,8 +19,6 @@ let __equals<'k, 'v>(left: Dict<k, v>, right: Dict<k, v>): Bool =
                     | Some(rightValue) -> value == rightValue
                 else false)
 
-let singleton(key: 'k, value: 'v): Dict<'k, 'v> =
-  Stdlib.Dict.set(Dict { }, key, value)
 
 // A dictionary used as a key compares both its keys and values with key equality.
 let __keyEquals<'k, 'v>(left: Dict<k, v>, right: Dict<k, v>): Bool =

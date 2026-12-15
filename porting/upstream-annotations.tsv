@@ -2574,9 +2574,6 @@ packages/darklang/stdlib/decimal.dark	Darklang.Stdlib.Decimal.impl Display for D
 packages/darklang/stdlib/decimal.dark	Darklang.Stdlib.Decimal.impl Modulo for Decimal	blocked: container-adaptation diagnostic="An implementation new at this pin; not yet checked against the compiler trait implementations"
 packages/darklang/stdlib/decimal.dark	Darklang.Stdlib.Decimal.checkedMod	replace: packages/darklang/stdlib/decimal.dark#Darklang.Stdlib.Decimal.checkedMod reason=compiler-implementation
 packages/darklang/stdlib/decimal.dark	Darklang.Stdlib.Decimal.checkedRemainder	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Decimal.checkedRemainder: Unknown function or value 'Builtin.modulo'"
-packages/darklang/stdlib/dict.dark	Darklang.Stdlib.Dict.empty	replace: packages/darklang/stdlib/dict.dark#Darklang.Stdlib.Dict.empty reason=compiler-implementation
-packages/darklang/stdlib/dict.dark	Darklang.Stdlib.Dict.isEmpty	replace: packages/darklang/stdlib/dict.dark#Darklang.Stdlib.Dict.isEmpty reason=compiler-implementation
-packages/darklang/stdlib/dict.dark	Darklang.Stdlib.Dict.singleton	replace: packages/darklang/stdlib/dict.dark#Darklang.Stdlib.Dict.singleton reason=compiler-implementation
 packages/darklang/stdlib/dict.dark	Darklang.Stdlib.Dict.size	replace: packages/darklang/stdlib/dict.dark#Darklang.Stdlib.Dict.size reason=compiler-implementation
 packages/darklang/stdlib/dict.dark	Darklang.Stdlib.Dict.get	replace: packages/darklang/stdlib/dict.dark#Darklang.Stdlib.Dict.get reason=compiler-implementation
 packages/darklang/stdlib/dict.dark	Darklang.Stdlib.Dict.set	replace: packages/darklang/stdlib/dict.dark#Darklang.Stdlib.Dict.set reason=compiler-implementation
