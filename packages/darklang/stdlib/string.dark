@@ -5,7 +5,6 @@ module Darklang.Stdlib.String
 // Code point ordering; only the sign of the result is significant.
 let compare(left: String, right: String): Int64 = __compare(left, right)
 
-val newline = "\n"
 
 // Internal byte primitives. Public text functions never expose these indexes.
 let __alignedDataSize(size: Int64): Int64 = ((size + 7) / 8) * 8
@@ -444,10 +443,8 @@ let __appendNormalized(left: String, right: String): String =
     let joined = __string_concat_raw(left, right) in
     Stdlib.String.__Unicode.normalizeJoins(joined, Stdlib.String.__Unicode.__joinWindow(joined, Stdlib.String.__byteLength(left), []))
 
-let fromChar(c: Char): String = Stdlib.display(c)
 
 let append(left: String, right: String): String = Stdlib.String.__appendNormalized(left, right)
-let prepend(s1: String, s2: String): String = s2 + s1
 
 let __joinedByteLength(strings: List<String>, separatorLength: Int64, first: Bool, total: Int64): Int64 =
     match strings with
@@ -575,8 +572,6 @@ let __charAtInt(str: String, index: Int): Option.Option<Char> =
         else Stdlib.String.__charAtByte(str, Stdlib.String.__clusterOffset(str, 0, Stdlib.String.__byteLength(str), nativeIndex))
     | None -> None
 
-let map(s: String, fn: Char -> Char): String =
-  s |> String.toList |> List.map(fn) |> String.fromList
 
 let reverse(value: String): String =
     Stdlib.String.join(Stdlib.List.reverse(Stdlib.String.__toGraphemes(value)), "")

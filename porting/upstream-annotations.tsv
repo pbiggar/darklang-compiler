@@ -2381,11 +2381,9 @@ packages/darklang/stdlib/char.dark	Darklang.Stdlib.Char.toUppercase	replace: pac
 packages/darklang/stdlib/char.dark	Darklang.Stdlib.Char.toLowercase	replace: packages/darklang/stdlib/char.dark#Darklang.Stdlib.Char.toLowercase reason=compiler-implementation
 packages/darklang/stdlib/char.dark	Darklang.Stdlib.Char.isLowercase	replace: packages/darklang/stdlib/char.dark#Darklang.Stdlib.Char.isLowercase reason=compiler-implementation
 packages/darklang/stdlib/char.dark	Darklang.Stdlib.Char.isUppercase	replace: packages/darklang/stdlib/char.dark#Darklang.Stdlib.Char.isUppercase reason=compiler-implementation
-packages/darklang/stdlib/char.dark	Darklang.Stdlib.Char.isDigit	replace: packages/darklang/stdlib/char.dark#Darklang.Stdlib.Char.isDigit reason=compiler-implementation
 packages/darklang/stdlib/char.dark	Darklang.Stdlib.Char.isLetter	replace: packages/darklang/stdlib/char.dark#Darklang.Stdlib.Char.isLetter reason=compiler-implementation
 packages/darklang/stdlib/char.dark	Darklang.Stdlib.Char.isWhitespace	replace: packages/darklang/stdlib/char.dark#Darklang.Stdlib.Char.isWhitespace reason=compiler-implementation
 packages/darklang/stdlib/char.dark	Darklang.Stdlib.Char.isAlphanumeric	replace: packages/darklang/stdlib/char.dark#Darklang.Stdlib.Char.isAlphanumeric reason=compiler-implementation
-packages/darklang/stdlib/char.dark	Darklang.Stdlib.Char.isASCIILetter	replace: packages/darklang/stdlib/char.dark#Darklang.Stdlib.Char.isASCIILetter reason=compiler-implementation
 packages/darklang/stdlib/char.dark	Darklang.Stdlib.Char.isASCII	replace: packages/darklang/stdlib/char.dark#Darklang.Stdlib.Char.isASCII reason=compiler-implementation
 packages/darklang/stdlib/char.dark	Darklang.Stdlib.Char.toAsciiCode	replace: packages/darklang/stdlib/char.dark#Darklang.Stdlib.Char.toAsciiCode reason=compiler-implementation
 packages/darklang/stdlib/char.dark	Darklang.Stdlib.Char.isLessThan	replace: packages/darklang/stdlib/char.dark#Darklang.Stdlib.Char.isLessThan reason=compiler-implementation
@@ -3100,9 +3098,7 @@ packages/darklang/stdlib/stream.dark	Darklang.Stdlib.Stream.map	replace: package
 packages/darklang/stdlib/stream.dark	Darklang.Stdlib.Stream.filter	replace: packages/darklang/stdlib/stream.dark#Darklang.Stdlib.Stream.filter reason=compiler-implementation
 packages/darklang/stdlib/stream.dark	Darklang.Stdlib.Stream.take	replace: packages/darklang/stdlib/stream.dark#Darklang.Stdlib.Stream.take reason=compiler-implementation
 packages/darklang/stdlib/stream.dark	Darklang.Stdlib.Stream.concat	replace: packages/darklang/stdlib/stream.dark#Darklang.Stdlib.Stream.concat reason=compiler-implementation
-packages/darklang/stdlib/string.dark	Darklang.Stdlib.String.newline	replace: packages/darklang/stdlib/string.dark#Darklang.Stdlib.String.newline reason=compiler-implementation
 packages/darklang/stdlib/string.dark	Darklang.Stdlib.String.isEmpty	replace: packages/darklang/stdlib/string.dark#Darklang.Stdlib.String.isEmpty reason=compiler-implementation
-packages/darklang/stdlib/string.dark	Darklang.Stdlib.String.map	replace: packages/darklang/stdlib/string.dark#Darklang.Stdlib.String.map reason=compiler-implementation
 packages/darklang/stdlib/string.dark	Darklang.Stdlib.String.toList	replace: packages/darklang/stdlib/string.dark#Darklang.Stdlib.String.toList reason=compiler-implementation
 packages/darklang/stdlib/string.dark	Darklang.Stdlib.String.replaceAll	replace: packages/darklang/stdlib/string.dark#Darklang.Stdlib.String.replaceAll reason=compiler-implementation
 packages/darklang/stdlib/string.dark	Darklang.Stdlib.String.toUppercase	replace: packages/darklang/stdlib/string.dark#Darklang.Stdlib.String.toUppercase reason=compiler-implementation
@@ -3116,7 +3112,6 @@ packages/darklang/stdlib/string.dark	Darklang.Stdlib.String.impl Add for String	
 packages/darklang/stdlib/string.dark	Darklang.Stdlib.String.impl Add for String.add	blocked: container-adaptation diagnostic="Containing implementation Darklang.Stdlib.String.impl Add for String: Already selected from packages/darklang/stdlib/string.dark; importing another declaration of Darklang.Stdlib.String.impl Add for String requires an explicit replacement contract"
 packages/darklang/stdlib/string.dark	Darklang.Stdlib.String.impl Zero for String	blocked: container-adaptation diagnostic="Already selected from packages/darklang/stdlib/string.dark; importing another declaration of Darklang.Stdlib.String.impl Zero for String requires an explicit replacement contract"
 packages/darklang/stdlib/string.dark	Darklang.Stdlib.String.impl Zero for String.zero	blocked: container-adaptation diagnostic="Containing implementation Darklang.Stdlib.String.impl Zero for String: Already selected from packages/darklang/stdlib/string.dark; importing another declaration of Darklang.Stdlib.String.impl Zero for String requires an explicit replacement contract"
-packages/darklang/stdlib/string.dark	Darklang.Stdlib.String.prepend	replace: packages/darklang/stdlib/string.dark#Darklang.Stdlib.String.prepend reason=compiler-implementation
 packages/darklang/stdlib/string.dark	Darklang.Stdlib.String.slugify	replace: packages/darklang/stdlib/string.dark#Darklang.Stdlib.String.slugify reason=compiler-implementation
 packages/darklang/stdlib/string.dark	Darklang.Stdlib.String.reverse	replace: packages/darklang/stdlib/string.dark#Darklang.Stdlib.String.reverse reason=compiler-implementation
 packages/darklang/stdlib/string.dark	Darklang.Stdlib.String.split	replace: packages/darklang/stdlib/string.dark#Darklang.Stdlib.String.split reason=compiler-implementation
@@ -3124,7 +3119,6 @@ packages/darklang/stdlib/string.dark	Darklang.Stdlib.String.splitFirst	replace: 
 packages/darklang/stdlib/string.dark	Darklang.Stdlib.String.splitN	replace: packages/darklang/stdlib/string.dark#Darklang.Stdlib.String.splitN reason=compiler-implementation
 packages/darklang/stdlib/string.dark	Darklang.Stdlib.String.join	replace: packages/darklang/stdlib/string.dark#Darklang.Stdlib.String.join reason=compiler-implementation
 packages/darklang/stdlib/string.dark	Darklang.Stdlib.String.fromList	replace: packages/darklang/stdlib/string.dark#Darklang.Stdlib.String.fromList reason=compiler-implementation
-packages/darklang/stdlib/string.dark	Darklang.Stdlib.String.fromChar	replace: packages/darklang/stdlib/string.dark#Darklang.Stdlib.String.fromChar reason=compiler-implementation
 packages/darklang/stdlib/string.dark	Darklang.Stdlib.String.contains	replace: packages/darklang/stdlib/string.dark#Darklang.Stdlib.String.contains reason=compiler-implementation
 packages/darklang/stdlib/string.dark	Darklang.Stdlib.String.slice	replace: packages/darklang/stdlib/string.dark#Darklang.Stdlib.String.slice reason=compiler-implementation
 packages/darklang/stdlib/string.dark	Darklang.Stdlib.String.first	replace: packages/darklang/stdlib/string.dark#Darklang.Stdlib.String.first reason=compiler-implementation
