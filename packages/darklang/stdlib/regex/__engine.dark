@@ -35,6 +35,7 @@ type Instr =
     | Assert of Stdlib.Regex.__Engine.Node
     | Split of Int64 * Int64
     | Jmp of Int64
+    | LoopBack of Int64 * Int64 * Int64
     | Save of Int64
     | Match
 
@@ -383,6 +384,16 @@ let compileOptional(node: Stdlib.Regex.__Engine.Node, count: Int64, isLazy: Bool
         let split = if isLazy then Stdlib.Regex.__Engine.Instr.Split(endPc, pc + 1) else Stdlib.Regex.__Engine.Instr.Split(pc + 1, endPc) in
         [split] @ code @ Stdlib.Regex.__Engine.compileOptional(node, count - 1, isLazy, pc + 1 + Stdlib.List.length(code), endPc, unnamed)
 
+let canBeEmpty(node: Stdlib.Regex.__Engine.Node): Bool =
+    match node with
+    | Lit(_) -> false
+    | AnyChar -> false
+    | Class(_, _) -> false
+    | Capture(_, alts) -> Stdlib.List.any(alts, fun seq -> Stdlib.List.all(seq, Stdlib.Regex.__Engine.canBeEmpty))
+    | Plain(alts) -> Stdlib.List.any(alts, fun seq -> Stdlib.List.all(seq, Stdlib.Regex.__Engine.canBeEmpty))
+    | Repeat(inner, low, _, _) -> low == 0 || Stdlib.Regex.__Engine.canBeEmpty(inner)
+    | _ -> true
+
 let compileNode(node: Stdlib.Regex.__Engine.Node, pc: Int64, unnamed: Int64): List<Stdlib.Regex.__Engine.Instr> =
     match node with
     | Capture(key, alts) ->
@@ -399,10 +410,19 @@ let compileNode(node: Stdlib.Regex.__Engine.Node, pc: Int64, unnamed: Int64): Li
             let size = Stdlib.List.length(Stdlib.Regex.__Engine.compileOptional(inner, h - low, isLazy, afterRequired, 0, unnamed)) in
             required @ Stdlib.Regex.__Engine.compileOptional(inner, h - low, isLazy, afterRequired, afterRequired + size, unnamed)
         | None ->
-            let body = Stdlib.Regex.__Engine.compileNode(inner, afterRequired + 1, unnamed) in
-            let exit = afterRequired + 2 + Stdlib.List.length(body) in
-            let split = if isLazy then Stdlib.Regex.__Engine.Instr.Split(exit, afterRequired + 1) else Stdlib.Regex.__Engine.Instr.Split(afterRequired + 1, exit) in
-            required @ [split] @ body @ [Stdlib.Regex.__Engine.Instr.Jmp(afterRequired)]
+            if Stdlib.Regex.__Engine.canBeEmpty(inner) then
+                // An iteration that matched nothing ends the loop, as in a backtracking
+                // engine: (b*?)* on "b" matches "" and never tries the b.
+                let body = Stdlib.Regex.__Engine.compileNode(inner, afterRequired + 2, unnamed) in
+                let exit = afterRequired + 3 + Stdlib.List.length(body) in
+                let split = if isLazy then Stdlib.Regex.__Engine.Instr.Split(exit, afterRequired + 1) else Stdlib.Regex.__Engine.Instr.Split(afterRequired + 1, exit) in
+                let start = 0 - 1 - afterRequired in
+                required @ [split, Stdlib.Regex.__Engine.Instr.Save(start)] @ body @ [Stdlib.Regex.__Engine.Instr.LoopBack(start, afterRequired, exit)]
+            else
+                let body = Stdlib.Regex.__Engine.compileNode(inner, afterRequired + 1, unnamed) in
+                let exit = afterRequired + 2 + Stdlib.List.length(body) in
+                let split = if isLazy then Stdlib.Regex.__Engine.Instr.Split(exit, afterRequired + 1) else Stdlib.Regex.__Engine.Instr.Split(afterRequired + 1, exit) in
+                required @ [split] @ body @ [Stdlib.Regex.__Engine.Instr.Jmp(afterRequired)]
     | Lit(_) -> [Stdlib.Regex.__Engine.Instr.Consume(node)]
     | AnyChar -> [Stdlib.Regex.__Engine.Instr.Consume(node)]
     | Class(_, _) -> [Stdlib.Regex.__Engine.Instr.Consume(node)]
@@ -434,6 +454,9 @@ let addThread(vm: Stdlib.Regex.__Engine.Vm, pc: Int64, caps: Dict<Int64, Int64>,
         let step = { step with visited = Stdlib.Dict.set(step.visited, pc, true) } in
         match Stdlib.Dict.get(vm.program, pc) with
         | Some(Jmp(target)) -> Stdlib.Regex.__Engine.addThread(vm, target, caps, step)
+        | Some(LoopBack(start, loop, exit)) ->
+            if Stdlib.Dict.get(caps, start) == Stdlib.Option.Option.Some(step.cursor.pos) then Stdlib.Regex.__Engine.addThread(vm, exit, caps, step)
+            else Stdlib.Regex.__Engine.addThread(vm, loop, caps, step)
         | Some(Split(first, second)) -> Stdlib.Regex.__Engine.addThread(vm, second, caps, Stdlib.Regex.__Engine.addThread(vm, first, caps, step))
         | Some(Save(index)) -> Stdlib.Regex.__Engine.addThread(vm, pc + 1, Stdlib.Dict.set(caps, index, step.cursor.pos), step)
         | Some(Assert(node)) ->
