@@ -10,9 +10,3 @@ module ParseError =
         | Root
         | Index of Int
         | Field of String
-
-      let toString(part: Part): String =
-        match part with
-        | Root -> "root"
-        | Field(name) -> "." + name
-        | Index(index) -> "[" + Stdlib.display(index) + "]"

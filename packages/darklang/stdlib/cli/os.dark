@@ -1,8 +1,5 @@
 module Darklang.Stdlib.Cli.OS
 
-type OS =
-  | Linux
-  | MacOS
 
 let getOS(): Stdlib.Result.Result<OS, String> =
   match Builtin.runtimeTargetOS() with

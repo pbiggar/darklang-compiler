@@ -31,15 +31,6 @@ let isUppercase(c: Char): Bool =
 let __firstCodepoint(char: Char): Stdlib.Option.Option<Int64> =
     Stdlib.List.head(Stdlib.String.__toCodepoints(Stdlib.Char.toString(char)))
 
-let isDigit(c: Char): Bool =
-  (Stdlib.Char.isGreaterThanOrEqualTo(c, '0'))
-  && (Stdlib.Char.isLessThanOrEqualTo(c, '9'))
-
-let isASCIILetter(c: Char): Bool =
-  (Stdlib.Char.isGreaterThanOrEqualTo(c, 'a'))
-  && (Stdlib.Char.isLessThanOrEqualTo(c, 'z'))
-  || (Stdlib.Char.isGreaterThanOrEqualTo(c, 'A'))
-      && (Stdlib.Char.isLessThanOrEqualTo(c, 'Z'))
 
 let isLetter(char: Char): Bool =
     match Stdlib.Char.__firstCodepoint(char) with

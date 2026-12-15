@@ -4,11 +4,6 @@ module Darklang.Stdlib.HttpClient
 
 module Sse =
 
-  /// A parsed Server-Sent Event.
-  type Event =
-    { data: String
-      eventType: String
-      id: String }
 
   /// Intermediate state threaded through parsing.
   type ParseState =

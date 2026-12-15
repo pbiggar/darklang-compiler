@@ -7,14 +7,6 @@ module Darklang.Stdlib.List
 // Stdlib.List - List operations
 // Lists are direct-payload skew-binary random-access lists internally.
 
-type ChunkBySizeError = | SizeMustBeGreaterThanZero
-
-// What main's List.zip and List.map2 answer when their lists differ in length.
-type LengthMismatch = { left: Int64, right: Int64 }
-
-type IndexError =
-  /// The resolved index was outside the bounds of the list.
-  | IndexOutOfBounds
 
 let setAt(list: List<'a>, index: Int64, value: 'a): Result.Result<List<'a>, IndexError> =
   if index < 0 || index >= length(list) then
@@ -22,7 +14,6 @@ let setAt(list: List<'a>, index: Int64, value: 'a): Result.Result<List<'a>, Inde
   else
     Result.Result.Ok(Stdlib.List.__setAtHelper(list, index, value, false))
 
-val empty = []
 
 // Check if list is empty - O(1)
 let isEmpty<'t>(list: List<t>): Bool =
@@ -32,9 +23,6 @@ let isEmpty<'t>(list: List<t>): Bool =
 let length<'t>(list: List<t>): Int64 =
     Stdlib.List.__length<t>(list)
 
-// Create a single-element list - O(1)
-let singleton(value: 'a): List<'a> =
-  [ value ]
 
 // Prepend an element to a list - O(1) worst case
 let push<'t>(list: List<t>, value: t): List<t> =
@@ -403,11 +391,6 @@ let fold<'a, 'b>(list: List<a>, init: b, fn: b -> a -> b): b =
             let newInit = fn(init, h) in
             Stdlib.List.fold<a, b>(Stdlib.List.__tail<a>(list), newInit, fn)
 
-// Get head of list or return None - O(1)
-let head(list: List<'a>): Option.Option<'a> =
-  match list with
-  | [] -> Option.Option.None
-  | head :: _ -> Option.Option.Some(head)
 
 // Internal: get head without option wrapper (caller must ensure non-empty)
 // This forces monomorphization of headUnsafe_i64 for pattern matching
@@ -425,11 +408,6 @@ let __getAtInt64(list: List<Int64>, idx: Int64): Stdlib.Option.Option<Int64> =
 let __getAtFloat(list: List<Float>, idx: Int64): Stdlib.Option.Option<Float> =
     Stdlib.List.__getAt(list, idx)
 
-// Get tail of list or return None - O(1) worst case
-let tail(list: List<'a>): Option.Option<List<'a>> =
-  match list with
-  | [] -> Option.Option.None
-  | _ :: tail -> Option.Option.Some(tail)
 
 // Get element at an index (0-based) - O(log n)
 let getAt<'a>(list: List<a>, index: Int64): Stdlib.Option.Option<a> =
@@ -473,23 +451,6 @@ let any<'a>(list: List<a>, fn: (a) -> Bool): Bool =
             if fn(h) then true
             else Stdlib.List.any<a>(Stdlib.List.__tail<a>(list), fn)
 
-// Get the last element of a list, or None if empty - O(log n)
-let last(list: List<'a>): Option.Option<'a> =
-  match list with
-  | [] -> Option.Option.None
-  | head :: tail ->
-    match tail with
-    | [] -> Option.Option.Some(head)
-    | _ -> last(tail)
-
-// Remove the last element from a list - O(n)
-let dropLast(list: List<'a>): List<'a> =
-  match list with
-  | [] -> []
-  | head :: tail ->
-    match tail with
-    | [] -> []
-    | _ -> push(dropLast(tail), head)
 
 // Generate every Int64 from the lower through the upper bound, inclusively.
 let range(start: Int64, end_: Int64): List<Int64> =
@@ -548,31 +509,6 @@ let __indexedMapHelper<'a, 'b>(list: List<a>, fn: Int64 -> a -> b, index: Int64,
             let newAcc = Stdlib.List.__push<b>(acc, fn(index, h)) in
             Stdlib.List.__indexedMapHelper<a, b>(Stdlib.List.__tail<a>(list), fn, index + 1, newAcc)
 
-// Partition a list into two lists based on a predicate
-// Returns (elements where predicate is true, elements where predicate is false)
-let partition(ls: List<'a>, f: 'a -> Bool): (List<'a> * List<'a>) =
-  match ls with
-  | [] -> ([], [])
-  | head :: tail ->
-    let (trueList, falseList) = partition(tail, f)
-
-    if (f(head)) then
-      (push(trueList, head), falseList)
-    else
-      (trueList, push(falseList, head))
-
-// Check if all elements satisfy a predicate, short-circuiting left-to-right.
-let all(list: List<'a>, fn: 'a -> Bool): Bool =
-  match list with
-  | [] -> true
-  | head :: tail -> if (fn(head)) then all(tail, fn) else false
-
-// Collection helpers ported from darklang/dark packages/darklang/stdlib/list.dark.
-let findFirstIndex(list: List<'a>, fn: 'a -> Bool): Option.Option<Int64> =
-  list
-  |> indexedMap(fun(i, item) -> (i, item))
-  |> findFirst(fun (_i, item) -> fn(item))
-  |> Stdlib.Option.map(fun (i, _item) -> i)
 
 let __findFirstIndexHelper<'a>(list: List<a>, fn: (a) -> Bool, index: Int64): Stdlib.Option.Option<Int64> =
     match list with
@@ -584,25 +520,6 @@ let contains<'a>(list: List<a>, value: a): Bool =
     | [] -> false
     | head :: tail -> if head == value then true else Stdlib.List.contains<a>(tail, value)
 
-let interpose(list: List<'a>, sep: 'a): List<'a> =
-  match list with
-  | [] -> []
-  | [ single ] -> [ single ]
-  | head :: tail ->
-    (interpose(tail, sep))
-    |> push(sep)
-    |> push(head)
-
-let interleave(lA: List<'a>, lB: List<'a>): List<'a> =
-  match lA with
-  | [] -> lB
-  | aHead :: aTail ->
-    match lB with
-    | [] -> lA
-    | bHead :: bTail ->
-      (interleave(aTail, bTail))
-      |> push(bHead)
-      |> push(aHead)
 
 let filterMap<'a, 'b>(list: List<a>, fn: a -> Stdlib.Option.Option<b>): List<b> =
     match list with
@@ -612,19 +529,6 @@ let filterMap<'a, 'b>(list: List<a>, fn: a -> Stdlib.Option.Option<b>): List<b> 
         | Some(value) -> Stdlib.List.push<b>(Stdlib.List.filterMap<a, b>(tail, fn), value)
         | None -> Stdlib.List.filterMap<a, b>(tail, fn)
 
-let dropWhile(list: List<'a>, fn: 'a -> Bool): List<'a> =
-  match list with
-  | [] -> []
-  | head :: tail -> if (fn(head)) then dropWhile(tail, fn) else list
-
-let takeWhile(list: List<'a>, fn: 'a -> Bool): List<'a> =
-  match list with
-  | [] -> []
-  | head :: tail ->
-    if (fn(head)) then
-      push(takeWhile(tail, fn), head)
-    else
-      []
 
 let map2Shortest<'a, 'b, 'c>(listA: List<a>, listB: List<b>, fn: a -> b -> c): List<c> =
     match (listA, listB) with
@@ -656,18 +560,6 @@ let zipShortest<'a, 'b>(listA: List<a>, listB: List<b>): List<(a * b)> =
     | (_, []) -> []
     | (headA :: tailA, headB :: tailB) -> Stdlib.List.push<(a * b)>(Stdlib.List.zipShortest<a, b>(tailA, tailB), (headA, headB))
 
-let unzip(pairs: List<('a * 'b)>): (List<'a> * List<'b>) =
-  match pairs with
-  | [] -> ([], [])
-  | (a, b) :: tail ->
-    let (firsts, seconds) = unzip(tail)
-
-    (push(firsts, a), push(seconds, b))
-
-let splitLast(l: List<'a>): Option.Option<(List<'a> * 'a)> =
-  match reverse(l) with
-  | [] -> Option.Option.None
-  | head :: tail -> Option.Option.Some((reverse(tail), head))
 
 let groupByWithKey<'a, 'b>(list: List<a>, fn: a -> b): List<(b * List<a>)> =
     Stdlib.List.__groupByWithKeyHelper(list, fn, [])
@@ -703,12 +595,6 @@ let __groupByWithKeyHelper<'a, 'b>(remaining: List<a>, fn: a -> b, groups: List<
                 Stdlib.List.__groupByWithKeyHelper<a, b>(tail, fn, Stdlib.List.pushBack<(b * List<a>)>(rootedGroups, (rootedKey, [rootedElement])))
             | _ -> Builtin.crash("groupByWithKey retained state was empty")
 
-let iter(list: List<'a>, f: 'a -> Unit): Unit =
-  match list with
-  | [] -> ()
-  | head :: tail ->
-    f(head)
-    iter(tail, f)
 
 let __randomIndex(bound: Int64): Int64 =
     let sample = Stdlib.Int64.bitwiseAnd(Stdlib.Int64.random(-9223372036854775808, 9223372036854775807), 9223372036854775807) in
@@ -735,12 +621,6 @@ let chunkBySizeHelper(currentList: List<'a>, size: Int64, accum: List<List<'a>>)
 
     chunkBySizeHelper(rest, size, newAccum)
 
-let chunkBySize(list: List<'a>, size: Int64): Result.Result<List<List<'a>>, ChunkBySizeError> =
-  if size <= 0 then
-    Result.Result.Error(
-      ChunkBySizeError.SizeMustBeGreaterThanZero)
-  else
-    Result.Result.Ok(chunkBySizeHelper(list, size, []))
 
 // Convert list to display string representation: "[elem1, elem2, ...]"
 // Note: Generic version disabled due to function reference bug

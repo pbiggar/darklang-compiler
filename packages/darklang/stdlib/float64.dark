@@ -2,7 +2,6 @@
 
 module Darklang.Stdlib.Float64
 
-type ParseError = | BadFormat
 
 let add(a: Float, b: Float): Float = a + b
 let multiply(a: Float, b: Float): Float = a * b
@@ -38,7 +37,6 @@ let fromBits(bits: UInt64): Float =
 
 let toInt(a: Float): Int = Stdlib.Float64.__roundTowardsZeroInt(a)
 
-let isNaN(value: Float): Bool = value != value
 
 let __isNegative(value: Float): Bool =
     Stdlib.UInt64.shiftRight(Stdlib.Float64.__toBits(value), 63u64) == 1u64
@@ -107,26 +105,6 @@ let __roundInt(value: Float): Int =
     else if Stdlib.Float64.__isOdd(lower) then upper
     else lower
 
-let clampRefusingNaN(value: Float, limitA: Float, limitB: Float): Stdlib.Result.Result<Float, String> =
-  if Stdlib.Float64.isNaN(limitA) || Stdlib.Float64.isNaN(limitB) then
-    Stdlib.Result.Result.Error("clampRefusingNaN requires limits that are numbers")
-  else
-    let (lower, upper) =
-      if (limitA < limitB) then
-        (limitA, limitB)
-      else
-        (limitB, limitA)
-
-    if (value < lower) then
-      Stdlib.Result.Result.Ok(lower)
-    else if (value > upper) then
-      Stdlib.Result.Result.Ok(upper)
-    else
-      Stdlib.Result.Result.Ok(value)
-
-let isFinite(f: Float): Bool =
-  // NaN and ±infinity give NaN here, which equals nothing
-  (f - f) == 0.0
 
 let __isDigit(byte: Int64): Bool = byte >= 48 && byte <= 57
 

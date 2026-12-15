@@ -2,17 +2,6 @@
 
 module Darklang.Stdlib.Math
 
-val pi = 3.141592653589793
-val tau = 6.283185307179586
-
-val e = 2.718281828459045
-let degrees(angleInDegrees: Float): Float =
-  (angleInDegrees * Stdlib.Math.pi)
-  |> (/) 180.0
-
-let turns(angleInTurns: Float): Float =
-  Stdlib.Math.tau * angleInTurns
-let radians(angleInRadians: Float): Float = angleInRadians
 
 // sin and cos as glibc 2.39 computes them with FMA, which is what .NET's Math.Sin
 // and Math.Cos return under the interpreter on Linux x64 (and what the same
