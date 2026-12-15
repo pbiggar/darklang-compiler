@@ -3045,8 +3045,6 @@ packages/darklang/stdlib/string.dark	Darklang.Stdlib.String.first	replace: packa
 packages/darklang/stdlib/string.dark	Darklang.Stdlib.String.last	replace: packages/darklang/stdlib/string.dark#Darklang.Stdlib.String.last reason=compiler-implementation
 packages/darklang/stdlib/string.dark	Darklang.Stdlib.String.dropLast	replace: packages/darklang/stdlib/string.dark#Darklang.Stdlib.String.dropLast reason=compiler-implementation
 packages/darklang/stdlib/string.dark	Darklang.Stdlib.String.dropFirst	replace: packages/darklang/stdlib/string.dark#Darklang.Stdlib.String.dropFirst reason=compiler-implementation
-packages/darklang/stdlib/string.dark	Darklang.Stdlib.String.padStart	replace: packages/darklang/stdlib/string.dark#Darklang.Stdlib.String.padStart reason=compiler-implementation
-packages/darklang/stdlib/string.dark	Darklang.Stdlib.String.padEnd	replace: packages/darklang/stdlib/string.dark#Darklang.Stdlib.String.padEnd reason=compiler-implementation
 packages/darklang/stdlib/string.dark	Darklang.Stdlib.String.trim	replace: packages/darklang/stdlib/string.dark#Darklang.Stdlib.String.trim reason=compiler-implementation
 packages/darklang/stdlib/string.dark	Darklang.Stdlib.String.trimStart	replace: packages/darklang/stdlib/string.dark#Darklang.Stdlib.String.trimStart reason=compiler-implementation
 packages/darklang/stdlib/string.dark	Darklang.Stdlib.String.trimEnd	replace: packages/darklang/stdlib/string.dark#Darklang.Stdlib.String.trimEnd reason=compiler-implementation
@@ -3056,7 +3054,6 @@ packages/darklang/stdlib/string.dark	Darklang.Stdlib.String.endsWith	replace: pa
 packages/darklang/stdlib/string.dark	Darklang.Stdlib.String.indexOf	replace: packages/darklang/stdlib/string.dark#Darklang.Stdlib.String.indexOf reason=compiler-implementation
 packages/darklang/stdlib/string.dark	Darklang.Stdlib.String.lastIndexOf	replace: packages/darklang/stdlib/string.dark#Darklang.Stdlib.String.lastIndexOf reason=compiler-implementation
 packages/darklang/stdlib/string.dark	Darklang.Stdlib.String.repeat	replace: packages/darklang/stdlib/string.dark#Darklang.Stdlib.String.repeat reason=compiler-implementation
-packages/darklang/stdlib/string.dark	Darklang.Stdlib.String.splitOnNewline	replace: packages/darklang/stdlib/string.dark#Darklang.Stdlib.String.splitOnNewline reason=compiler-implementation
 packages/darklang/stdlib/string.dark	Darklang.Stdlib.String.head	replace: packages/darklang/stdlib/string.dark#Darklang.Stdlib.String.head reason=compiler-implementation
 packages/darklang/stdlib/string.dark	Darklang.Stdlib.String.charAt	replace: packages/darklang/stdlib/string.dark#Darklang.Stdlib.String.charAt reason=compiler-implementation
 packages/darklang/stdlib/string.dark	Darklang.Stdlib.String.compare	replace: packages/darklang/stdlib/string.dark#Darklang.Stdlib.String.compare reason=compiler-implementation
@@ -5432,7 +5429,6 @@ packages/darklang/tests/stdlib/stream.dark	Darklang.Stdlib.Stream.Tests.closeWit
 packages/darklang/tests/stdlib/stream.dark	Darklang.Stdlib.Stream.Tests.takeOverUnboundedSourcePullsOnlyN	xfail compile: "Unknown function or value 'Stdlib.Test.incrementCounter'" class=missing-support reason=upstream-dependency
 packages/darklang/tests/stdlib/string.dark	Darklang.Stdlib.String.Tests.fromListRejectsStrings	xfail compile: "Expected TChar, got TString" class=aot-rejection reason=aot-type-error
 packages/darklang/tests/stdlib/string.dark	Darklang.Stdlib.String.Tests.joinRejectsNonStrings	xfail compile: "Expected TString, got TInt64" class=aot-rejection reason=aot-type-error
-packages/darklang/tests/stdlib/string.dark	Darklang.Stdlib.String.Tests.splitOnNewline	xfail runtime: "false" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/string.dark	Darklang.Stdlib.String.Tests.slugify	xfail runtime: "false" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/string.dark	Darklang.Stdlib.String.Tests.MapEffects.invokesCallbackOncePerCharacter	xfail compile: "Unknown function or value 'Stdlib.Test.incrementCounter'" class=missing-support reason=test-counter
 packages/darklang/tests/stdlib/string.dark	Darklang.Stdlib.String.Tests.mapRejectsNonCharResult	xfail compile: "Expected TChar, got TInt64" class=aot-rejection reason=aot-type-error

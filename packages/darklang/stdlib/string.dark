@@ -838,8 +838,6 @@ let toOrdinal(n: Int): String =
 
   (Stdlib.display(n)) + suffix
 
-let splitOnNewline(str: String): List<String> =
-  if str == "" then [] else String.split(str, "\n")
 
 let htmlEscape(html: String): String =
   html
@@ -987,14 +985,6 @@ let lastIndexOf(value: String, search: String): Stdlib.Option.Option<Int64> =
 let splitN(value: String, separator: String, n: Int64): List<String> =
     Stdlib.String.__splitNInt(value, separator, Stdlib.Int.fromInt64(n))
 
-// Pads with a Char up to an Int64 length; a string already that long is unchanged.
-let padStart(value: String, padWith: Char, goalLength: Int64): String =
-    let padCount = goalLength - Stdlib.String.length(value) in
-    if padCount <= 0 || padCount > 2147483647 then value else Stdlib.String.repeat(Stdlib.String.fromChar(padWith), padCount) + value
-
-let padEnd(value: String, padWith: Char, goalLength: Int64): String =
-    let padCount = goalLength - Stdlib.String.length(value) in
-    if padCount <= 0 || padCount > 2147483647 then value else value + Stdlib.String.repeat(Stdlib.String.fromChar(padWith), padCount)
 
 impl Stdlib.Display for String =
   let display(value: String): String = value
