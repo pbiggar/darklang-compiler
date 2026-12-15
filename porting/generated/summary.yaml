@@ -37,8 +37,8 @@ dispositions:
     run: 1368
   tests:
     blocked: 28
-    run: 1849
-    xfail: 1684
+    run: 1850
+    xfail: 1683
 reasons:
   packages:
     aot-type-error: 10
@@ -69,7 +69,7 @@ reasons:
     aot-name-error: 8
     aot-type-error: 130
     compiler-crash: 3
-    compiler-gap: 191
+    compiler-gap: 190
     compiler-leak: 2
     compiler-timeout: 1
     diagnostic-difference: 15
@@ -118,9 +118,9 @@ expected_failures:
   missing-support:
     phases:
       compile: 1416
-      runtime: 70
+      runtime: 69
     reasons:
-      compiler-gap: 186
+      compiler-gap: 185
       interpreter-fixture: 1
       test-counter: 7
       upstream-dependency: 1292
