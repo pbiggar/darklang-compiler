@@ -9,6 +9,7 @@ let ownedAccent (acc: String) (n: Int64) : String = if n == 0L then acc else own
 let ownedSet (d: Dict<String, Int64>) (n: Int64) : Dict<String, Int64> = if n == 0L then d else ownedSet (Stdlib.Dict.set d ("k" + Stdlib.Int64.toString (n % 3L)) n) (n - 1L)
 
 let ownedSetMany (d: Dict<String, String>) (n: Int64) (tag: String) : Dict<String, String> = if n == 0L then d else ownedSetMany (Stdlib.Dict.set d ("k" + Stdlib.Int64.toString (n % 50L)) (tag + Stdlib.Int64.toString n)) (n - 1L) tag
+let ownedInsert (d: Dict<String, String>) (n: Int64) : Dict<String, String> = if n == 0L then d else ownedInsert (Stdlib.Dict.set d ("n" + Stdlib.Int64.toString n) (Stdlib.Int64.toString n)) (n - 1L)
 let ownedSetKeep (d: Dict<String, String>) (n: Int64) (kept: List<String>) : List<String> = if n == 0L then kept else ownedSetKeep (Stdlib.Dict.set d "k" ("v" + Stdlib.Int64.toString n)) (n - 1L) (Stdlib.List.push kept (Stdlib.Option.withDefault (Stdlib.Dict.get d "k") "none"))
 
 ownedBuild "" 3L = "ababab"
@@ -30,3 +31,6 @@ let d0 = Stdlib.Dict.singleton "k" 0L in let d = Stdlib.List.fold [1L, 2L, 3L] d
 let d0 = ownedSetMany Stdlib.Dict.empty 100L "a" in let d1 = ownedSetMany d0 120L "b" in (Stdlib.Dict.get d0 "k7", Stdlib.Dict.get d1 "k7", Stdlib.Dict.size d0, Stdlib.Dict.size d1) = (Some "a7", Some "b7", 50L, 50L)
 ownedSetKeep (Stdlib.Dict.singleton "k" "v0") 3L [] = ["v2", "v3", "v0"]
 let d = Stdlib.Dict.singleton "k" "first" in let kept = Stdlib.Option.withDefault (Stdlib.Dict.get d "k") "" in let d2 = ownedSetMany (Stdlib.Dict.set d "k" "second") 3L "c" in (kept, Stdlib.Dict.get d2 "k") = ("first", Some "second")
+let d = ownedInsert Stdlib.Dict.empty 3000L in (Stdlib.Dict.size d, Stdlib.Dict.get d "n1", Stdlib.Dict.get d "n3000", Stdlib.Dict.get d "n0") = (3000L, Some "1", Some "3000", None)
+let d0 = ownedSetMany Stdlib.Dict.empty 40L "a" in let d1 = ownedInsert d0 300L in (Stdlib.Dict.size d0, Stdlib.Dict.size d1, Stdlib.Dict.get d0 "n5", Stdlib.Dict.get d1 "n5", Stdlib.Dict.get d1 "k7") = (40L, 340L, None, Some "5", Some "a7")
+let d0 = ownedInsert Stdlib.Dict.empty 200L in let d1 = ownedInsert (Stdlib.Dict.remove d0 "n9") 9L in (Stdlib.Dict.size d0, Stdlib.Dict.size d1, Stdlib.Dict.get d1 "n9") = (200L, 200L, Some "9")
