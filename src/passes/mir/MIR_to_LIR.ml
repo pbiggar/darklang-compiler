@@ -1222,6 +1222,11 @@ let selectPrint src typ variants records ctx state =
    Float phi uses FReg (FVirtual) registers
    Integer phi uses Reg (Virtual) registers
 *)
+(* A raw word access at a constant offset that both backends can encode in
+   the load or store itself. *)
+let fixedOffset offset =
+  offset >= 0L && offset <= 32760L && Int64.rem offset 8L = 0L
+
 let selectInstr arch instr variantRegistry recordRegistry printRcContext
     floatRegs state =
   let ensure = ensureInRegister in
@@ -1352,6 +1357,13 @@ let selectInstr arch instr variantRegistry recordRegistry printRcContext
            (vregToLIRReg dest, kind, convertOperand left, convertOperand right))
   | M.StdoutWrite (effectId, value, newline) ->
       pure (L.StdoutWrite (effectId, convertOperand value, newline))
+  (* On x64 a constant-size raw block takes the heap allocator's path for
+     its size class: the same free list, with the class known at compile
+     time. That path also writes 1 to the block's last word. *)
+  | M.RawAlloc (dest, M.Int64Const size)
+    when arch = Platform.X86_64 && size >= 16L && size <= 8192L
+         && Int64.rem size 8L = 0L ->
+      pure (L.HeapAlloc (vregToLIRReg dest, Int64.to_int size - 8))
   | M.RawAlloc (dest, size) ->
       integerUnary (fun reg -> L.RawAlloc (vregToLIRReg dest, reg)) size
   | M.MappedAlloc (dest, size) ->
@@ -1372,6 +1384,11 @@ let selectInstr arch instr variantRegistry recordRegistry printRcContext
       let+ loads, reg, next = ensure ptr state in
       ( loads @ [ L.SaveRegs ([], []); L.MappedFree reg; L.RestoreRegs ([], []) ],
         next )
+  | M.RawGet (dest, ptr, M.Int64Const offset, valueType)
+    when valueType <> Some AST.TFloat64 && fixedOffset offset ->
+      integerUnary
+        (fun p -> L.HeapLoad (vregToLIRReg dest, p, Int64.to_int offset))
+        ptr
   | M.RawGet (dest, ptr, offset, valueType) ->
       let* pi, pr, afterPtr = ensure ptr state in
       let+ oi, or_, next = ensure offset afterPtr in
@@ -1387,6 +1404,18 @@ let selectInstr arch instr variantRegistry recordRegistry printRcContext
       integerBinary
         (fun p o -> L.RawGetByte (vregToLIRReg dest, p, o))
         ptr offset
+  | M.RawWriteWord
+      (ptr, M.Int64Const offset, ((M.Register _ | M.Int64Const _) as value))
+    when fixedOffset offset ->
+      integerUnary
+        (fun p -> L.HeapStore (p, Int64.to_int offset, convertOperand value, None))
+        ptr
+  (* a constant is never a heap pointer, so it needs no retain *)
+  | M.RawSlotInit (ptr, M.Int64Const offset, (M.Int64Const _ as value), _)
+    when fixedOffset offset ->
+      integerUnary
+        (fun p -> L.HeapStore (p, Int64.to_int offset, convertOperand value, None))
+        ptr
   | M.RawWriteWord (ptr, offset, value) ->
       integerTernary (fun p o v -> L.RawWriteWord (p, o, v)) ptr offset value
   | M.RawWriteByte (ptr, offset, value) ->
