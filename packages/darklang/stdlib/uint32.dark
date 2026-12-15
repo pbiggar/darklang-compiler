@@ -104,7 +104,7 @@ let fromUInt8(value: UInt8): UInt32 = Stdlib.UInt32.__fromIntUnchecked(Stdlib.In
 let fromInt16(value: Int16): Stdlib.Option.Option<UInt32> = Stdlib.Int.toUInt32(Stdlib.Int.fromInt16(value))
 let fromUInt16(value: UInt16): UInt32 = Stdlib.UInt32.__fromIntUnchecked(Stdlib.Int.fromUInt16(value))
 let fromInt32(value: Int32): Stdlib.Option.Option<UInt32> = Stdlib.Int.toUInt32(Stdlib.Int.fromInt32(value))
-let fromInt64(value: Int64): Stdlib.Option.Option<UInt32> = Stdlib.Int.toUInt32(Stdlib.Int.fromInt64(value))
+let fromInt64(value: Int64): Stdlib.Option.Option<UInt32> = if value >= 0 && value <= 4294967295 then Some(__int64_to_uint32(value)) else None
 let fromUInt64(value: UInt64): Stdlib.Option.Option<UInt32> = Stdlib.Int.toUInt32(Stdlib.Int.fromUInt64(value))
 let fromInt128(value: Int128): Stdlib.Option.Option<UInt32> = Stdlib.Int.toUInt32(Stdlib.Int.fromInt128(value))
 let fromUInt128(value: UInt128): Stdlib.Option.Option<UInt32> = Stdlib.Int.toUInt32(Stdlib.Int.fromUInt128(value))
