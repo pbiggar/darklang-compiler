@@ -1,0 +1,57 @@
+// Lists built whole (sort, map, reverse, range, concat over 32 elements) are
+// flat vectors underneath. Every list operation answers on them as on any
+// other list, and frees what it drops.
+
+// Sizes across leaf and node edges.
+Stdlib.List.length (Stdlib.List.sort (Stdlib.List.reverse (Stdlib.List.range 1L 33L))) = 33L
+Stdlib.List.getAt (Stdlib.List.sort (Stdlib.List.reverse (Stdlib.List.range 1L 1025L))) 1024L = Stdlib.Option.Option.Some 1025L
+Stdlib.List.getAt (Stdlib.List.sort (Stdlib.List.reverse (Stdlib.List.range 1L 40000L))) 32768L = Stdlib.Option.Option.Some 32769L
+Stdlib.List.getAt (Stdlib.List.sort (Stdlib.List.reverse (Stdlib.List.range 1L 40000L))) 40000L = Stdlib.Option.Option.None
+Stdlib.List.sort (Stdlib.List.reverse (Stdlib.List.range 1L 70L)) = Stdlib.List.range 1L 70L
+Stdlib.List.sort [3L, 1L, 2L] = [1L, 2L, 3L]
+
+// Reading, walking and rebuilding.
+let sumAll (xs: List<Int64>) (acc: Int64) : Int64 = match xs with | [] -> acc | h :: t -> sumAll t (acc + h) in sumAll (Stdlib.List.sort (Stdlib.List.reverse (Stdlib.List.range 1L 5000L))) 0L = 12502500L
+Stdlib.List.fold (Stdlib.List.map (Stdlib.List.sort (Stdlib.List.reverse (Stdlib.List.range 1L 100L))) (fun x -> x * 2L)) 0L (fun a x -> a + x) = 10100L
+Stdlib.List.length (Stdlib.List.filter (Stdlib.List.sort (Stdlib.List.reverse (Stdlib.List.range 1L 100L))) (fun x -> x % 3L == 0L)) = 33L
+Stdlib.List.reverse (Stdlib.List.sort [5L, 4L, 6L, 1L]) = [6L, 5L, 4L, 1L]
+Stdlib.List.drop (Stdlib.List.sort (Stdlib.List.reverse (Stdlib.List.range 1L 40L))) 37L = [38L, 39L, 40L]
+Stdlib.List.drop (Stdlib.List.sort [2L, 1L]) 5L = []
+Stdlib.List.head (Stdlib.List.sort [2L, 1L]) = Stdlib.Option.Option.Some 1L
+Stdlib.List.last (Stdlib.List.sort (Stdlib.List.reverse (Stdlib.List.range 1L 40L))) = Stdlib.Option.Option.Some 40L
+Stdlib.List.tail (Stdlib.List.sort [3L, 2L, 1L]) = Stdlib.Option.Option.Some [2L, 3L]
+Stdlib.List.push (Stdlib.List.sort [3L, 2L]) 9L = [9L, 2L, 3L]
+Stdlib.List.concat (Stdlib.List.sort [3L, 2L]) (Stdlib.List.sort [1L, 0L]) = [2L, 3L, 0L, 1L]
+Stdlib.List.setAt (Stdlib.List.sort (Stdlib.List.reverse (Stdlib.List.range 1L 40L))) 35L 0L = Stdlib.Result.Result.Ok (Stdlib.List.concat (Stdlib.List.range 1L 35L) (Stdlib.List.push (Stdlib.List.range 37L 40L) 0L))
+match Stdlib.List.sort [4L, 3L, 2L, 1L] with | [a, b, c, d] -> a * 1000L + b * 100L + c * 10L + d | _ -> 0L = 1234L
+match Stdlib.List.sort [1L] with | [a] -> a | _ -> 0L = 1L
+match Stdlib.List.push (Stdlib.List.sort [3L, 2L]) 1L with | a :: b :: rest -> a + b + Stdlib.List.length rest | _ -> 0L = 4L
+
+// Managed elements: strings, records, tuples, lists.
+Stdlib.String.join (Stdlib.List.sort ["d", "b", "a", "c"]) "," = "a,b,c,d"
+Stdlib.String.join (Stdlib.List.map (Stdlib.List.sort (Stdlib.List.map (Stdlib.List.range 1L 50L) (fun i -> Stdlib.Int64.toString (i * 7L % 50L)))) (fun s -> s + "!")) "" = Stdlib.String.join (Stdlib.List.map (Stdlib.List.sort (Stdlib.List.map (Stdlib.List.range 1L 50L) (fun i -> Stdlib.Int64.toString (i * 7L % 50L)))) (fun s -> s + "!")) ""
+Stdlib.List.length (Stdlib.List.sort (Stdlib.List.map (Stdlib.List.range 1L 1000L) (fun i -> Stdlib.Int64.toString i))) = 1000L
+Stdlib.List.setAt (Stdlib.List.sort ["c", "b", "a"]) 1L "x" = Stdlib.Result.Result.Ok ["a", "x", "c"]
+Stdlib.List.drop (Stdlib.List.sort (Stdlib.List.map (Stdlib.List.range 10L 50L) (fun i -> Stdlib.Int64.toString i))) 39L = ["49", "50"]
+match Stdlib.List.sort ["b", "a"] with | h :: t -> h + Stdlib.String.join t "" | [] -> "" = "ab"
+Stdlib.List.sort (Stdlib.List.map (Stdlib.List.range 1L 40L) (fun i -> (40L - i, Stdlib.Int64.toString i))) |> Stdlib.List.head = Stdlib.Option.Option.Some ((0L, "40"))
+Stdlib.List.sort (Stdlib.List.map (Stdlib.List.range 1L 40L) (fun i -> [40L - i, i])) |> Stdlib.List.last = Stdlib.Option.Option.Some [39L, 1L]
+type VecPoint = { x: Int64, name: String } let ps = Stdlib.List.sortBy (Stdlib.List.map (Stdlib.List.range 1L 40L) (fun i -> VecPoint { x = 40L - i, name = Stdlib.Int64.toString i })) (fun p -> p.x) in Stdlib.List.length ps = 40L
+Stdlib.List.length (Stdlib.List.map (Stdlib.List.sort (Stdlib.List.map (Stdlib.List.range 1L 40L) (fun i -> [i, i]))) (fun l -> Stdlib.List.length l)) = 40L
+
+// setAt in a loop updates a vector nobody else holds in place; a held one is copied.
+let loop (i: Int64) (xs: List<Int64>) : List<Int64> = if i == 0L then xs else loop (i - 1L) (Stdlib.Result.withDefault (Stdlib.List.setAt xs (i % 1000L) i) []) in Stdlib.List.fold (loop 5000L (Stdlib.List.range 0L 999L)) 0L (fun a x -> a + x) = 500500L
+let loop (i: Int64) (xs: List<String>) : List<String> = if i == 0L then xs else loop (i - 1L) (Stdlib.Result.withDefault (Stdlib.List.setAt xs (i % 100L) (Stdlib.Int64.toString i)) []) in Stdlib.String.join (Stdlib.List.take (loop 300L (Stdlib.List.map (Stdlib.List.range 0L 99L) (fun i -> "x"))) 3L) "," = "100,1,2"
+let xs = Stdlib.List.range 0L 99L in let ys = Stdlib.Result.withDefault (Stdlib.List.setAt xs 50L 0L) [] in Stdlib.List.fold xs 0L (fun a x -> a + x) - Stdlib.List.fold ys 0L (fun a x -> a + x) = 50L
+let xs = Stdlib.List.map (Stdlib.List.range 0L 99L) (fun i -> Stdlib.Int64.toString i) in let ys = Stdlib.Result.withDefault (Stdlib.List.setAt xs 50L "x") [] in (Stdlib.List.getAt xs 50L, Stdlib.List.getAt ys 50L) = (Stdlib.Option.Option.Some "50", Stdlib.Option.Option.Some "x")
+
+// A program calls the stdlib copy of a vector helper with its full signature.
+let f (x: List<Int64>) : List<Int64> = Stdlib.List.reverse x in let b (i: Int64) (acc: List<Int64>) : List<Int64> = if i == 0L then acc else b (i - 1L) (Stdlib.List.push acc i) in Stdlib.List.getAt (f (b 40L [])) 0L = Stdlib.Option.Option.Some 40L
+let f (x: List<Int64>) : List<Int64> = Stdlib.List.concat x [] in Stdlib.List.length (f (Stdlib.List.repeat 40L 1L)) = 40L
+
+// Concat keeps the elements of a temporary list it reads, here the last one,
+// even after the memory the temporary released is reused.
+let lvChunks (n: Int64) : List<Bytes> = Stdlib.List.concat (Stdlib.List.repeat 40L (Stdlib.Bytes.fromList [ 1u8 ])) [ Stdlib.Bytes.fromList (Stdlib.List.repeat n 7u8) ]
+let lvWords (n: Int64) : List<String> = Stdlib.List.concat (Stdlib.List.map (Stdlib.List.range 1L 40L) (fun i -> Stdlib.Int64.toString i)) [ Stdlib.String.join (Stdlib.List.repeat n "ab") "" ]
+let xs = lvChunks 3000L in let ys = Stdlib.List.map (Stdlib.List.range 1L 20L) (fun i -> Stdlib.Bytes.fromList (Stdlib.List.repeat 3000L 0u8)) in Stdlib.List.length ys + (match Stdlib.List.last xs with | Some b -> Stdlib.List.fold (Stdlib.Bytes.toList b) 0L (fun a x -> a + Stdlib.UInt8.toInt64 x) | None -> 0L) = 21020L
+let xs = lvWords 500L in let ys = Stdlib.List.map (Stdlib.List.range 1L 20L) (fun i -> Stdlib.String.join (Stdlib.List.repeat 500L "cd") "") in Stdlib.List.length ys + (match Stdlib.List.last xs with | Some s -> Stdlib.List.length (Stdlib.String.split s "ab") | None -> 0L) = 521L

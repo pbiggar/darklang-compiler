@@ -1,0 +1,14 @@
+// Concat of a vector and a temporary list of blobs: the result keeps the
+// temporary's blob after the memory the temporary released is reused.
+let chunks (n: Int64) : List<Bytes> =
+  Stdlib.List.concat (Stdlib.List.repeat 40L (Stdlib.Bytes.fromList [ 1u8 ])) [ Stdlib.Bytes.fromList (Stdlib.List.repeat n 7u8) ]
+
+let sum (b: Bytes) : Int64 =
+  Stdlib.List.fold (Stdlib.Bytes.toList b) 0L (fun a x -> a + Stdlib.UInt8.toInt64 x)
+
+let result =
+  let xs = chunks 3000L in
+  let ys = Stdlib.List.map (Stdlib.List.range 1L 20L) (fun i -> Stdlib.Bytes.fromList (Stdlib.List.repeat 3000L 0u8)) in
+  Stdlib.List.length ys + (match Stdlib.List.last xs with | Some b -> sum b | None -> 0L)
+
+Stdlib.printLine (Stdlib.Int64.toString result)

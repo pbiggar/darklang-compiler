@@ -8,7 +8,10 @@ val removeUnusedRematerializedValues :
   string FunctionIdMap.t -> SSAANF.functionDef -> SSAANF.functionDef
 
 val specializeProgramWithFunctionNames :
-  string FunctionIdMap.t -> SSAANF.functionDef list -> specialization
+  ?compiledApart:(AST.functionId -> bool) ->
+  string FunctionIdMap.t ->
+  SSAANF.functionDef list ->
+  specialization
 
 val reachableFrom :
   DirectCallFacts.FunctionSet.t ->

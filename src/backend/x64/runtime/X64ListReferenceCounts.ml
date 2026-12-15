@@ -66,12 +66,12 @@ let generateListRefCountDecHelperWith helperLabel enableLeakCheck recordRegistry
       (* Skip null *)
       X86_64.TEST_reg (X86_64.R8, X86_64.R8);
       X86_64.Jcc (X86_64.EQ, doneLabel);
-      (* Check tag is in [1,3]. *)
+      (* Check tag is in [1,6]. *)
       X86_64.MOV_reg (X86_64.R9, X86_64.R8);
       X86_64.AND_imm (X86_64.R9, 7l);
       X86_64.TEST_reg (X86_64.R9, X86_64.R9);
       X86_64.Jcc (X86_64.EQ, doneLabel);
-      X86_64.CMP_imm (X86_64.R9, 3l);
+      X86_64.CMP_imm (X86_64.R9, 6l);
       X86_64.Jcc (X86_64.GT, doneLabel);
       (* Bounds check untagged address *)
       X86_64.MOV_reg (X86_64.R9, X86_64.R8);
@@ -98,6 +98,17 @@ let generateListRefCountDecHelperWith helperLabel enableLeakCheck recordRegistry
   let size24 = label "size_24" in
   let size32 = label "size_32" in
   let size96 = label "size_96" in
+  let size264 = label "size_264" in
+  let collectVRoot = label "collect_vroot" in
+  let collectVNode = label "collect_vnode" in
+  let vnodeLoop = label "vnode_loop" in
+  let vnodeDone = label "vnode_done" in
+  let collectVLeaf = label "collect_vleaf" in
+  let vleafNext = label "vleaf_next" in
+  let vleafElement = label "vleaf_element" in
+  let vleafAfter = label "vleaf_after" in
+  let vleafDone = label "vleaf_done" in
+  let releasePayloadAt = label "release_payload_at" in
   let haveSize = label "have_size" in
   let collectSingle = label "collect_single" in
   let collectDeep = label "collect_deep" in
@@ -278,7 +289,16 @@ let generateListRefCountDecHelperWith helperLabel enableLeakCheck recordRegistry
     X86_64.CMP_imm (X86_64.RDX, 3l);
     X86_64.Jcc (X86_64.EQ, size24);
     (* NODE → 24 *)
+    X86_64.CMP_imm (X86_64.RDX, 4l);
+    X86_64.Jcc (X86_64.EQ, size32);
+    (* VECTOR root → 32 *)
+    X86_64.CMP_imm (X86_64.RDX, 6l);
+    X86_64.Jcc (X86_64.LE, size264);
+    (* vector inner node and leaf → 264 *)
     X86_64.JMP popOrRet;
+    X86_64.Label size264;
+    X86_64.MOV_imm32 (X86_64.RSI, 264l);
+    X86_64.JMP haveSize;
     X86_64.Label size8;
     X86_64.MOV_imm32 (X86_64.RSI, 8l);
     X86_64.JMP haveSize;
@@ -312,8 +332,74 @@ let generateListRefCountDecHelperWith helperLabel enableLeakCheck recordRegistry
     X86_64.Jcc (X86_64.EQ, collectLeaf);
     X86_64.CMP_imm (X86_64.RDX, 3l);
     X86_64.Jcc (X86_64.EQ, collectNode2);
+    X86_64.CMP_imm (X86_64.RDX, 4l);
+    X86_64.Jcc (X86_64.EQ, collectVRoot);
+    X86_64.CMP_imm (X86_64.RDX, 5l);
+    X86_64.Jcc (X86_64.EQ, collectVNode);
+    X86_64.CMP_imm (X86_64.RDX, 6l);
+    X86_64.Jcc (X86_64.EQ, collectVLeaf);
     X86_64.JMP freeNode;
   ]
+  (* --- VECTOR root (tag 4): its tree at 16 --- *)
+  @ [
+      X86_64.Label collectVRoot;
+      X86_64.XOR_reg (X86_64.RAX, X86_64.RAX);
+      X86_64.MOV_load (X86_64.R8, X86_64.RDI, 16l);
+    ]
+  @ addChild "vroot_tree" @ [ X86_64.JMP freeNode ]
+  (* --- VECTOR inner node (tag 5): count at 0, children from 8 --- *)
+  @ [
+      X86_64.Label collectVNode;
+      X86_64.XOR_reg (X86_64.RAX, X86_64.RAX);
+      X86_64.MOV_load (X86_64.R10, X86_64.RDI, 0l);
+      X86_64.LEA (X86_64.R13, X86_64.RDI, 8l);
+      X86_64.Label vnodeLoop;
+      X86_64.TEST_reg (X86_64.R10, X86_64.R10);
+      X86_64.Jcc (X86_64.EQ, vnodeDone);
+      X86_64.MOV_load (X86_64.R8, X86_64.R13, 0l);
+    ]
+  @ addChild "vnode_child"
+  @ [
+      X86_64.ADD_imm (X86_64.R13, 8l);
+      X86_64.SUB_imm (X86_64.R10, 1l);
+      X86_64.JMP vnodeLoop;
+      X86_64.Label vnodeDone;
+      X86_64.MOV_imm32 (X86_64.RSI, 264l);
+      X86_64.JMP freeNode;
+    ]
+  (* --- VECTOR leaf (tag 6): count at 0, values from 8. The dead refcount *)
+  (* word at 264 holds the next index while each value is released. *)
+  @ [ X86_64.Label collectVLeaf; X86_64.XOR_reg (X86_64.RAX, X86_64.RAX) ]
+  @ (if releaseLeafPayload = [] then
+       [ X86_64.MOV_imm32 (X86_64.RSI, 264l); X86_64.JMP freeNode ]
+     else [])
+  @ [
+      X86_64.Label vleafNext;
+      X86_64.MOV_load (X86_64.R9, X86_64.RDI, 264l);
+      X86_64.MOV_load (X86_64.R10, X86_64.RDI, 0l);
+      X86_64.CMP_reg (X86_64.R9, X86_64.R10);
+      X86_64.Jcc (X86_64.GE, vleafDone);
+      (* Payload helpers may use RAX as scratch: park pending work first. *)
+      X86_64.TEST_reg (X86_64.RAX, X86_64.RAX);
+      X86_64.Jcc (X86_64.EQ, vleafElement);
+      X86_64.PUSH X86_64.RAX;
+      X86_64.ADD_imm (X86_64.RCX, 1l);
+      X86_64.XOR_reg (X86_64.RAX, X86_64.RAX);
+      X86_64.Label vleafElement;
+      X86_64.MOV_imm32 (X86_64.R12, 6l);
+      X86_64.MOV_reg (X86_64.R13, X86_64.RDI);
+      X86_64.LEA_index (X86_64.RDI, X86_64.R13, X86_64.R9, 8, 8l);
+      X86_64.MOV_imm32 (X86_64.RSI, 264l);
+      X86_64.JMP releasePayloadAt;
+      X86_64.Label vleafAfter;
+      X86_64.MOV_load (X86_64.R9, X86_64.RDI, 264l);
+      X86_64.ADD_imm (X86_64.R9, 1l);
+      X86_64.MOV_store (X86_64.RDI, 264l, X86_64.R9);
+      X86_64.JMP vleafNext;
+      X86_64.Label vleafDone;
+      X86_64.MOV_imm32 (X86_64.RSI, 264l);
+      X86_64.JMP freeNode;
+    ]
   (* --- DIGIT (tag 1): tree and remaining-spine children at 16 and 24 --- *)
   @ [
       X86_64.Label collectSingle;
@@ -412,6 +498,7 @@ let generateListRefCountDecHelperWith helperLabel enableLeakCheck recordRegistry
       X86_64.Label releaseValue;
       X86_64.MOV_reg (X86_64.R12, X86_64.RDX);
       X86_64.MOV_reg (X86_64.R13, X86_64.RDI);
+      X86_64.Label releasePayloadAt;
     ]
   @ releaseLeafPayload
   (* A leaf is finished after payload release. An internal node still owns *)
@@ -419,6 +506,8 @@ let generateListRefCountDecHelperWith helperLabel enableLeakCheck recordRegistry
   @ [
       X86_64.MOV_reg (X86_64.RDX, X86_64.R12);
       X86_64.MOV_reg (X86_64.RDI, X86_64.R13);
+      X86_64.CMP_imm (X86_64.RDX, 6l);
+      X86_64.Jcc (X86_64.EQ, vleafAfter);
       X86_64.CMP_imm (X86_64.RDX, 3l);
       X86_64.Jcc (X86_64.NE, freeNode);
       X86_64.Label collectNodeChildren;
@@ -579,6 +668,7 @@ let generateListRefCountIncHelper () =
   let helperRet = label "ret" in
   let size24 = label "size_24" in
   let size32 = label "size_32" in
+  let size264 = label "size_264" in
   let haveSize = label "have_size" in
 
   [
@@ -591,14 +681,21 @@ let generateListRefCountIncHelper () =
     X86_64.AND_imm (X86_64.RCX, 7l);
     X86_64.TEST_reg (X86_64.RCX, X86_64.RCX);
     X86_64.Jcc (X86_64.EQ, helperRet);
-    X86_64.CMP_imm (X86_64.RCX, 3l);
+    X86_64.CMP_imm (X86_64.RCX, 6l);
     X86_64.Jcc (X86_64.GT, helperRet);
     (* Untag: RDI = RAX & ~7 *)
     X86_64.MOV_reg (X86_64.RDI, X86_64.RAX);
     X86_64.AND_imm (X86_64.RDI, -8l);
+    (* A bare tag 4 is the spare-tag sentinel of a sum, not a vector. *)
+    X86_64.TEST_reg (X86_64.RDI, X86_64.RDI);
+    X86_64.Jcc (X86_64.EQ, helperRet);
     (* Resolve payload size from tag *)
     X86_64.CMP_imm (X86_64.RCX, 1l);
     X86_64.Jcc (X86_64.EQ, size32);
+    X86_64.CMP_imm (X86_64.RCX, 4l);
+    X86_64.Jcc (X86_64.EQ, size32);
+    X86_64.CMP_imm (X86_64.RCX, 5l);
+    X86_64.Jcc (X86_64.GE, size264);
     X86_64.CMP_imm (X86_64.RCX, 3l);
     X86_64.Jcc (X86_64.EQ, size24);
     (* Tag 2 (LEAF): payload = 8. *)
@@ -609,6 +706,9 @@ let generateListRefCountIncHelper () =
     X86_64.JMP haveSize;
     X86_64.Label size32;
     X86_64.MOV_imm32 (X86_64.RDX, 32l);
+    X86_64.JMP haveSize;
+    X86_64.Label size264;
+    X86_64.MOV_imm32 (X86_64.RDX, 264l);
     X86_64.JMP haveSize;
     (* RDX = payload size, RDI = untagged address *)
     X86_64.Label haveSize;
