@@ -459,9 +459,7 @@ let emitRawSlotInit ctx ptr byteOffset value valueType =
                 | Some SlotInitListRootRetain ->
                     call [ X.RAX; X.RCX ] listRefCountIncHelperLabel
                 | Some SlotInitDictRootRetain ->
-                    call
-                      [ X.RAX; X.RCX; X.RDX; X.RDI; X.RSI; X.R8; X.R9; X.R10 ]
-                      dictRefCountIncHelperLabel
+                    call [ X.RAX; X.RCX; X.RDX ] dictRefCountIncHelperLabel
                 | Some SlotInitDynamicBufferRetain ->
                     let literalLabel =
                       freshLabel "slotinit_rcinc_dynamic_lit"

@@ -32,12 +32,12 @@ let popcount dst t1 t2 =
     X86_64.SHR_imm (dst, 56);
   ]
 
+(* Clobbers only RAX, RCX and RDX, so call sites save just those three. *)
 let generateDictRefCountIncHelper () =
   let label name = "__dark_dict_rc_inc_" ^ name in
   let helperRet = label "ret" in
   let internalTag = label "internal" in
   let leafTag = label "leaf" in
-  let collisionTag = label "collision" in
   let haveOffset = label "have_offset" in
 
   [
@@ -49,40 +49,37 @@ let generateDictRefCountIncHelper () =
     X86_64.AND_imm (X86_64.RCX, 3l);
     X86_64.TEST_reg (X86_64.RCX, X86_64.RCX);
     X86_64.Jcc (X86_64.EQ, helperRet);
-    X86_64.CMP_imm (X86_64.RCX, 3l);
-    X86_64.Jcc (X86_64.GT, helperRet);
-    X86_64.MOV_reg (X86_64.RDI, X86_64.RAX);
-    X86_64.AND_imm (X86_64.RDI, -8l);
-    X86_64.CMP_reg (X86_64.RDI, freeListBase);
+    X86_64.AND_imm (X86_64.RAX, -8l);
+    X86_64.CMP_reg (X86_64.RAX, freeListBase);
     X86_64.Jcc (X86_64.B, helperRet);
-    X86_64.CMP_reg (X86_64.RDI, heapPtr);
+    X86_64.CMP_reg (X86_64.RAX, heapPtr);
     X86_64.Jcc (X86_64.AE, helperRet);
     X86_64.CMP_imm (X86_64.RCX, 1l);
     X86_64.Jcc (X86_64.EQ, internalTag);
     X86_64.CMP_imm (X86_64.RCX, 2l);
     X86_64.Jcc (X86_64.EQ, leafTag);
-    X86_64.JMP collisionTag;
-    X86_64.Label leafTag;
-    X86_64.MOV_imm32 (X86_64.RSI, 16l);
+    (* collision: refcount after the count word and two words per entry *)
+    X86_64.MOV_load (X86_64.RCX, X86_64.RAX, 0l);
+    X86_64.SHL_imm (X86_64.RCX, 4);
+    X86_64.ADD_imm (X86_64.RCX, 8l);
     X86_64.JMP haveOffset;
-    X86_64.Label collisionTag;
-    X86_64.MOV_load (X86_64.RSI, X86_64.RDI, 0l);
-    X86_64.SHL_imm (X86_64.RSI, 4);
-    X86_64.ADD_imm (X86_64.RSI, 8l);
+    X86_64.Label leafTag;
+    X86_64.MOV_imm32 (X86_64.RCX, 16l);
     X86_64.JMP haveOffset;
     X86_64.Label internalTag;
-    X86_64.MOV_load (X86_64.RSI, X86_64.RDI, 0l);
+    X86_64.MOV_load (X86_64.RCX, X86_64.RAX, 0l);
+    X86_64.PUSH X86_64.RDI;
   ]
-  @ popcount X86_64.RSI X86_64.R8 X86_64.R9
+  @ popcount X86_64.RCX X86_64.RDX X86_64.RDI
   @ [
-    X86_64.SHL_imm (X86_64.RSI, 3);
-    X86_64.ADD_imm (X86_64.RSI, 8l);
+    X86_64.POP X86_64.RDI;
+    X86_64.SHL_imm (X86_64.RCX, 3);
+    X86_64.ADD_imm (X86_64.RCX, 8l);
     X86_64.Label haveOffset;
-    X86_64.MOV_reg (X86_64.R8, X86_64.RDI);
-    X86_64.ADD_reg (X86_64.R8, X86_64.RSI);
-    X86_64.MOV_load (X86_64.R9, X86_64.R8, 0l);
-    X86_64.ADD_imm (X86_64.R9, 1l);
-    X86_64.MOV_store (X86_64.R8, 0l, X86_64.R9);
+    X86_64.ADD_reg (X86_64.RAX, X86_64.RCX);
+    X86_64.MOV_load (X86_64.RCX, X86_64.RAX, 0l);
+    X86_64.ADD_imm (X86_64.RCX, 1l);
+    X86_64.MOV_store (X86_64.RAX, 0l, X86_64.RCX);
     X86_64.Label helperRet;
     X86_64.RET;
   ]
