@@ -298,7 +298,7 @@ let alternatives(p: Stdlib.Regex.__Engine.Parser, acc: List<List<Stdlib.Regex.__
         let acc = Stdlib.List.push(acc, nodes) in
         match after.rest with
         | bar :: _ when bar == '|' -> Stdlib.Regex.__Engine.alternatives(Stdlib.Regex.__Engine.advance(after, 1), acc)
-        | _ -> Ok((acc, after))
+        | _ -> Ok((Stdlib.List.reverse(acc), after))
 
 let parse(pattern: String): Stdlib.Result.Result<(List<List<Stdlib.Regex.__Engine.Node>> * Stdlib.Regex.__Engine.Parser), Stdlib.Regex.RegexError> =
     let start = Stdlib.Regex.__Engine.Parser { rest = Stdlib.String.toList(pattern), pos = 0, unnamed = 0, names = [], flags = [] } in
