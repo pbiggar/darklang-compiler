@@ -2284,8 +2284,6 @@ packages/darklang/scm/propagation.dark	Darklang.SCM.Propagation.everBoundHashesF
 packages/darklang/scm/storeHealth.dark	Darklang.SCM.StoreHealth.counts	blocked: upstream-dependency diagnostic="Darklang.SCM.StoreHealth.counts: Unknown function or value 'Builtin.scmHealth'"
 packages/darklang/scm/storeHealth.dark	Darklang.SCM.StoreHealth.problems	blocked: upstream-dependency diagnostic="Darklang.SCM.StoreHealth.problems: Unknown function or value 'counts'"
 packages/darklang/stdlib/alt-json.dark	Darklang.Stdlib.AltJson.Json	replace: packages/darklang/stdlib/altJson.dark#Darklang.Stdlib.AltJson.Json reason=compiler-implementation
-packages/darklang/stdlib/alt-json.dark	Darklang.Stdlib.AltJson.ParseError.ParseError	replace: packages/darklang/stdlib/altJson/parseError.dark#Darklang.Stdlib.AltJson.ParseError.ParseError reason=compiler-implementation
-packages/darklang/stdlib/alt-json.dark	Darklang.Stdlib.AltJson.ParseError.toString	replace: packages/darklang/stdlib/altJson/parseError.dark#Darklang.Stdlib.AltJson.ParseError.toString reason=compiler-implementation
 packages/darklang/stdlib/alt-json.dark	Darklang.Stdlib.AltJson.format	replace: packages/darklang/stdlib/altJson.dark#Darklang.Stdlib.AltJson.format reason=compiler-implementation
 packages/darklang/stdlib/alt-json.dark	Darklang.Stdlib.AltJson.parse	replace: packages/darklang/stdlib/altJson.dark#Darklang.Stdlib.AltJson.parse reason=compiler-implementation
 packages/darklang/stdlib/alt-json.dark	Darklang.Stdlib.AltJson.Format.stringText	blocked: upstream-dependency diagnostic="Darklang.Stdlib.AltJson.Format.stringText: Unknown function or value 'controlEscape'"
@@ -2304,8 +2302,6 @@ packages/darklang/stdlib/alt-json.dark	Darklang.Stdlib.AltJson.Helpers.getValue	
 packages/darklang/stdlib/alt-json.dark	Darklang.Stdlib.AltJson.Helpers.getFloat	blocked: upstream-dependency diagnostic="Darklang.Stdlib.AltJson.Helpers.getFloat: Unknown function or value 'toFloat64'"
 packages/darklang/stdlib/alt-json.dark	Darklang.Stdlib.AltJson.Helpers.getArray	replace: packages/darklang/stdlib/altJson/helpers.dark#Darklang.Stdlib.AltJson.Helpers.getArray reason=compiler-implementation
 packages/darklang/stdlib/alt-json.dark	Darklang.Stdlib.AltJson.Helpers.getObject	replace: packages/darklang/stdlib/altJson/helpers.dark#Darklang.Stdlib.AltJson.Helpers.getObject reason=compiler-implementation
-packages/darklang/stdlib/alt-json.dark	Darklang.Stdlib.AltJson.Builder.Fields	replace: packages/darklang/stdlib/altJson/builder.dark#Darklang.Stdlib.AltJson.Builder.Fields reason=compiler-implementation
-packages/darklang/stdlib/alt-json.dark	Darklang.Stdlib.AltJson.Builder.empty	replace: packages/darklang/stdlib/altJson/builder.dark#Darklang.Stdlib.AltJson.Builder.empty reason=compiler-implementation
 packages/darklang/stdlib/alt-json.dark	Darklang.Stdlib.AltJson.Builder.addString	replace: packages/darklang/stdlib/altJson/builder.dark#Darklang.Stdlib.AltJson.Builder.addString reason=compiler-implementation
 packages/darklang/stdlib/alt-json.dark	Darklang.Stdlib.AltJson.Builder.addBool	replace: packages/darklang/stdlib/altJson/builder.dark#Darklang.Stdlib.AltJson.Builder.addBool reason=compiler-implementation
 packages/darklang/stdlib/alt-json.dark	Darklang.Stdlib.AltJson.Builder.addJson	replace: packages/darklang/stdlib/altJson/builder.dark#Darklang.Stdlib.AltJson.Builder.addJson reason=compiler-implementation
@@ -2314,7 +2310,6 @@ packages/darklang/stdlib/alt-json.dark	Darklang.Stdlib.AltJson.Builder.addOption
 packages/darklang/stdlib/alt-json.dark	Darklang.Stdlib.AltJson.Builder.addOptionalBool	replace: packages/darklang/stdlib/altJson/builder.dark#Darklang.Stdlib.AltJson.Builder.addOptionalBool reason=compiler-implementation
 packages/darklang/stdlib/alt-json.dark	Darklang.Stdlib.AltJson.Builder.addOptionalJson	replace: packages/darklang/stdlib/altJson/builder.dark#Darklang.Stdlib.AltJson.Builder.addOptionalJson reason=compiler-implementation
 packages/darklang/stdlib/alt-json.dark	Darklang.Stdlib.AltJson.Builder.addOptionalArray	replace: packages/darklang/stdlib/altJson/builder.dark#Darklang.Stdlib.AltJson.Builder.addOptionalArray reason=compiler-implementation
-packages/darklang/stdlib/alt-json.dark	Darklang.Stdlib.AltJson.Builder.toJson	replace: packages/darklang/stdlib/altJson/builder.dark#Darklang.Stdlib.AltJson.Builder.toJson reason=compiler-implementation
 packages/darklang/stdlib/base64.dark	Darklang.Stdlib.Base64.decode	replace: packages/darklang/stdlib/base64.dark#Darklang.Stdlib.Base64.decode reason=compiler-implementation
 packages/darklang/stdlib/base64.dark	Darklang.Stdlib.Base64.encode	replace: packages/darklang/stdlib/base64.dark#Darklang.Stdlib.Base64.encode reason=compiler-implementation
 packages/darklang/stdlib/base64.dark	Darklang.Stdlib.Base64.urlEncode	replace: packages/darklang/stdlib/base64.dark#Darklang.Stdlib.Base64.urlEncode reason=compiler-implementation
@@ -2988,9 +2983,6 @@ packages/darklang/stdlib/json.dark	Darklang.Stdlib.Json.checkedSerialize	replace
 packages/darklang/stdlib/json.dark	Darklang.Stdlib.Json.checkedSerializeWith	replace: packages/darklang/stdlib/json.dark#Darklang.Stdlib.Json.checkedSerializeWith reason=compiler-implementation
 packages/darklang/stdlib/json.dark	Darklang.Stdlib.Json.parse	replace: packages/darklang/stdlib/json.dark#Darklang.Stdlib.Json.parse reason=compiler-implementation
 packages/darklang/stdlib/json.dark	Darklang.Stdlib.Json.ParseError.JsonPath.Part.Part	blocked: compiler-contract diagnostic="Replacement contract mismatch"
-packages/darklang/stdlib/json.dark	Darklang.Stdlib.Json.ParseError.JsonPath.Part.toString	replace: packages/darklang/stdlib/json/parseError/jsonPath/part.dark#Darklang.Stdlib.Json.ParseError.JsonPath.Part.toString reason=compiler-implementation
-packages/darklang/stdlib/json.dark	Darklang.Stdlib.Json.ParseError.JsonPath.JsonPath	replace: packages/darklang/stdlib/json/parseError/jsonPath.dark#Darklang.Stdlib.Json.ParseError.JsonPath.JsonPath reason=compiler-implementation
-packages/darklang/stdlib/json.dark	Darklang.Stdlib.Json.ParseError.JsonPath.toString	replace: packages/darklang/stdlib/json/parseError/jsonPath.dark#Darklang.Stdlib.Json.ParseError.JsonPath.toString reason=compiler-implementation
 packages/darklang/stdlib/json.dark	Darklang.Stdlib.Json.ParseError.ParseError	blocked: compiler-contract diagnostic="Replacement contract mismatch"
 packages/darklang/stdlib/json.dark	Darklang.Stdlib.Json.ParseError.toString	replace: packages/darklang/stdlib/json/parseError.dark#Darklang.Stdlib.Json.ParseError.toString reason=compiler-implementation
 packages/darklang/stdlib/json.dark	Darklang.Stdlib.Json.ParseError.impl Display for ParseError	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Json.ParseError.display: Unknown function or value 'Darklang.SCM.Branches.current'"

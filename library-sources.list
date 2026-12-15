@@ -280,13 +280,11 @@ packages/darklang/stdlib/cli/stdin/modifiers.dark
 packages/darklang/stdlib/cli/stdin/keyRead.dark
 packages/darklang/stdlib/cli/__stdin.dark
 packages/darklang/stdlib/cli/stdin.dark
-packages/darklang/stdlib/altJson/parseError.dark
 packages/darklang/stdlib/altJson.dark
 packages/darklang/stdlib/altJson/helpers.dark
 packages/darklang/stdlib/altJson/builder.dark
 packages/darklang/languageTools/common.dark
 packages/darklang/stdlib/json/parseError/jsonPath/part.dark
-packages/darklang/stdlib/json/parseError/jsonPath.dark
 packages/darklang/stdlib/json/parseError.dark
 packages/darklang/stdlib/json.dark
 packages/darklang/stdlib/test.dark
