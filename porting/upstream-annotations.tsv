@@ -3021,11 +3021,8 @@ packages/darklang/stdlib/print.dark	Darklang.Stdlib.printLine	replace: packages/
 packages/darklang/stdlib/print.dark	Darklang.Stdlib.printErrorLine	blocked: upstream-dependency diagnostic="Darklang.Stdlib.printErrorLine: Unknown function or value 'Builtin.printErrorLine'"
 packages/darklang/stdlib/print.dark	Darklang.Stdlib.printError	blocked: upstream-dependency diagnostic="Darklang.Stdlib.printError: Unknown function or value 'Builtin.printError'"
 packages/darklang/stdlib/print.dark	Darklang.Stdlib.printLines	replace: packages/darklang/stdlib/__print.dark#Darklang.Stdlib.printLines reason=compiler-implementation
-packages/darklang/stdlib/result.dark	Darklang.Stdlib.Result.collect	replace: packages/darklang/stdlib/result.dark#Darklang.Stdlib.Result.collect reason=compiler-implementation
 packages/darklang/stdlib/result.dark	Darklang.Stdlib.Result.and	replace: packages/darklang/stdlib/result.dark#Darklang.Stdlib.Result.and reason=compiler-implementation
 packages/darklang/stdlib/result.dark	Darklang.Stdlib.Result.or	replace: packages/darklang/stdlib/result.dark#Darklang.Stdlib.Result.or reason=compiler-implementation
-packages/darklang/stdlib/result.dark	Darklang.Stdlib.Result.combine	replace: packages/darklang/stdlib/result.dark#Darklang.Stdlib.Result.combine reason=compiler-implementation
-packages/darklang/stdlib/result.dark	Darklang.Stdlib.Result.values	replace: packages/darklang/stdlib/result.dark#Darklang.Stdlib.Result.values reason=compiler-implementation
 packages/darklang/stdlib/stream.dark	Darklang.Stdlib.Stream.fromList	replace: packages/darklang/stdlib/stream.dark#Darklang.Stdlib.Stream.fromList reason=compiler-implementation
 packages/darklang/stdlib/stream.dark	Darklang.Stdlib.Stream.unfold	replace: packages/darklang/stdlib/stream.dark#Darklang.Stdlib.Stream.unfold reason=compiler-implementation
 packages/darklang/stdlib/stream.dark	Darklang.Stdlib.Stream.next	blocked: compiler-contract diagnostic="Replacement contract mismatch for Darklang.Stdlib.Stream.next: upstream Stream<#0> -> Darklang.Stdlib.Option.Option<(#0, Stream<#0>)>, replacement Stream<#0> -> Darklang.Stdlib.Option.Option<#0>"

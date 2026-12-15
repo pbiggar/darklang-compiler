@@ -1,25 +1,6 @@
 module Darklang.Stdlib.Result
 
 
-/// Collect a list of results into a single result. If any of the results
-/// are an error, return the first error. Otherwise, return a list of all
-/// the Ok values.
-let collect(results: List<Stdlib.Result.Result<'t, 'e>>): Stdlib.Result.Result<List<'t>, 'e> =
-  // Built back to front with `push` and reversed once. `pushBack` copies the accumulator, so this
-  // was quadratic in the list length: collecting 1,000 results did ~500,000 element copies.
-  let folded =
-    results
-    |> Stdlib.List.fold(Stdlib.Result.Result.Ok([]), fun(acc, result) ->
-      match (acc, result) with
-      | (Ok(acc), Ok(result)) -> Stdlib.Result.Result.Ok(Stdlib.List.push(acc, result))
-      | (Ok(_), Error(err)) -> Stdlib.Result.Result.Error(err)
-      | (Error(err), _) -> Stdlib.Result.Result.Error(err))
-
-  match folded with
-  | Ok(l) -> Stdlib.Result.Result.Ok(Stdlib.List.reverse(l))
-  | Error(err) -> Stdlib.Result.Result.Error(err)
-
-
 /// Returns <param result2> if <param result1> is {{Ok <var value>}}. Otherwise, returns <param result1>.
 let ``and``(result1: Stdlib.Result.Result<'t, 'e>, result2: Stdlib.Result.Result<'t, 'e>): Stdlib.Result.Result<'t, 'e> =
   match result1 with
@@ -32,37 +13,3 @@ let ``or``(result1: Stdlib.Result.Result<'t, 'e>, result2: Stdlib.Result.Result<
   match result1 with
   | Ok(_) -> result1
   | Error(_) -> result2
-
-
-/// Combines a list of results into a single list of unwrapped values.
-/// If all of the results are {{Ok <var value>}}, returns {{Ok <list of unwrapped values>}}.
-/// If any of the results are {{Error <var msg>}}, returns {{Error <var msg>}}.
-let combine(results: List<Stdlib.Result.Result<'t, 'e>>): Stdlib.Result.Result<List<'t>, 'e> =
-  // Built back to front and reversed once, as `Option.combine` is: `pushBack` copies the
-  // accumulator every element, so this was quadratic in the list length.
-  let folded =
-    results
-    |> Stdlib.List.fold(Stdlib.Result.Result.Ok([]), fun(acc, result) ->
-      match (acc, result) with
-      | (Ok(acc), Ok(result)) -> Stdlib.Result.Result.Ok(Stdlib.List.push(acc, result))
-      | (Ok(_), Error(err)) | (Error(err), _) -> Stdlib.Result.Result.Error(err))
-
-  match folded with
-  | Ok(list) -> Stdlib.Result.Result.Ok(Stdlib.List.reverse(list))
-  | Error(err) -> Stdlib.Result.Result.Error(err)
-
-
-/// Returns a list of all the values that are {{Ok <var value>}}, and ignores any values that are {{Error <var msg>}}.
-let values(results: List<Stdlib.Result.Result<'t, 'e>>): Stdlib.Result.Result<List<'t>, 'e> =
-  let folded =
-    results
-    |> Stdlib.List.fold(Stdlib.Result.Result.Ok([]), fun(acc, result) ->
-      match (acc, result) with
-      | (Ok(acc), Ok(result)) ->
-        Stdlib.Result.Result.Ok(Stdlib.List.push(acc, result))
-      | (Ok(_), Error(_)) -> acc
-      | (Error(err), _) -> Stdlib.Result.Result.Error(err))
-
-  match folded with
-  | Ok(list) -> Stdlib.Result.Result.Ok(Stdlib.List.reverse(list))
-  | Error(err) -> Stdlib.Result.Result.Error(err)
