@@ -12,3 +12,12 @@ Stdlib.Regex.findAllMatches "a\nb" (Stdlib.Regex.Regex { pattern = "^\\w$", opti
 Stdlib.Regex.findAll "aBc ABC" (Stdlib.Regex.escape "abc") = Ok []
 Stdlib.Regex.findAllMatches "aBc ABC" (Stdlib.Regex.Regex { pattern = "abc", options = Stdlib.Regex.Options { caseInsensitive = true, multiline = false } }) |> Stdlib.Result.map (fun ms -> Stdlib.List.map ms (fun m -> m.range.start)) = Ok [0L, 4L]
 Stdlib.Regex.replaceAllWith "a1b2" "(\\d)" (fun m -> "<" + m.text + ">") = Ok "a<1>b<2>"
+Stdlib.Regex.find "x0012" "x[0-9]+|x." = Ok (Some "x0012")
+Stdlib.Regex.findAll "ab" "a|ab" = Ok ["a"]
+Stdlib.Regex.findAll "ab ba" "(b|ab|a)" = Ok ["ab", "b", "a"]
+Stdlib.Regex.findAll "b" ".{0,1}|c{0,1}" = Ok ["b", ""]
+Stdlib.Regex.findAll "ab" "(?:a|ab)(?:c|b)" = Ok ["ab"]
+Stdlib.Regex.find "b" "c*?\\d*(b*?)*" = Ok (Some "")
+Stdlib.Regex.find "b1xxxxcacb" "(c??|\\d*?[^a]|([ab]{2}[^a]+?|x+bc??|\\d*)[^a]??)*" = Ok (Some "")
+Stdlib.Regex.find "x1xc1ax" "[^a]*(c??[^a]\\d*){0,1}(?:(a{1,2}[ab]{0,1}c*?|c{1,2}c{2}[^a]|[^a]{1,2})*?)*|[^a]+?|(?:.(b{0,1})??){2}" = Ok (Some "x1xc1")
+Stdlib.Regex.find "aaa" "(a*)*b|a+" = Ok (Some "aaa")
