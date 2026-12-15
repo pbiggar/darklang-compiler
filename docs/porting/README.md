@@ -25,6 +25,9 @@ line (`Module.assertion@12`). There are no file-level exclusions:
 - `excluded: tag` records an intentional compiler exclusion.
 - `replace: packages/path.dark#Qualified.name reason=tag` selects
   a separately maintained compiler implementation with a checked public contract.
+  A Stdlib replacement says why it stays: `builtin` (dark's declaration wraps a
+  Builtin), `representation` (dark's body cannot run over the compiler's layout),
+  `perf` (native helper, dark's body not yet measured) or `compiler-gap`.
 - `xfail compile: "diagnostic" class=missing-support reason=tag` runs a test that must
   currently fail compilation with the specified diagnostic. `runtime` requires
   a runtime failure instead. Unexpected passes, wrong phases, unrelated output

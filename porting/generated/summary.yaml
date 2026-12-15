@@ -52,12 +52,14 @@ reasons:
     test-diagnostics: 1
     upstream-dependency: 2585
   stdlib:
+    builtin: 191
     compiler-contract: 10
-    compiler-gap: 3
-    compiler-implementation: 374
+    compiler-gap: 13
     compiler-timeout: 1
     constructor-identity: 2
     container-adaptation: 490
+    perf: 148
+    representation: 25
     test-counter: 2
     test-diagnostics: 2
     upstream-dependency: 166

@@ -258,12 +258,14 @@ Tags are defined in [the glossary](../../../porting/compiler-reasons.json).
 | packages | `test-counter` | 1 |
 | packages | `test-diagnostics` | 1 |
 | packages | `upstream-dependency` | 2,585 |
+| stdlib | `builtin` | 191 |
 | stdlib | `compiler-contract` | 10 |
-| stdlib | `compiler-gap` | 3 |
-| stdlib | `compiler-implementation` | 374 |
+| stdlib | `compiler-gap` | 13 |
 | stdlib | `compiler-timeout` | 1 |
 | stdlib | `constructor-identity` | 2 |
 | stdlib | `container-adaptation` | 490 |
+| stdlib | `perf` | 148 |
+| stdlib | `representation` | 25 |
 | stdlib | `test-counter` | 2 |
 | stdlib | `test-diagnostics` | 2 |
 | stdlib | `upstream-dependency` | 166 |

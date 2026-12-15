@@ -28,5 +28,8 @@
   "aot-match-error": "The compiler correctly rejects a non-exhaustive match, invalid pattern, or inconsistent pattern bindings before execution.",
   "aot-arity-error": "The compiler correctly rejects an invalid number of function arguments, type arguments, constructor fields, or callback parameters.",
   "aot-invalid-field": "The compiler correctly rejects invalid record construction, record field access, or tuple indexing.",
-  "aot-invalid-key": "The compiler correctly rejects duplicate literal dictionary keys or keys containing functions."
+  "aot-invalid-key": "The compiler correctly rejects duplicate literal dictionary keys or keys containing functions.",
+  "builtin": "The interpreter declaration wraps a Builtin; the compiler supplies the native implementation.",
+  "representation": "The interpreter body cannot run over the compiler's value layout (DateTime ticks).",
+  "perf": "The compiler implementation uses a native helper; the interpreter body has not yet been measured against it."
 }
