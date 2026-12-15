@@ -17,10 +17,9 @@ All compiler library paths now follow the interpreter's `packages/` owner and
 directory casing. Existing split files and compiler-only helpers remain explicit;
 the move preserves their source bytes and declaration order. Moving files does not advance the
 general historical source baseline or establish compatibility with that pin.
-Option, Result, Tuple2, Tuple3 and Fun are also byte-identical to the
-interpreter revision before the current pin, including their public
-documentation. Pretty, Duration and Retry are no longer copied: the imported
-originals at the pin are selected. These packages use the compiler's existing native dependencies.
+Pretty, Duration, Retry, Tuple2, Tuple3 and Fun are no longer copied: the
+imported originals at the pin are selected. Elsewhere a replacement is kept
+only where it is native or uses the compiler's own representation. These packages use the compiler's existing native dependencies.
 Individual portable functions and types in List, Dict, String, Char, numeric,
 HTTP, HTML, Diff, and JSON modules also track that pin; engine-specific adapters
 remain native. Sqlite contains only the shared cell type and pure accessors,
@@ -99,14 +98,11 @@ fragments use `__` even where the interpreter also has private helpers.
 | `packages/darklang/stdlib/__builtin/__executable.dark` | `Builtin` | Runtime executable path via Linux readlinkat or Darwin proc_info, with captured AT_EXECFN/argv/cwd/PATH fallbacks (`backend/src/Builtins/Builtins.Cli/Libs/Directory.fs`) |
 | `packages/darklang/stdlib/__builtin/__bytes.dark` | `Builtin` | Interpreter Bytes builtins over the native Blob (`backend/src/Builtins/Builtins.Pure/Libs/Bytes.fs`) |
 | `packages/darklang/stdlib/__builtin/__httpClient.dark` | `Builtin` | Interpreter HttpClient request and stream builtins: redirects, retries and the deadline over the native client (`backend/src/Builtins/Builtins.Http.Client/Libs/HttpClient.fs`) |
-| `packages/darklang/stdlib/tuple2.dark` | `Darklang.Stdlib.Tuple2`  | `packages/darklang/stdlib/tuple2.dark` |
-| `packages/darklang/stdlib/tuple3.dark` | `Darklang.Stdlib.Tuple3`  | `packages/darklang/stdlib/tuple3.dark` |
 | `packages/darklang/stdlib/result.dark` | `Darklang.Stdlib.Result`  | `packages/darklang/stdlib/result.dark` |
 | `packages/darklang/stdlib/option.dark` | `Darklang.Stdlib.Option`  | `packages/darklang/stdlib/option.dark` |
 | `packages/darklang/stdlib/list/sortByComparatorHelpers.dark` | `Darklang.Stdlib.List.SortByComparatorHelpers`  | `packages/darklang/stdlib/list.dark` |
 | `packages/darklang/stdlib/list.dark` | `Darklang.Stdlib.List`  | `packages/darklang/stdlib/list.dark` |
 | `packages/darklang/stdlib/__print.dark` | `Darklang.Stdlib`  | `packages/darklang/stdlib/print.dark` |
-| `packages/darklang/stdlib/fun.dark` | `Darklang.Stdlib.Fun`  | `packages/darklang/stdlib/fun.dark` |
 | `packages/darklang/stdlib/float64.dark` | `Darklang.Stdlib.Float64`  | `packages/darklang/stdlib/float64.dark` |
 | `packages/darklang/stdlib/cli/__posix.dark` | `Darklang.Stdlib.Cli.__Posix` | Private native syscall boundary for interpreter POSIX operations |
 | `packages/darklang/stdlib/string/__unicode/__data.dark` | `Darklang.Stdlib.String.__Unicode.__Data`  | Generated compiler Unicode lookup data |
@@ -213,7 +209,6 @@ fragments use `__` even where the interpreter also has private helpers.
 | `packages/darklang/stdlib/http.dark` | `Darklang.Stdlib.Http`  | `packages/darklang/stdlib/http.dark` |
 | `packages/darklang/stdlib/http/request.dark` | `Darklang.Stdlib.Http.Request`  | `packages/darklang/stdlib/http.dark` |
 | `packages/darklang/stdlib/httpclient.dark` | `Darklang.Stdlib.HttpClient`  | `packages/darklang/stdlib/httpclient.dark` |
-| `packages/darklang/stdlib/httpClient/contentType.dark` | `Darklang.Stdlib.HttpClient.ContentType`  | `packages/darklang/stdlib/httpclient.dark` |
 | `packages/darklang/stdlib/httpClient/sse.dark` | `Darklang.Stdlib.HttpClient.Sse`  | `packages/darklang/stdlib/httpclient.dark` |
 | `packages/darklang/stdlib/httpserver.dark` | `Darklang.Stdlib.HttpServer`  | `packages/darklang/stdlib/httpserver.dark` |
 | `packages/darklang/stdlib/__http1Server.dark` | `Darklang.Stdlib.__Http1Server` | Compiler support: bounded persistent HTTP/1.1 server owners and fair plaintext I/O |
@@ -310,9 +305,6 @@ fragments use `__` even where the interpreter also has private helpers.
 | `packages/darklang/stdlib/__x25519.dark` | `Darklang.Stdlib.__X25519`  | Compiler support: RFC 7748 Montgomery ladder over fixed 16-bit field limbs |
 | `packages/darklang/stdlib/list/__skewList.dark` | `Darklang.Stdlib.List`  | Compiler persistent-list representation; package defined in `packages/darklang/stdlib/list.dark` |
 | `packages/darklang/stdlib/list/__listArray.dark` | `Darklang.Stdlib.List`  | Compiler contiguous-list operations; package defined in `packages/darklang/stdlib/list.dark` |
-| `packages/darklang/stdlib/cli/ui/colors.dark` | `Darklang.Stdlib.Cli.UI.Colors`  | `packages/darklang/stdlib/cli/ui/colors.dark` |
-| `packages/darklang/stdlib/cli/ui/textfield.dark` | `Darklang.Stdlib.Cli.UI.TextField`  | `packages/darklang/stdlib/cli/ui/textfield.dark` |
-| `packages/darklang/stdlib/cli/tui/terminalSession/ansi.dark` | `Darklang.Stdlib.Cli.Tui.TerminalSession.Ansi`  | `packages/darklang/stdlib/cli/tui/terminalSession.dark` |
 | `packages/darklang/stdlib/cli/tui/terminalSupport.dark` | `Darklang.Stdlib.Cli.Tui.TerminalSupport` | `packages/darklang/stdlib/cli/tui/terminalSupport.dark` |
 | `packages/darklang/cli/terminal/size.dark` | `Darklang.Cli.Terminal` | Public getSize fragment of `packages/darklang/cli/utils/terminal.dark` |
 | `packages/darklang/cli/terminal/color.dark` | `Darklang.Cli.Terminal` | Public colorEnabled fragment of `packages/darklang/cli/utils/terminal.dark` |
@@ -329,21 +321,14 @@ fragments use `__` even where the interpreter also has private helpers.
 | `packages/darklang/stdlib/cli/os.dark` | `Darklang.Stdlib.Cli.OS`  | `packages/darklang/stdlib/cli/host.dark` |
 | `packages/darklang/stdlib/cli/architecture.dark` | `Darklang.Stdlib.Cli.Architecture`  | `packages/darklang/stdlib/cli/host.dark` |
 | `packages/darklang/stdlib/cli/shell.dark` | `Darklang.Stdlib.Cli.Shell`  | `packages/darklang/stdlib/cli/host.dark` |
-| `packages/darklang/stdlib/cli/host.dark` | `Darklang.Stdlib.Cli.Host`  | `packages/darklang/stdlib/cli/host.dark` |
 | `packages/darklang/stdlib/cli/__args.dark` | `Darklang.Stdlib.Cli.__Args`  | Compiler positional CLI argument helpers |
 | `packages/darklang/stdlib/cli/__nativeRuntime.dark` | `Darklang.Stdlib.Cli` | Private native startup/environment/kernel prototypes |
-| `packages/darklang/stdlib/cli/stdin/key.dark` | `Darklang.Stdlib.Cli.Stdin.Key`  | `packages/darklang/stdlib/cli/stdin.dark` |
-| `packages/darklang/stdlib/cli/stdin/modifiers.dark` | `Darklang.Stdlib.Cli.Stdin.Modifiers`  | `packages/darklang/stdlib/cli/stdin.dark` |
 | `packages/darklang/stdlib/cli/stdin/keyRead.dark` | `Darklang.Stdlib.Cli.Stdin.KeyRead`  | `packages/darklang/stdlib/cli/stdin.dark` |
 | `packages/darklang/stdlib/cli/__stdin.dark` | `Darklang.Stdlib.Cli.__Stdin` | Native shared stdin decoding and terminal key events (`backend/src/Builtins/Builtins.Cli/Libs/Stdin.fs`) |
 | `packages/darklang/stdlib/cli/stdin.dark` | `Darklang.Stdlib.Cli.Stdin`  | `packages/darklang/stdlib/cli/stdin.dark` |
-| `packages/darklang/stdlib/altJson/parseError.dark` | `Darklang.Stdlib.AltJson.ParseError`  | `packages/darklang/stdlib/alt-json.dark` |
 | `packages/darklang/stdlib/altJson.dark` | `Darklang.Stdlib.AltJson`  | `packages/darklang/stdlib/alt-json.dark` |
-| `packages/darklang/stdlib/altJson/helpers.dark` | `Darklang.Stdlib.AltJson.Helpers`  | `packages/darklang/stdlib/alt-json.dark` |
-| `packages/darklang/stdlib/altJson/builder.dark` | `Darklang.Stdlib.AltJson.Builder`  | `packages/darklang/stdlib/alt-json.dark` |
 | `packages/darklang/languageTools/common.dark` | `Darklang.LanguageTools`  | `packages/darklang/languageTools/common.dark` |
 | `packages/darklang/stdlib/json/parseError/jsonPath/part.dark` | `Darklang.Stdlib.Json.ParseError.JsonPath.Part`  | `packages/darklang/stdlib/json.dark` |
-| `packages/darklang/stdlib/json/parseError/jsonPath.dark` | `Darklang.Stdlib.Json.ParseError.JsonPath`  | `packages/darklang/stdlib/json.dark` |
 | `packages/darklang/stdlib/json/parseError.dark` | `Darklang.Stdlib.Json.ParseError`  | `packages/darklang/stdlib/json.dark` |
 | `packages/darklang/stdlib/json.dark` | `Darklang.Stdlib.Json`  | `packages/darklang/stdlib/json.dark` |
 | `packages/darklang/stdlib/test.dark` | `Darklang.Stdlib.Test` | Native runtime-error and equality assertions with statically generated value diagnostics; original Result, pass, fail, expect and all come from the imported source |
