@@ -12,7 +12,7 @@ A run disposition means selected, not a passing execution receipt. Replacement c
 | --- | --- |
 | packages | 2,658 blocked, 5 excluded, 36 replace, 2,213 run |
 | stdlib | 674 blocked, 765 replace, 1,368 run |
-| tests | 28 blocked, 1,848 run, 1,685 xfail |
+| tests | 28 blocked, 1,849 run, 1,684 xfail |
 
 ## Expected test failures
 
@@ -24,7 +24,7 @@ Upstream bugs record interpreter behavior or test expectations that the compiler
 | Class | Compile | Runtime | Total |
 | --- | ---: | ---: | ---: |
 | `aot-rejection` | 185 | 0 | 185 |
-| `missing-support` | 1,416 | 71 | 1,487 |
+| `missing-support` | 1,416 | 70 | 1,486 |
 | `upstream-bug` | 0 | 13 | 13 |
 
 | Class | Reason | Tests |
@@ -35,7 +35,7 @@ Upstream bugs record interpreter behavior or test expectations that the compiler
 | `aot-rejection` | `aot-match-error` | 25 |
 | `aot-rejection` | `aot-name-error` | 8 |
 | `aot-rejection` | `aot-type-error` | 130 |
-| `missing-support` | `compiler-gap` | 187 |
+| `missing-support` | `compiler-gap` | 186 |
 | `missing-support` | `interpreter-fixture` | 1 |
 | `missing-support` | `test-counter` | 7 |
 | `missing-support` | `upstream-dependency` | 1,292 |
@@ -208,7 +208,7 @@ A named test remains one case even when it contains several assertions.
 | [packages/darklang/tests/stdlib/decimal.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/stdlib/decimal.dark) | 3 |
 | [packages/darklang/tests/stdlib/dict.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/stdlib/dict.dark) | 32 |
 | [packages/darklang/tests/stdlib/exec.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/stdlib/exec.dark) | 6 |
-| [packages/darklang/tests/stdlib/float32.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/stdlib/float32.dark) | 6 |
+| [packages/darklang/tests/stdlib/float32.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/stdlib/float32.dark) | 5 |
 | [packages/darklang/tests/stdlib/float64.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/stdlib/float64.dark) | 13 |
 | [packages/darklang/tests/stdlib/http.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/stdlib/http.dark) | 4 |
 | [packages/darklang/tests/stdlib/httpclient.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/stdlib/httpclient.dark) | 2 |
@@ -274,7 +274,7 @@ Tags are defined in [the glossary](../../../porting/compiler-reasons.json).
 | tests | `aot-name-error` | 8 |
 | tests | `aot-type-error` | 130 |
 | tests | `compiler-crash` | 3 |
-| tests | `compiler-gap` | 192 |
+| tests | `compiler-gap` | 191 |
 | tests | `compiler-leak` | 2 |
 | tests | `compiler-timeout` | 1 |
 | tests | `diagnostic-difference` | 15 |
