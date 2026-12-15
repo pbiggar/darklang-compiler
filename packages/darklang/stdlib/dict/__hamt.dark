@@ -415,7 +415,7 @@ let __setHelper<'k, 'v>(node: Dict<k, v>, key: k, keyHash: Int64, value: v, leve
 
 // __setHelper for a node nothing else references once the caller lets go of
 // it: where a node's count is 1, the path is updated in place. A node with
-// another reference, an insert, or a collision node takes the copying path.
+// another reference or a collision node takes the copying path.
 let __setHelperUnique<'k, 'v>(node: Dict<k, v>, key: k, keyHash: Int64, value: v, level: Int64): Dict<k, v> =
     if __dict_is_null<k, v>(node) then Stdlib.Dict.__setHelper<k, v>(node, key, keyHash, value, level, false)
     else
@@ -430,15 +430,32 @@ let __setHelperUnique<'k, 'v>(node: Dict<k, v>, key: k, keyHash: Int64, value: v
             let chunk = Stdlib.Dict.__hashChunk(keyHash, level) in
             let bitmap = __raw_get<Int64>(ptr, 0) in
             let count = Stdlib.Int64.__popcount(bitmap) in
-            if Stdlib.Dict.__hasBit(bitmap, chunk) && __raw_get<Int64>(ptr, 8 + (count * 8)) == 1 then
+            if __raw_get<Int64>(ptr, 8 + (count * 8)) != 1 then Stdlib.Dict.__setHelper<k, v>(node, key, keyHash, value, level, false)
+            else if Stdlib.Dict.__hasBit(bitmap, chunk) then
                 let offset = 8 + (Stdlib.Dict.__childIndex(bitmap, chunk) * 8) in
                 let newChild = Stdlib.Dict.__setHelperUnique<k, v>(__raw_get<Dict<k, v>>(ptr, offset), key, keyHash, value, level + 1) in
                 let _ = __raw_take<Dict<k, v>>(ptr, offset) in
                 let _ = __raw_write_word(ptr, offset, 0) in
                 let _ = __raw_slot_init<Dict<k, v>>(ptr, offset, newChild) in
                 node
-            else Stdlib.Dict.__setHelper<k, v>(node, key, keyHash, value, level, false)
+            else
+                // The children move to a node one slot bigger. The old node
+                // keeps null slots, so the caller's release frees only it.
+                let idx = Stdlib.Dict.__childIndex(bitmap, chunk) in
+                let newNode = Stdlib.Dict.__allocInternal(Stdlib.Dict.__setBit(bitmap, chunk), count + 1) in
+                let _ = Stdlib.Dict.__moveChildren(ptr, newNode, idx, 0, count) in
+                let _ = __raw_slot_init<Dict<k, v>>(newNode, 8 + (idx * 8), Stdlib.Dict.__allocLeaf<k, v>(key, value)) in
+                Stdlib.Dict.__setTag<k, v>(newNode, 1)
         else Stdlib.Dict.__setHelper<k, v>(node, key, keyHash, value, level, false)
+
+let __moveChildren(oldPtr: RawPtr, newPtr: RawPtr, insertIdx: Int64, i: Int64, count: Int64): Unit =
+    if i < count then
+        let oldOffset = 8 + (i * 8) in
+        let newOffset = if i < insertIdx then oldOffset else oldOffset + 8 in
+        let _ = __raw_write_word(newPtr, newOffset, __raw_get<Int64>(oldPtr, oldOffset)) in
+        let _ = __raw_write_word(oldPtr, oldOffset, 0) in
+        Stdlib.Dict.__moveChildren(oldPtr, newPtr, insertIdx, i + 1, count)
+    else ()
 
 // Expand a leaf to an internal node when two keys collide
 let __expandLeaf<'k, 'v>(key1: k, key1Hash: Int64, val1: v, key2: k, key2Hash: Int64, val2: v, level: Int64): Dict<k, v> =
