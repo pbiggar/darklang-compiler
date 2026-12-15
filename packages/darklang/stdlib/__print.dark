@@ -9,7 +9,3 @@ let print(str: String): Unit =
 let printLine(str: String): Unit =
     let _ = Builtin.printLine(Stdlib.__Console.forFd(1, str)) in
     ()
-
-let printLines(lines: List<String>): Unit =
-    let _ = Stdlib.List.iter(lines, Stdlib.printLine) in
-    ()

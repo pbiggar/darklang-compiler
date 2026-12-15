@@ -2980,7 +2980,6 @@ packages/darklang/stdlib/print.dark	Darklang.Stdlib.print	replace: packages/dark
 packages/darklang/stdlib/print.dark	Darklang.Stdlib.printLine	replace: packages/darklang/stdlib/__print.dark#Darklang.Stdlib.printLine reason=compiler-implementation
 packages/darklang/stdlib/print.dark	Darklang.Stdlib.printErrorLine	blocked: upstream-dependency diagnostic="Darklang.Stdlib.printErrorLine: Unknown function or value 'Builtin.printErrorLine'"
 packages/darklang/stdlib/print.dark	Darklang.Stdlib.printError	blocked: upstream-dependency diagnostic="Darklang.Stdlib.printError: Unknown function or value 'Builtin.printError'"
-packages/darklang/stdlib/print.dark	Darklang.Stdlib.printLines	replace: packages/darklang/stdlib/__print.dark#Darklang.Stdlib.printLines reason=compiler-implementation
 packages/darklang/stdlib/result.dark	Darklang.Stdlib.Result.and	replace: packages/darklang/stdlib/result.dark#Darklang.Stdlib.Result.and reason=compiler-implementation
 packages/darklang/stdlib/result.dark	Darklang.Stdlib.Result.or	replace: packages/darklang/stdlib/result.dark#Darklang.Stdlib.Result.or reason=compiler-implementation
 packages/darklang/stdlib/stream.dark	Darklang.Stdlib.Stream.fromList	replace: packages/darklang/stdlib/stream.dark#Darklang.Stdlib.Stream.fromList reason=compiler-implementation
