@@ -6,8 +6,6 @@
 
 module Darklang.Stdlib.AltJson
 
-type Json = Null | Bool of Bool | Integer of Int64 | Float of Float | String of String | Array of List<Stdlib.AltJson.Json> | Object of List<(String * Stdlib.AltJson.Json)>
-
 
 type __InternalRawJson = RawNull of raw: String | RawBool of value: Bool * raw: String | RawNumber of lexeme: String * raw: String | RawString of value: String * raw: String | RawArray of values: List<Stdlib.AltJson.__InternalRawJson> * raw: String | RawObject of fields: List<(String * Stdlib.AltJson.__InternalRawJson)> * raw: String
 
