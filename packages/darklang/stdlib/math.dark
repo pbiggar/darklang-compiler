@@ -3,11 +3,6 @@
 module Darklang.Stdlib.Math
 
 
-let degrees(angleInDegrees: Float): Float =
-  (angleInDegrees * Stdlib.Math.pi)
-  |> (/) 180.0
-
-
 // sin and cos as glibc 2.39 computes them with FMA, which is what .NET's Math.Sin
 // and Math.Cos return under the interpreter on Linux x64 (and what the same
 // source gives on arm64, where GCC contracts too): the table-driven kernels of

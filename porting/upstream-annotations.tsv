@@ -2953,7 +2953,6 @@ packages/darklang/stdlib/list.dark	Darklang.Stdlib.List.getAt	replace: packages/
 packages/darklang/stdlib/list.dark	Darklang.Stdlib.List.setAt	replace: packages/darklang/stdlib/list.dark#Darklang.Stdlib.List.setAt reason=compiler-implementation
 packages/darklang/stdlib/list.dark	Darklang.Stdlib.List.randomElement	replace: packages/darklang/stdlib/list.dark#Darklang.Stdlib.List.randomElement reason=compiler-implementation
 packages/darklang/stdlib/list.dark	Darklang.Stdlib.List.shuffle	blocked: upstream-dependency diagnostic="Darklang.Stdlib.List.shuffle: Unknown function or value 'Stdlib.Dict.fromEntries'"
-packages/darklang/stdlib/math.dark	Darklang.Stdlib.Math.degrees	replace: packages/darklang/stdlib/math.dark#Darklang.Stdlib.Math.degrees reason=compiler-implementation
 packages/darklang/stdlib/math.dark	Darklang.Stdlib.Math.cos	replace: packages/darklang/stdlib/math.dark#Darklang.Stdlib.Math.cos reason=compiler-implementation
 packages/darklang/stdlib/math.dark	Darklang.Stdlib.Math.sin	replace: packages/darklang/stdlib/math.dark#Darklang.Stdlib.Math.sin reason=compiler-implementation
 packages/darklang/stdlib/math.dark	Darklang.Stdlib.Math.tan	replace: packages/darklang/stdlib/math.dark#Darklang.Stdlib.Math.tan reason=compiler-implementation
