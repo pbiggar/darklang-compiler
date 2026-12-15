@@ -734,6 +734,16 @@ Stdlib.Float64.toBits (Stdlib.Float64.fromBits 9218868437227405311UL) = 92188684
 Stdlib.Float64.toBits (Stdlib.Float64.fromBits 4614256656552045848UL) = 4614256656552045848UL
 Stdlib.Float64.fromBits 9218868437227405312UL = Builtin.testInfinity
 Stdlib.Float64.isNaN (Stdlib.Float64.fromBits 9218868437227405313UL) = true
+Stdlib.Float64.toBits (Stdlib.Float64.fromBits 9218868437227405313UL) = 9218868437227405313UL
+Stdlib.Float64.toBits (Stdlib.Float64.fromBits 18444492273895866369UL) = 18444492273895866369UL
+
+// A Float32 NaN keeps its sign and payload, as under dark run.
+Stdlib.Float32.toBits (Stdlib.Float32.fromBits 2143289345ul) = 2143289345ul
+Stdlib.Float32.toBits (Stdlib.Float32.fromBits 4290772992ul) = 4290772992ul
+Stdlib.Float32.toBits (Stdlib.Float32.fromBits 2139095041ul) = 2139095041ul
+Stdlib.Float32.toBits (Stdlib.Float32.fromBits 4294967295ul) = 4294967295ul
+Stdlib.Float32.isNaN (Stdlib.Float32.fromBits 2143289345ul) = true
+Stdlib.Float32.toBits (0.0f32 / 0.0f32) = 4290772992ul
 
 // A negative whole exponent whose positive power overflows still reaches the
 // smallest subnormals.

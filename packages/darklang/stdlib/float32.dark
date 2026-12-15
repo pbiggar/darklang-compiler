@@ -156,7 +156,12 @@ let __display(value: Float32): String =
 let toBits(a: Float32): UInt32 =
     let f = Stdlib.Float32.toFloat64(a) in
     let sign = if Stdlib.Float64.__isNegative(f) then 2147483648u32 else 0u32 in
-    if f != f then 2143289344u32 + sign
+    if f != f then
+        // a Float32 NaN sits in a Float64 NaN's top 23 fraction bits, as widening puts it
+        let payload = Stdlib.UInt64.bitwiseAnd(Stdlib.UInt64.shiftRight(Stdlib.Float64.toBits(f), 29u64), 8388607u64) in
+        match Stdlib.UInt32.fromUInt64(if payload == 0u64 then 4194304u64 else payload) with
+        | Some(p) -> 2139095040u32 + p + sign
+        | None -> Builtin.crash("Float32.toBits: NaN payload out of range")
     else if Stdlib.Float64.__isInfinite(f) then 2139095040u32 + sign
     else if f == 0.0 then sign
     else
@@ -178,17 +183,22 @@ let fromBits(bits: UInt32): Float32 =
     let negative = Stdlib.UInt32.shiftRight(bits, 31u32) == 1u32 in
     let rawExponent = Stdlib.UInt32.bitwiseAnd(Stdlib.UInt32.shiftRight(bits, 23u32), 255u32) in
     let mantissa = Stdlib.Int.fromUInt32(Stdlib.UInt32.bitwiseAnd(bits, 8388607u32)) in
-    let magnitude =
-        if rawExponent == 255u32 then
-            if mantissa == Stdlib.Int.fromInt64(0) then Stdlib.Float64.__infinity() else Stdlib.Float64.__nan()
-        else if rawExponent == 0u32 then
-            Stdlib.Float64.__scaleByPowerOfTwo(Stdlib.Int.toFloat64(mantissa), -149)
-        else
-            let e = Stdlib.Int64.fromUInt32(rawExponent) in
-            Stdlib.Float64.__scaleByPowerOfTwo(
-                Stdlib.Int.toFloat64(Stdlib.Int.add(mantissa, Stdlib.Float64.__powerOfTwo(23))),
-                e - 150) in
-    FLOAT32(if negative then 0.0 - magnitude else magnitude)
+    if rawExponent == 255u32 && mantissa != Stdlib.Int.fromInt64(0) then
+        let wide = Stdlib.UInt64.fromUInt32(bits) in
+        let sign = Stdlib.UInt64.shiftLeft(Stdlib.UInt64.shiftRight(wide, 31u64), 63u64) in
+        let payload = Stdlib.UInt64.shiftLeft(Stdlib.UInt64.bitwiseAnd(wide, 8388607u64), 29u64) in
+        FLOAT32(Stdlib.Float64.fromBits(sign + 9218868437227405312u64 + payload))
+    else
+        let magnitude =
+            if rawExponent == 255u32 then Stdlib.Float64.__infinity()
+            else if rawExponent == 0u32 then
+                Stdlib.Float64.__scaleByPowerOfTwo(Stdlib.Int.toFloat64(mantissa), -149)
+            else
+                let e = Stdlib.Int64.fromUInt32(rawExponent) in
+                Stdlib.Float64.__scaleByPowerOfTwo(
+                    Stdlib.Int.toFloat64(Stdlib.Int.add(mantissa, Stdlib.Float64.__powerOfTwo(23))),
+                    e - 150) in
+        FLOAT32(if negative then 0.0 - magnitude else magnitude)
 
 let sqrt(a: Float32): Float32 = Stdlib.Float32.fromFloat64(Stdlib.Float64.sqrt(Stdlib.Float32.toFloat64(a)))
 

@@ -5620,7 +5620,6 @@ packages/darklang/tests/stdlib/exec.dark	Darklang.Stdlib.Exec.Tests.stopAnUnknow
 packages/darklang/tests/stdlib/exec.dark	Darklang.Stdlib.Exec.Tests.parallelMap	xfail compile: "Unknown function or value 'Stdlib.Exec.parallelMap'" class=missing-support reason=upstream-dependency
 packages/darklang/tests/stdlib/exec.dark	Darklang.Stdlib.Exec.Tests.parallelMapOutlivesProcessTable	xfail compile: "Unknown function or value 'Stdlib.Exec.parallelMap'" class=missing-support reason=upstream-dependency
 packages/darklang/tests/stdlib/exec.dark	Darklang.Stdlib.Exec.Tests.parallelMapRunsConcurrently	xfail compile: "Unknown function or value 'Stdlib.Exec.parallelMap'" class=missing-support reason=upstream-dependency
-packages/darklang/tests/stdlib/float32.dark	Darklang.Stdlib.Float32.Tests.bits	xfail runtime: "false" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/float32.dark	Darklang.Stdlib.Float32.Tests.patternMatch	xfail compile: "can't compile: uses a Float32 literal pattern, which this compiler does not support" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/float32.dark	Darklang.Stdlib.Float32.Tests.logAndExp	xfail compile: "Unknown function or value 'Stdlib.Float32.log'" class=missing-support reason=upstream-dependency
 packages/darklang/tests/stdlib/float32.dark	Darklang.Stdlib.Float32.Tests.truncateRejectsNan	xfail runtime: "Encountered an out-of-range integer value" class=missing-support reason=compiler-gap
