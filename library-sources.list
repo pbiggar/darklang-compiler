@@ -35,8 +35,6 @@ packages/darklang/stdlib/__builtin/__terminal.dark
 packages/darklang/stdlib/__builtin/__stdin.dark
 packages/darklang/stdlib/__builtin/__buildInfo.dark
 packages/darklang/stdlib/__builtin/__executable.dark
-packages/darklang/stdlib/tuple2.dark
-packages/darklang/stdlib/tuple3.dark
 packages/darklang/stdlib/result.dark
 packages/darklang/stdlib/option.dark
 packages/darklang/stdlib/list/sortByComparatorHelpers.dark
