@@ -108,46 +108,6 @@ trait Display<'a> =
 // next move. Not for now; the generics are the point of the feature and seven copies of each was
 // the thing worth deleting.
 
-/// The larger of two values of any type with a `Compare` impl
-let max<'a: Compare>(a: 'a, b: 'a): 'a = if a > b then a else b
-
-
-/// The smaller of two values of any type with a `Compare` impl
-let min<'a: Compare>(a: 'a, b: 'a): 'a = if a < b then a else b
-
-
-/// The distance of <param value> from zero. A fixed-width minimum wraps back to itself, since it
-/// has no positive counterpart: `abs -128y` is `-128y`.
-let abs<'a: Compare + Negate + Zero>(value: 'a): 'a =
-  if value < Zero.zero() then -value else value
-
-
-/// <param value> held between the two limits, whichever order they are given in. A NaN limit
-/// compares false against everything, so the value comes back unclamped;
-/// <fn Float64.clampRefusingNaN> returns a Result instead when that is the wrong answer.
-let clamp<'a: Compare>(value: 'a, limitA: 'a, limitB: 'a): 'a =
-  let low = if limitA < limitB then limitA else limitB
-  let high = if limitA > limitB then limitA else limitB
-  if value < low then low
-  else if value > high then high
-  else value
-
-
-/// <param xs> added up from <param seed>: `Stdlib.sum 0L [ 1L, 2L ]` is `3L`. The seed is what
-/// `[]` sums to, which is why it is an argument and not `Zero.zero`.
-let sum<'a: Add>(seed: 'a, xs: List<'a>): 'a =
-  Stdlib.List.fold(xs, seed, fun(acc, x) -> acc + x)
-
-
-/// <param xs> multiplied together from <param seed>, for any type with a `Multiply`
-let product<'a: Multiply>(seed: 'a, xs: List<'a>): 'a =
-  Stdlib.List.fold(xs, seed, fun(acc, x) -> acc * x)
-
-
-/// <param v> as text for a person, for any type with a `Display`. <fn Stdlib.inspect>
-/// shows any value.
-let display<'a: Display>(v: 'a): String = Display.display(v)
-
 
 /// <param value> for a developer: its structure, with quotes on strings, as `dark eval`
 /// prints it. Each use is specialized to the value renderer for its type.

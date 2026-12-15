@@ -11,7 +11,6 @@ impl Stdlib.Display for Uuid =
 // 04fbe9dcc995c6188757d583e273cbd30a3e2d3d. UUID is represented by the
 // root UUID(UInt128) sum rather than by a String alias.
 
-type ParseError = | BadFormat
 
 let __isHexByte(byte: Int64): Bool =
     (byte >= 48 && byte <= 57) ||
