@@ -538,3 +538,7 @@ Stdlib.String.padEnd "hello" ' ' 5L = "hello"
 Stdlib.String.padEnd "hello" ' ' 3L = "hello"
 Stdlib.String.padEnd "5" '0' 3L = "500"
 Stdlib.String.padEnd "42" '0' 5L = "42000"
+
+// A Char maps by Unicode's simple mapping, one Char to one, as dark run does.
+Stdlib.String.map "ᾳᾀᾈῃῳᾲßİıΐ" (fun c -> Stdlib.Char.toUppercase c) = "ᾼᾈᾈῌῼᾲßİIΐ"
+Stdlib.String.map "İᾈẞΣ" (fun c -> Stdlib.Char.toLowercase c) = "iᾀßσ"
