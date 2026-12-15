@@ -2645,15 +2645,10 @@ packages/darklang/stdlib/hostAwait.dark	Darklang.Stdlib.Host.Event	blocked: upst
 packages/darklang/stdlib/hostAwait.dark	Darklang.Stdlib.Host.Awaited	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Host.Awaited: Unknown type 'Event'"
 packages/darklang/stdlib/hostAwait.dark	Darklang.Stdlib.Host.begin	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Host.begin: Unknown function or value 'currentWatch'"
 packages/darklang/stdlib/hostAwait.dark	Darklang.Stdlib.Host.await	blocked: upstream-dependency diagnostic="Unknown type 'Event'"
-packages/darklang/stdlib/html.dark	Darklang.Stdlib.Html.voidElements	replace: packages/darklang/stdlib/html.dark#Darklang.Stdlib.Html.voidElements reason=compiler-implementation
-packages/darklang/stdlib/html.dark	Darklang.Stdlib.Html.escapeHtml	replace: packages/darklang/stdlib/html.dark#Darklang.Stdlib.Html.escapeHtml reason=compiler-implementation
-packages/darklang/stdlib/html.dark	Darklang.Stdlib.Html.htmlTagNode	replace: packages/darklang/stdlib/html.dark#Darklang.Stdlib.Html.htmlTagNode reason=compiler-implementation
 packages/darklang/stdlib/html.dark	Darklang.Stdlib.Html.nodeToString	replace: packages/darklang/stdlib/html.dark#Darklang.Stdlib.Html.nodeToString reason=compiler-implementation
 packages/darklang/stdlib/html.dark	Darklang.Stdlib.Html.comment	replace: packages/darklang/stdlib/html.dark#Darklang.Stdlib.Html.comment reason=compiler-implementation
 packages/darklang/stdlib/html.dark	Darklang.Stdlib.Html.style	replace: packages/darklang/stdlib/html.dark#Darklang.Stdlib.Html.style reason=compiler-implementation
-packages/darklang/stdlib/html.dark	Darklang.Stdlib.Html.dataAttr	replace: packages/darklang/stdlib/html.dark#Darklang.Stdlib.Html.dataAttr reason=compiler-implementation
 packages/darklang/stdlib/html.dark	Darklang.Stdlib.Html.br	replace: packages/darklang/stdlib/html.dark#Darklang.Stdlib.Html.br reason=compiler-implementation
-packages/darklang/stdlib/html.dark	Darklang.Stdlib.Html.document	replace: packages/darklang/stdlib/html.dark#Darklang.Stdlib.Html.document reason=compiler-implementation
 packages/darklang/stdlib/http.dark	Darklang.Stdlib.Http.Request	replace: packages/darklang/stdlib/http.dark#Darklang.Stdlib.Http.Request reason=compiler-implementation
 packages/darklang/stdlib/http.dark	Darklang.Stdlib.Http.parseQueryString	replace: packages/darklang/stdlib/http.dark#Darklang.Stdlib.Http.parseQueryString reason=compiler-implementation
 packages/darklang/stdlib/http.dark	Darklang.Stdlib.Http.parseHeaders	replace: packages/darklang/stdlib/http.dark#Darklang.Stdlib.Http.parseHeaders reason=compiler-implementation

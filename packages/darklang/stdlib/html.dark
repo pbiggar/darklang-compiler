@@ -3,22 +3,6 @@
 module Darklang.Stdlib.Html
 
 
-val voidElements =
-    [ "area", "base", "br", "col", "command", "embed", "hr", "img",
-      "input", "keygen", "link", "meta", "param", "source", "track", "wbr" ]
-
-let escapeHtml(str: String): String =
-    Stdlib.String.replaceAll(Stdlib.String.replaceAll(Stdlib.String.replaceAll(Stdlib.String.replaceAll(Stdlib.String.replaceAll(str, "&", "&amp;"), "<", "&lt;"), ">", "&gt;"), "\"", "&quot;"), "'", "&#x27;")
-
-
-let htmlTagNode(name: String, attrs: Stdlib.Html.Attributes, children: List<Stdlib.Html.Node>): Stdlib.Html.Node =
-    Stdlib.Html.Node.HtmlTag(
-        Stdlib.Html.HtmlTag {
-            name = name,
-            attrs = attrs,
-            children = children
-        })
-
 let __attributeToString(attr: (String * Stdlib.Option.Option<String>)): String =
     match attr with
     | (key, Some(value)) -> key + "=\"" + Stdlib.Html.escapeHtml(value) + "\""
@@ -62,13 +46,7 @@ let style(properties: List<(String * String)>): (String * Stdlib.Option.Option<S
         Stdlib.List.map(properties, Stdlib.Html.__styleProperty) in
     ("style", Some(Stdlib.String.join(rendered, "; ")))
 
-let dataAttr(name: String, value: String): (String * Stdlib.Option.Option<String>) =
-    ("data-" + name, Some(value))
 
 let __emptyAttributes(): Stdlib.Html.Attributes = []
 
 let br(): Stdlib.Html.Node = Stdlib.Html.htmlTagNode("br", Stdlib.Html.__emptyAttributes(), [])
-
-let document(nodes: List<Stdlib.Html.Node>): String =
-    "<!DOCTYPE html>" +
-    Stdlib.String.join(Stdlib.List.map(nodes, Stdlib.Html.nodeToString), "")
