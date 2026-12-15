@@ -33,12 +33,12 @@ dispositions:
     run: 2213
   stdlib:
     blocked: 674
-    replace: 765
-    run: 1368
+    replace: 376
+    run: 1757
   tests:
     blocked: 28
-    run: 1850
-    xfail: 1683
+    run: 1853
+    xfail: 1680
 reasons:
   packages:
     aot-type-error: 10
@@ -54,7 +54,7 @@ reasons:
   stdlib:
     compiler-contract: 10
     compiler-gap: 3
-    compiler-implementation: 763
+    compiler-implementation: 374
     compiler-timeout: 1
     constructor-identity: 2
     container-adaptation: 490
@@ -69,7 +69,7 @@ reasons:
     aot-name-error: 8
     aot-type-error: 130
     compiler-crash: 3
-    compiler-gap: 190
+    compiler-gap: 187
     compiler-leak: 2
     compiler-timeout: 1
     diagnostic-difference: 15
@@ -118,9 +118,9 @@ expected_failures:
   missing-support:
     phases:
       compile: 1416
-      runtime: 69
+      runtime: 66
     reasons:
-      compiler-gap: 185
+      compiler-gap: 182
       interpreter-fixture: 1
       test-counter: 7
       upstream-dependency: 1292
@@ -290,7 +290,7 @@ expected_failures:
       upstream/packages/darklang/tests/stdlib/float64.dark: 13
       upstream/packages/darklang/tests/stdlib/http.dark: 4
       upstream/packages/darklang/tests/stdlib/httpclient.dark: 2
-      upstream/packages/darklang/tests/stdlib/httpserver.dark: 3
+      upstream/packages/darklang/tests/stdlib/httpserver.dark: 1
       upstream/packages/darklang/tests/stdlib/ints/bigInt.dark: 5
       upstream/packages/darklang/tests/stdlib/ints/int128.dark: 1
       upstream/packages/darklang/tests/stdlib/ints/int64.dark: 2
@@ -306,7 +306,7 @@ expected_failures:
       upstream/packages/darklang/tests/stdlib/result.dark: 1
       upstream/packages/darklang/tests/stdlib/sse.dark: 10
       upstream/packages/darklang/tests/stdlib/stream.dark: 7
-      upstream/packages/darklang/tests/stdlib/string.dark: 3
+      upstream/packages/darklang/tests/stdlib/string.dark: 2
       upstream/packages/darklang/tests/stdlib/test.dark: 6
       upstream/packages/darklang/tests/stdlib/url.dark: 13
   upstream-bug:
