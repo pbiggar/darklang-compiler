@@ -17,6 +17,3 @@ let __barInt(current: Int, total: Int, label: String): Unit =
         if total64 == 0 then 0 else (current64 * 100) / total64 in
     let _ = Builtin.print($"\r[{filledStr}{emptyStr}] {Stdlib.Int64.toString pct}% {label}") in
     if current64 >= total64 then Builtin.printLine("") else ()
-
-let bar(current: Int64, total: Int64, label: String): Unit =
-  Stdlib.Cli.UI.Progress.__barInt(Stdlib.Int.fromInt64(current), Stdlib.Int.fromInt64(total), label)

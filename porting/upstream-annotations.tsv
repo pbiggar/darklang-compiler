@@ -2910,7 +2910,6 @@ packages/darklang/stdlib/char.dark	Darklang.Stdlib.Char.impl Display for Char.di
 packages/darklang/stdlib/char.dark	Darklang.Stdlib.Char.fromCodepoint	replace: packages/darklang/stdlib/char.dark#Darklang.Stdlib.Char.fromCodepoint reason=builtin
 packages/darklang/stdlib/cli/host.dark	Darklang.Stdlib.Cli.OS.getOS	replace: packages/darklang/stdlib/cli/os.dark#Darklang.Stdlib.Cli.OS.getOS reason=builtin
 packages/darklang/stdlib/cli/host.dark	Darklang.Stdlib.Cli.Architecture.getArchitecture	replace: packages/darklang/stdlib/cli/architecture.dark#Darklang.Stdlib.Cli.Architecture.getArchitecture reason=builtin
-packages/darklang/stdlib/cli/host.dark	Darklang.Stdlib.Cli.Shell.getDefaultShell	replace: packages/darklang/stdlib/cli/shell.dark#Darklang.Stdlib.Cli.Shell.getDefaultShell reason=perf
 packages/darklang/stdlib/cli/log.dark	Darklang.Stdlib.Cli.Log.info	replace: packages/darklang/stdlib/cli/log.dark#Darklang.Stdlib.Cli.Log.info reason=perf
 packages/darklang/stdlib/cli/log.dark	Darklang.Stdlib.Cli.Log.warn	replace: packages/darklang/stdlib/cli/log.dark#Darklang.Stdlib.Cli.Log.warn reason=perf
 packages/darklang/stdlib/cli/log.dark	Darklang.Stdlib.Cli.Log.error	replace: packages/darklang/stdlib/cli/log.dark#Darklang.Stdlib.Cli.Log.error reason=perf
@@ -2987,7 +2986,6 @@ packages/darklang/stdlib/cli/ui/node.dark	Darklang.Stdlib.Cli.UI.Node.toSpans	bl
 packages/darklang/stdlib/cli/ui/node.dark	Darklang.Stdlib.Cli.UI.Node.toRows	blocked: upstream-dependency diagnostic="Unknown type 'Node'"
 packages/darklang/stdlib/cli/ui/node.dark	Darklang.Stdlib.Cli.UI.Node.toLines	blocked: upstream-dependency diagnostic="Unknown type 'Node'"
 packages/darklang/stdlib/cli/ui/node.dark	Darklang.Stdlib.Cli.UI.Node.rowOf	blocked: upstream-dependency diagnostic="Unknown type 'Node'"
-packages/darklang/stdlib/cli/ui/progress.dark	Darklang.Stdlib.Cli.UI.Progress.bar	replace: packages/darklang/stdlib/cli/ui/progress.dark#Darklang.Stdlib.Cli.UI.Progress.bar reason=perf
 packages/darklang/stdlib/cli/ui/prompt.dark	Darklang.Stdlib.Cli.UI.Prompt.canAsk	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Cli.UI.Prompt.canAsk: Unknown function or value 'Stdlib.Cli.Sys.isTerminal'"
 packages/darklang/stdlib/cli/ui/prompt.dark	Darklang.Stdlib.Cli.UI.Prompt.ask	blocked: compiler-contract diagnostic="Replacement contract mismatch: upstream String -> Darklang.Stdlib.Option.Option<String>, replacement String -> String"
 packages/darklang/stdlib/cli/ui/prompt.dark	Darklang.Stdlib.Cli.UI.Prompt.confirm	replace: packages/darklang/stdlib/cli/ui/prompt.dark#Darklang.Stdlib.Cli.UI.Prompt.confirm reason=perf
