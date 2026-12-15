@@ -4,9 +4,6 @@
 
 module Darklang.Stdlib.UInt64
 
-type ParseError =
-  | BadFormat
-  | OutOfRange
 
 // Stdlib.UInt64 - Integer operations
 
@@ -24,7 +21,6 @@ let min(a: UInt64, b: UInt64): UInt64 = if a < b then a else b
 
 let modulo(a: UInt64, b: UInt64): UInt64 = a % b
 let mod(a: UInt64, b: UInt64): UInt64 = a % b
-
 
 
 let __powerLoop(base: UInt64, exponent: UInt64, result: UInt64): UInt64 =
@@ -94,7 +90,6 @@ let __fromIntUnchecked(value: Int): UInt64 =
     | None -> Builtin.crash("Internal UInt64 conversion invariant failed")
 let random(start: UInt64, finish: UInt64): UInt64 = Stdlib.UInt64.__fromIntUnchecked(Stdlib.Int.random(Stdlib.Int.fromUInt64(start), Stdlib.Int.fromUInt64(finish)))
 let toFloat64(value: UInt64): Float = Stdlib.Int.toFloat64(Stdlib.Int.fromUInt64(value))
-let sqrt(value: UInt64): Float = Stdlib.Float64.sqrt(Stdlib.UInt64.toFloat64(value))
 let fromFloat64(a: Float): Stdlib.Option.Option<UInt64> =
   if Float64.isFinite(a) then
     a |> Stdlib.Int.fromFloat64 |> Stdlib.Int.toUInt64

@@ -4,9 +4,6 @@
 
 module Darklang.Stdlib.Int64
 
-type ParseError =
-  | BadFormat
-  | OutOfRange
 
 // Stdlib.Int64 - Integer operations
 
@@ -156,7 +153,6 @@ let __fromIntUnchecked(value: Int): Int64 =
     | None -> Builtin.crash("Internal Int64 conversion invariant failed")
 let random(start: Int64, finish: Int64): Int64 = Stdlib.Int64.__fromIntUnchecked(Stdlib.Int.random(Stdlib.Int.fromInt64(start), Stdlib.Int.fromInt64(finish)))
 let toFloat64(value: Int64): Float = Stdlib.Int.toFloat64(Stdlib.Int.fromInt64(value))
-let sqrt(value: Int64): Float = Stdlib.Float64.sqrt(Stdlib.Int64.toFloat64(value))
 let parse(value: String): Stdlib.Result.Result<Int64, Stdlib.Int64.ParseError> =
     match Stdlib.Int.parse(value) with
     | Error(_) -> Error(Stdlib.Int64.ParseError.BadFormat)
@@ -233,4 +229,3 @@ impl Stdlib.Zero for Int64 =
 
 impl Stdlib.One for Int64 =
   let one(): Int64 = 1
-
