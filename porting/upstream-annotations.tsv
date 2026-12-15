@@ -2635,18 +2635,12 @@ packages/darklang/stdlib/html.dark	Darklang.Stdlib.Html.nodeToString	replace: pa
 packages/darklang/stdlib/html.dark	Darklang.Stdlib.Html.comment	replace: packages/darklang/stdlib/html.dark#Darklang.Stdlib.Html.comment reason=compiler-implementation
 packages/darklang/stdlib/html.dark	Darklang.Stdlib.Html.style	replace: packages/darklang/stdlib/html.dark#Darklang.Stdlib.Html.style reason=compiler-implementation
 packages/darklang/stdlib/html.dark	Darklang.Stdlib.Html.br	replace: packages/darklang/stdlib/html.dark#Darklang.Stdlib.Html.br reason=compiler-implementation
-packages/darklang/stdlib/http.dark	Darklang.Stdlib.Http.Request	replace: packages/darklang/stdlib/http.dark#Darklang.Stdlib.Http.Request reason=compiler-implementation
 packages/darklang/stdlib/http.dark	Darklang.Stdlib.Http.parseQueryString	replace: packages/darklang/stdlib/http.dark#Darklang.Stdlib.Http.parseQueryString reason=compiler-implementation
 packages/darklang/stdlib/http.dark	Darklang.Stdlib.Http.parseHeaders	replace: packages/darklang/stdlib/http.dark#Darklang.Stdlib.Http.parseHeaders reason=compiler-implementation
 packages/darklang/stdlib/http.dark	Darklang.Stdlib.Http.urlDecode	replace: packages/darklang/stdlib/http.dark#Darklang.Stdlib.Http.urlDecode reason=compiler-implementation
 packages/darklang/stdlib/http.dark	Darklang.Stdlib.Http.Request.queryParams	replace: packages/darklang/stdlib/http/request.dark#Darklang.Stdlib.Http.Request.queryParams reason=compiler-implementation
-packages/darklang/stdlib/http.dark	Darklang.Stdlib.Http.Request.header	replace: packages/darklang/stdlib/http/request.dark#Darklang.Stdlib.Http.Request.header reason=compiler-implementation
 packages/darklang/stdlib/http.dark	Darklang.Stdlib.Http.Request.queryParam	replace: packages/darklang/stdlib/http/request.dark#Darklang.Stdlib.Http.Request.queryParam reason=compiler-implementation
-packages/darklang/stdlib/http.dark	Darklang.Stdlib.Http.Response	replace: packages/darklang/stdlib/http.dark#Darklang.Stdlib.Http.Response reason=compiler-implementation
 packages/darklang/stdlib/http.dark	Darklang.Stdlib.Http.success	replace: packages/darklang/stdlib/http.dark#Darklang.Stdlib.Http.success reason=compiler-implementation
-packages/darklang/stdlib/http.dark	Darklang.Stdlib.Http.responseWithHtml	replace: packages/darklang/stdlib/http.dark#Darklang.Stdlib.Http.responseWithHtml reason=compiler-implementation
-packages/darklang/stdlib/http.dark	Darklang.Stdlib.Http.responseWithText	replace: packages/darklang/stdlib/http.dark#Darklang.Stdlib.Http.responseWithText reason=compiler-implementation
-packages/darklang/stdlib/http.dark	Darklang.Stdlib.Http.responseWithJson	replace: packages/darklang/stdlib/http.dark#Darklang.Stdlib.Http.responseWithJson reason=compiler-implementation
 packages/darklang/stdlib/http.dark	Darklang.Stdlib.Http.redirectTo	replace: packages/darklang/stdlib/http.dark#Darklang.Stdlib.Http.redirectTo reason=compiler-implementation
 packages/darklang/stdlib/http.dark	Darklang.Stdlib.Http.badRequest	replace: packages/darklang/stdlib/http.dark#Darklang.Stdlib.Http.badRequest reason=compiler-implementation
 packages/darklang/stdlib/http.dark	Darklang.Stdlib.Http.notFound	replace: packages/darklang/stdlib/http.dark#Darklang.Stdlib.Http.notFound reason=compiler-implementation
@@ -2662,10 +2656,6 @@ packages/darklang/stdlib/httpclient.dark	Darklang.Stdlib.HttpClient.basicAuth	re
 packages/darklang/stdlib/httpclient.dark	Darklang.Stdlib.HttpClient.Sse.ParseState	blocked: compiler-contract diagnostic="Replacement contract mismatch for Darklang.Stdlib.HttpClient.Sse.ParseState"
 packages/darklang/stdlib/httpclient.dark	Darklang.Stdlib.HttpClient.Sse.__pullNextEvent	blocked: compiler-gap diagnostic="Darklang.Stdlib.HttpClient.Sse.__pullNextEvent: Unknown field 'pending' on Darklang.Stdlib.HttpClient.Sse.ParseState"
 packages/darklang/stdlib/httpclient.dark	Darklang.Stdlib.HttpClient.Sse.parse	blocked: compiler-contract diagnostic="Replacement contract mismatch for Darklang.Stdlib.HttpClient.Sse.parse: upstream Stream<Blob> -> Stream<Darklang.Stdlib.HttpClient.Sse.Event>, replacement Stream<UInt8> -> Stream<Darklang.Stdlib.HttpClient.Sse.Event>"
-packages/darklang/stdlib/httpserver.dark	Darklang.Stdlib.HttpServer.matchRoute	replace: packages/darklang/stdlib/httpserver.dark#Darklang.Stdlib.HttpServer.matchRoute reason=compiler-implementation
-packages/darklang/stdlib/httpserver.dark	Darklang.Stdlib.HttpServer.getPath	replace: packages/darklang/stdlib/httpserver.dark#Darklang.Stdlib.HttpServer.getPath reason=compiler-implementation
-packages/darklang/stdlib/httpserver.dark	Darklang.Stdlib.HttpServer.routeRequest	replace: packages/darklang/stdlib/httpserver.dark#Darklang.Stdlib.HttpServer.routeRequest reason=compiler-implementation
-packages/darklang/stdlib/httpserver.dark	Darklang.Stdlib.HttpServer.getPathParam	replace: packages/darklang/stdlib/httpserver.dark#Darklang.Stdlib.HttpServer.getPathParam reason=compiler-implementation
 packages/darklang/stdlib/httpserver.dark	Darklang.Stdlib.HttpServer.serve	replace: packages/darklang/stdlib/httpserver.dark#Darklang.Stdlib.HttpServer.serve reason=compiler-implementation
 packages/darklang/stdlib/httpserver.dark	Darklang.Stdlib.HttpServer.serveLive	blocked: upstream-dependency diagnostic="Darklang.Stdlib.HttpServer.serveLive: Unknown function or value 'Builtin.httpServerServeLive'"
 packages/darklang/stdlib/int128.dark	Darklang.Stdlib.Int128.impl Modulo for Int128	blocked: container-adaptation diagnostic="Already selected from packages/darklang/stdlib/int128.dark; importing another declaration of Darklang.Stdlib.Int128.impl Modulo for Int128 requires an explicit replacement contract"
@@ -5267,8 +5257,6 @@ packages/darklang/tests/stdlib/http.dark	Darklang.Stdlib.Http.Tests.statusInspec
 packages/darklang/tests/stdlib/httpclient.dark	Darklang.Stdlib.HttpClient.Tests.rejectsWrongHeaderType	xfail compile: "Expected TTuple [TString; TString], got TInt64" class=aot-rejection reason=aot-type-error
 packages/darklang/tests/stdlib/httpclient.dark	Darklang.Stdlib.HttpClient.Tests.streamRejectsAKeyThatTrimsToNothing	xfail compile: "Unknown function or value 'Stdlib.HttpClient.stream'" class=missing-support reason=upstream-dependency
 packages/darklang/tests/stdlib/httpclient.dark	Darklang.Stdlib.HttpClient.Tests.sneakyBannedHosts	xfail runtime: "false" class=missing-support reason=interpreter-fixture
-packages/darklang/tests/stdlib/httpserver.dark	Darklang.Stdlib.HttpServer.Tests.routeRequestByMethod	xfail runtime: "false" class=missing-support reason=compiler-gap
-packages/darklang/tests/stdlib/httpserver.dark	Darklang.Stdlib.HttpServer.Tests.routeRequestDelete	xfail runtime: "Imported test failed" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/httpserver.dark	Darklang.Stdlib.HttpServer.Tests.getPath	xfail compile: "Unknown function or value 'Stdlib.Test.table'" class=missing-support reason=upstream-dependency
 packages/darklang/tests/stdlib/ints/bigInt.dark	Darklang.Stdlib.BigInt.Tests.fromFloatRejectsNaN	xfail runtime: "Encountered an out-of-range integer value" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/ints/bigInt.dark	Darklang.Stdlib.BigInt.Tests.fromFloatRejectsInfinity	xfail runtime: "Encountered an out-of-range integer value" class=missing-support reason=compiler-gap

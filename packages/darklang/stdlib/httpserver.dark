@@ -70,8 +70,6 @@ let matchRouteSegments(routeSegs: List<RouteSegment>, pathSegs: List<String>): R
     | Some(vars) -> RouteMatch { matched = true, vars = vars }
     | None -> RouteMatch { matched = false, vars = [] }
 
-let matchRoute(routePattern: String, requestPath: String): RouteMatch =
-  matchRouteSegments(parseRouteSegments(routePattern), splitPath(requestPath))
 
 let __findHandler(handlers: List<Stdlib.HttpServer.Handler>, method: String, paths: List<String>): Stdlib.Option.Option<(Stdlib.HttpServer.Handler * Stdlib.HttpServer.RouteMatch)> =
     match handlers with
@@ -108,54 +106,6 @@ let findHandler(handlers: List<Handler>, method: String, path: String): Option.O
 let getMethod(req: Http.Request): String =
   Http.Request.header(req, "x-http-method") |> Option.withDefault("GET")
 
-let getPath(req: Http.Request): String =
-  let parts = String.split(req.url, "://")
-
-  let urlWithoutProtocol =
-    match parts with
-    | [ _, rest ] -> rest
-    | _ -> req.url
-
-  let pathParts = String.split(urlWithoutProtocol, "/")
-
-  match pathParts with
-  | [] -> "/"
-  | [ _ ] -> "/"
-  | _ :: rest ->
-    let pathWithQuery = String.join(rest, "/")
-    let pathOnlyParts = String.split(pathWithQuery, "?")
-
-    match List.head(pathOnlyParts) with
-    | Some(p) -> "/" + p
-    | None -> "/"
-
-let routeRequest(handlers: List<Handler>, req: Http.Request): Http.Response =
-  let method = getMethod(req)
-  let path = getPath(req)
-
-  match findHandler(handlers, method, path) with
-  | Some((handler, _routeMatch)) -> handler.handler req
-  | None -> Http.notFound()
-
-let getPathParam(req: Http.Request, routePattern: String, paramName: String): Option.Option<String> =
-  let path = getPath(req)
-  let routeSegs = parseRouteSegments(routePattern)
-  let pathSegs =
-    (String.split(path, "/"))
-    |> List.filter(fun s -> Bool.not(String.isEmpty(s)))
-
-  // Zip and find the matching variable
-  let zipped = List.zipShortest(routeSegs, pathSegs)
-  zipped
-  |> List.findFirst(fun pair ->
-    let (routeSeg, _) = pair
-    match routeSeg with
-    | Variable(name) -> name == paramName
-    | _ -> false)
-  |> fun result ->
-    match result with
-    | Some((_, pathValue)) -> Option.Option.Some(pathValue)
-    | None -> Option.Option.None
 
 let __hasHeader(headers: List<(String * String)>, name: String): Bool =
     Stdlib.List.any(headers, fun pair -> let (key, _) = pair in Stdlib.String.toLowercase(key) == name)

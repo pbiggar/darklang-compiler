@@ -2,11 +2,6 @@
 
 module Darklang.Stdlib.Http
 
-type Request =
-  { method: String
-    url: String
-    headers: List<String * String>
-    body: Blob }
 
 // Decode URL form fields at the byte level, matching upstream PR #5727.
 // '+' represents a space; invalid percent escapes are preserved verbatim.
@@ -83,10 +78,6 @@ let parseHeaders(value: String): Dict<String, String> =
     let lines = Stdlib.String.split(Stdlib.String.replaceAll(value, "\r\n", "\n"), "\n") in
     Stdlib.Http.__headerLinesToDict(lines, Stdlib.Dict.empty)
 
-type Response =
-  { statusCode: Int64
-    headers: List<String * String>
-    body: Blob }
 
 // The compiler's own servers answer through these, body first and an Int status.
 let __responseInt(body: Blob, statusCode: Int): Stdlib.Http.Response =
@@ -108,14 +99,6 @@ let __responseWithJsonInt(json: String, statusCode: Int): Stdlib.Http.Response =
 let success(body: Blob): Stdlib.Http.Response =
     Stdlib.Http.__responseInt(body, 200z)
 
-let responseWithHtml(statusCode: Int64, body: String): Stdlib.Http.Response =
-    Stdlib.Http.responseWithHeaders(statusCode, [("Content-Type", "text/html; charset=utf-8")], Stdlib.String.toBlob(body))
-
-let responseWithText(statusCode: Int64, text: String): Stdlib.Http.Response =
-    Stdlib.Http.responseWithHeaders(statusCode, [("Content-Type", "text/plain; charset=utf-8")], Stdlib.String.toBlob(text))
-
-let responseWithJson(statusCode: Int64, json: String): Stdlib.Http.Response =
-    Stdlib.Http.responseWithHeaders(statusCode, [("Content-Type", "application/json")], Stdlib.String.toBlob(json))
 
 let redirectTo(url: String): Stdlib.Http.Response =
     Stdlib.Http.__responseWithHeadersInt(Stdlib.Blob.empty, [("Location", url)], 302z)
