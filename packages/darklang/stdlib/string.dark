@@ -563,7 +563,6 @@ let __charAtByte(value: String, index: Int64): Stdlib.Option.Option<Char> =
     if index < 0 || index >= length then None
     else Some(__string_to_char_unchecked(Stdlib.String.__byteSlice(value, index, Stdlib.String.__clusterEnd(value, index, length))))
 
-let head(str: String): Option.Option<Char> = Stdlib.String.__charAtByte(str, 0)
 
 let __charAtInt(str: String, index: Int): Option.Option<Char> =
     match Stdlib.Int.toInt64(index) with
@@ -674,16 +673,6 @@ let __split(value: String, separator: String): List<String> =
     if Stdlib.String.isEmpty(separator) then Stdlib.String.__toGraphemes(value)
     else Stdlib.String.__splitFrom(value, separator, Stdlib.String.__byteLength(separator), Stdlib.String.__byteLength(value), 0, [])
 
-let splitFirst(string: String, separator: String): Option.Option<(String * String)> =
-  if separator == "" then
-    Option.Option.None
-  else
-    let index = Stdlib.String.__clusterIndexOf(string, separator) in
-    if index < 0 then Option.Option.None
-    else
-      Option.Option.Some((
-        Stdlib.String.__byteSlice(string, 0, index),
-        Stdlib.String.__byteDrop(string, index + Stdlib.String.__byteLength(separator))))
 
 let __splitNInt(string: String, separator: String, n: Int): List<String> =
   if n <= 1z || separator == "" then
@@ -947,20 +936,10 @@ let slice(value: String, from: Int64, to_: Int64): Stdlib.Result.Result<String, 
     if from < 0 || to_ < from || to_ > Stdlib.String.length(value) then Error(Stdlib.String.IndexError.IndexOutOfBounds)
     else Ok(Stdlib.String.__sliceInt(value, Stdlib.Int.fromInt64(from), Stdlib.Int.fromInt64(to_)))
 
-let first(value: String, characterCount: Int64): String =
-    Stdlib.String.__firstInt(value, Stdlib.Int.fromInt64(characterCount))
-
-let last(value: String, characterCount: Int64): String =
-    Stdlib.String.__lastInt(value, Stdlib.Int.fromInt64(characterCount))
 
 let __dropFirst(value: String, characterCount: Int64): String =
     Stdlib.String.__dropFirstInt(value, Stdlib.Int.fromInt64(characterCount))
 
-let dropLast(value: String, characterCount: Int64): String =
-    Stdlib.String.__dropLastInt(value, Stdlib.Int.fromInt64(characterCount))
-
-let charAt(value: String, index: Int64): Stdlib.Option.Option<Char> =
-    if index < 0 then None else Stdlib.String.__charAtInt(value, Stdlib.Int.fromInt64(index))
 
 let __charIndex(value: String, search: String, byteMatch: Stdlib.Option.Option<Int64>, fallback: String -> String -> Stdlib.Option.Option<Int>): Stdlib.Option.Option<Int64> =
     match byteMatch with
@@ -982,9 +961,6 @@ let lastIndexOf(value: String, search: String): Stdlib.Option.Option<Int64> =
     if Stdlib.String.isEmpty(search) then Some(Stdlib.String.length(value))
     else Stdlib.String.__charIndex(value, search, Stdlib.String.__byteLastIndexOf(value, search), Stdlib.String.lastIndexOfEgc)
 
-let splitN(value: String, separator: String, n: Int64): List<String> =
-    Stdlib.String.__splitNInt(value, separator, Stdlib.Int.fromInt64(n))
-
 
 impl Stdlib.Display for String =
   let display(value: String): String = value
@@ -1000,10 +976,3 @@ impl Stdlib.Compare for String =
   let lessThanOrEqualTo(a: String, b: String): Bool = Stdlib.String.compare(a, b) <= 0
   let greaterThan(a: String, b: String): Bool = Stdlib.String.compare(a, b) > 0
   let greaterThanOrEqualTo(a: String, b: String): Bool = Stdlib.String.compare(a, b) >= 0
-
-let slugify(s: String): String =
-  s
-  |> Stdlib.String.toLowercase
-  |> (fun lowered -> Stdlib.Regex.__replaceAllText(lowered, "([^a-z0-9\\s_-]|\\x0b)+", ""))
-  |> Stdlib.String.trim
-  |> (fun trimmed -> Stdlib.Regex.__replaceAllText(trimmed, "[-_\\s]+", "-"))
