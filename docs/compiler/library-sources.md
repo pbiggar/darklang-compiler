@@ -321,7 +321,6 @@ fragments use `__` even where the interpreter also has private helpers.
 | `packages/darklang/stdlib/cli/ui/table.dark` | `Darklang.Stdlib.Cli.UI.Table`  | `packages/darklang/stdlib/cli/ui/table.dark` |
 | `packages/darklang/stdlib/cli/os.dark` | `Darklang.Stdlib.Cli.OS`  | `packages/darklang/stdlib/cli/host.dark` |
 | `packages/darklang/stdlib/cli/architecture.dark` | `Darklang.Stdlib.Cli.Architecture`  | `packages/darklang/stdlib/cli/host.dark` |
-| `packages/darklang/stdlib/cli/shell.dark` | `Darklang.Stdlib.Cli.Shell`  | `packages/darklang/stdlib/cli/host.dark` |
 | `packages/darklang/stdlib/cli/__args.dark` | `Darklang.Stdlib.Cli.__Args`  | Compiler positional CLI argument helpers |
 | `packages/darklang/stdlib/cli/__nativeRuntime.dark` | `Darklang.Stdlib.Cli` | Private native startup/environment/kernel prototypes |
 | `packages/darklang/stdlib/cli/process/__poll.dark` | `Darklang.Stdlib.Cli.Process` | darklang/dark's newer `__childPoll` over `syscallPoll`; tagged upstream-newer |
