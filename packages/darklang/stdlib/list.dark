@@ -544,15 +544,6 @@ let __lengthMismatch<'a, 'b>(listA: List<a>, listB: List<b>): Stdlib.Option.Opti
     if left == right then None
     else Some(Stdlib.List.LengthMismatch { left = left, right = right })
 
-let map2<'a, 'b, 'c>(listA: List<a>, listB: List<b>, fn: a -> b -> c): Stdlib.Result.Result<List<c>, Stdlib.List.LengthMismatch> =
-    match Stdlib.List.__lengthMismatch(listA, listB) with
-    | Some(mismatch) -> Error(mismatch)
-    | None -> Ok(Stdlib.List.map2Shortest(listA, listB, fn))
-
-let zip<'a, 'b>(listA: List<a>, listB: List<b>): Stdlib.Result.Result<List<(a * b)>, Stdlib.List.LengthMismatch> =
-    match Stdlib.List.__lengthMismatch(listA, listB) with
-    | Some(mismatch) -> Error(mismatch)
-    | None -> Ok(Stdlib.List.zipShortest(listA, listB))
 
 let __zipShortest<'a, 'b>(listA: List<a>, listB: List<b>): List<(a * b)> =
     match (listA, listB) with
@@ -601,10 +592,6 @@ let __randomIndex(bound: Int64): Int64 =
     let limit = 9223372036854775807 - (9223372036854775807 % bound) in
     if sample < limit then sample % bound else Stdlib.List.__randomIndex(bound)
 
-let randomElement<'a>(list: List<a>): Stdlib.Option.Option<a> =
-    let length = Stdlib.List.__length<a>(list) in
-    if length == 0 then None
-    else Stdlib.List.__getAt<a>(list, Stdlib.List.__randomIndex(length))
 
 let chunkBySizeHelper(currentList: List<'a>, size: Int64, accum: List<List<'a>>): List<List<'a>> =
   match currentList with

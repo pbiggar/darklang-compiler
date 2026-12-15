@@ -3487,11 +3487,8 @@ packages/darklang/stdlib/list.dark	Darklang.Stdlib.List.isEmpty	replace: package
 packages/darklang/stdlib/list.dark	Darklang.Stdlib.List.sortWith	blocked: upstream-dependency diagnostic="Darklang.Stdlib.List.sortWith: Non-exhaustive match expression"
 packages/darklang/stdlib/list.dark	Darklang.Stdlib.List.drop	replace: packages/darklang/stdlib/list.dark#Darklang.Stdlib.List.drop reason=builtin
 packages/darklang/stdlib/list.dark	Darklang.Stdlib.List.map	replace: packages/darklang/stdlib/list.dark#Darklang.Stdlib.List.map reason=builtin
-packages/darklang/stdlib/list.dark	Darklang.Stdlib.List.map2	replace: packages/darklang/stdlib/list.dark#Darklang.Stdlib.List.map2 reason=perf
-packages/darklang/stdlib/list.dark	Darklang.Stdlib.List.zip	replace: packages/darklang/stdlib/list.dark#Darklang.Stdlib.List.zip reason=perf
 packages/darklang/stdlib/list.dark	Darklang.Stdlib.List.getAt	replace: packages/darklang/stdlib/list.dark#Darklang.Stdlib.List.getAt reason=builtin
 packages/darklang/stdlib/list.dark	Darklang.Stdlib.List.setAt	replace: packages/darklang/stdlib/list.dark#Darklang.Stdlib.List.setAt reason=builtin
-packages/darklang/stdlib/list.dark	Darklang.Stdlib.List.randomElement	replace: packages/darklang/stdlib/list.dark#Darklang.Stdlib.List.randomElement reason=perf
 packages/darklang/stdlib/list.dark	Darklang.Stdlib.List.shuffle	blocked: upstream-dependency diagnostic="Darklang.Stdlib.List.shuffle: Unknown function or value 'Stdlib.Dict.fromEntries'"
 packages/darklang/stdlib/math.dark	Darklang.Stdlib.Math.cos	replace: packages/darklang/stdlib/math.dark#Darklang.Stdlib.Math.cos reason=builtin
 packages/darklang/stdlib/math.dark	Darklang.Stdlib.Math.sin	replace: packages/darklang/stdlib/math.dark#Darklang.Stdlib.Math.sin reason=builtin
