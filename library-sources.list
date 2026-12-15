@@ -252,9 +252,6 @@ packages/darklang/stdlib/math.dark
 packages/darklang/stdlib/__x25519.dark
 packages/darklang/stdlib/list/__skewList.dark
 packages/darklang/stdlib/list/__listArray.dark
-packages/darklang/stdlib/cli/ui/colors.dark
-packages/darklang/stdlib/cli/ui/textfield.dark
-packages/darklang/stdlib/cli/tui/terminalSession/ansi.dark
 packages/darklang/stdlib/cli/tui/terminalSupport.dark
 packages/darklang/cli/terminal/size.dark
 packages/darklang/cli/terminal/color.dark
@@ -271,10 +268,7 @@ packages/darklang/stdlib/cli/ui/table.dark
 packages/darklang/stdlib/cli/os.dark
 packages/darklang/stdlib/cli/architecture.dark
 packages/darklang/stdlib/cli/shell.dark
-packages/darklang/stdlib/cli/host.dark
 packages/darklang/stdlib/cli/__args.dark
-packages/darklang/stdlib/cli/stdin/key.dark
-packages/darklang/stdlib/cli/stdin/modifiers.dark
 packages/darklang/stdlib/cli/stdin/keyRead.dark
 packages/darklang/stdlib/cli/__stdin.dark
 packages/darklang/stdlib/cli/stdin.dark

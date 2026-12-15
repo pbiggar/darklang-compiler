@@ -11,8 +11,3 @@ let currentFacts(): Facts =
     outputIsTerminal = outputIsTerminal
     terminalName = terminalName
   }
-
-
-/// Check whether an interactive TUI may start in the current terminal.
-let current(): Availability =
-  evaluate(currentFacts())

@@ -1,6 +1,0 @@
-// CliColor.dark - upstream ANSI values and one-shot colorizers.
-
-module Darklang.Stdlib.Cli.UI.Colors
-
-
-let colorize(color: String, text: String): String = color + text + Stdlib.Cli.UI.Colors.reset

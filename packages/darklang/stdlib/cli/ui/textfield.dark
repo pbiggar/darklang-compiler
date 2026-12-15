@@ -1,6 +1,0 @@
-// CliTextField.dark - upstream text-field state needed by its empty value.
-
-module Darklang.Stdlib.Cli.UI.TextField
-
-type State = { text: String, cursor: Int64 }
-type Msg = Submitted of String | Cancelled
