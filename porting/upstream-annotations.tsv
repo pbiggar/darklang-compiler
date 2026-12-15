@@ -5499,7 +5499,6 @@ packages/darklang/tests/stdlib/bytes.dark	Darklang.Stdlib.Bytes.Tests.duplicateB
 packages/darklang/tests/stdlib/bytes.dark	Darklang.Stdlib.Bytes.Tests.workerCarriesUnsavedBytes	xfail compile: "Unknown function or value 'Stdlib.Test.Process.run'" class=missing-support reason=upstream-dependency
 packages/darklang/tests/stdlib/bytes.dark	Darklang.Stdlib.Bytes.Tests.sharedSlices	xfail runtime: "Unsupported dictionary key type" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/bytes.dark	Darklang.Stdlib.Bytes.Tests.workerCarriesSharedSlice	xfail compile: "Unknown function or value 'Stdlib.Test.Process.run'" class=missing-support reason=upstream-dependency
-packages/darklang/tests/stdlib/char.dark	Darklang.Stdlib.Char.Tests.toLowercase	xfail runtime: "false" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/char.dark	Darklang.Stdlib.Char.Tests.isLessThan	xfail runtime: "false" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/cli/dir.dark	Darklang.Stdlib.Cli.Dir.Tests.recursiveListingCanBeReadWithSymlinks	xfail runtime: "expected Ok(Ok((3, true))), got Ok(Ok((3, false)))" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/cli/file.dark	Darklang.Stdlib.Cli.File.Bytes.Tests.events	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Cli.File.Bytes.Tests.events: Unknown function or value 'Stdlib.Bytes.fromList'"

@@ -275,7 +275,7 @@ expected_failures:
       upstream/packages/darklang/tests/scm/removalConflicts.dark: 5
       upstream/packages/darklang/tests/stdlib/altJson.dark: 7
       upstream/packages/darklang/tests/stdlib/bytes.dark: 19
-      upstream/packages/darklang/tests/stdlib/char.dark: 2
+      upstream/packages/darklang/tests/stdlib/char.dark: 1
       upstream/packages/darklang/tests/stdlib/cli/dir.dark: 1
       upstream/packages/darklang/tests/stdlib/cli/file.dark: 4
       upstream/packages/darklang/tests/stdlib/cli/posix.dark: 1

@@ -197,7 +197,7 @@ A named test remains one case even when it contains several assertions.
 | [packages/darklang/tests/scm/removalConflicts.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/scm/removalConflicts.dark) | 5 |
 | [packages/darklang/tests/stdlib/altJson.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/stdlib/altJson.dark) | 7 |
 | [packages/darklang/tests/stdlib/bytes.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/stdlib/bytes.dark) | 19 |
-| [packages/darklang/tests/stdlib/char.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/stdlib/char.dark) | 2 |
+| [packages/darklang/tests/stdlib/char.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/stdlib/char.dark) | 1 |
 | [packages/darklang/tests/stdlib/cli/dir.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/stdlib/cli/dir.dark) | 1 |
 | [packages/darklang/tests/stdlib/cli/file.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/stdlib/cli/file.dark) | 4 |
 | [packages/darklang/tests/stdlib/cli/posix.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/stdlib/cli/posix.dark) | 1 |

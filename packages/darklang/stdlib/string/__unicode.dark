@@ -400,18 +400,26 @@ let __shouldBreak(previous: List<Int64>, codepoint: Int64): Bool =
 // one scalar into several scalars are deliberately unchanged. The complete
 // full mappings remain generated for contract evidence. Later values are only
 // looked up when the earlier ones exist.
-let __simpleMapping(codepoint: Int64, first: Stdlib.Option.Option<Int64>, expands: Bool): List<Int64> =
+let __simpleMapping(codepoint: Int64, first: Stdlib.Option.Option<Int64>, expands: Bool, whenExpanding: Int64): List<Int64> =
     match first with
     | None -> [codepoint]
-    | Some(a) -> if expands then [codepoint] else [a]
+    | Some(a) -> if expands then [whenExpanding] else [a]
+
+// Where the full mapping expands, the simple one is the codepoint itself, except for
+// the Greek letters with ypogegrammeni, which uppercase to their titlecase form
+// (U+1F80 -> U+1F88, U+1FB3 -> U+1FBC), and U+0130, which lowercases to i.
+let __simpleUppercaseOfExpanding(codepoint: Int64): Int64 =
+    if (codepoint >= 8064 && codepoint <= 8071) || (codepoint >= 8080 && codepoint <= 8087) || (codepoint >= 8096 && codepoint <= 8103) then codepoint + 8
+    else if codepoint == 8115 || codepoint == 8131 || codepoint == 8179 then codepoint + 9
+    else codepoint
 
 let uppercaseCodepoint(codepoint: Int64): List<Int64> =
     let first = Stdlib.String.__Unicode.__Data.lookupUppercaseAt(codepoint, 0) in
-    Stdlib.String.__Unicode.__simpleMapping(codepoint, first, Stdlib.Option.isSome(first) && Stdlib.Option.isSome(Stdlib.String.__Unicode.__Data.lookupUppercaseAt(codepoint, 1)))
+    Stdlib.String.__Unicode.__simpleMapping(codepoint, first, Stdlib.Option.isSome(first) && Stdlib.Option.isSome(Stdlib.String.__Unicode.__Data.lookupUppercaseAt(codepoint, 1)), Stdlib.String.__Unicode.__simpleUppercaseOfExpanding(codepoint))
 
 let lowercaseCodepoint(codepoint: Int64): List<Int64> =
     let first = Stdlib.String.__Unicode.__Data.lookupLowercaseAt(codepoint, 0) in
-    Stdlib.String.__Unicode.__simpleMapping(codepoint, first, Stdlib.Option.isSome(first) && Stdlib.Option.isSome(Stdlib.String.__Unicode.__Data.lookupLowercaseAt(codepoint, 1)))
+    Stdlib.String.__Unicode.__simpleMapping(codepoint, first, Stdlib.Option.isSome(first) && Stdlib.Option.isSome(Stdlib.String.__Unicode.__Data.lookupLowercaseAt(codepoint, 1)), if codepoint == 304 then 105 else codepoint)
 
 let uppercaseCodepointFull(codepoint: Int64): List<Int64> =
     match Stdlib.String.__Unicode.__Data.lookupUppercaseAt(codepoint, 0) with
