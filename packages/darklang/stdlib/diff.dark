@@ -51,9 +51,3 @@ let trace(oldLines: List<String>, newLines: List<String>, table: List<List<Int>>
     else
         let oldLine = Stdlib.Option.withDefault(Stdlib.List.__getAtInt(oldLines, i - 1z), "") in
         Stdlib.List.concat(Darklang.Stdlib.Diff.trace(oldLines, newLines, table, i - 1z, j), [Darklang.Stdlib.Diff.DiffLine.Removed(oldLine)])
-
-let lines(oldText: String, newText: String): List<Darklang.Stdlib.Diff.DiffLine> =
-    let oldLines = Stdlib.String.split(oldText, "\n") in
-    let newLines = Stdlib.String.split(newText, "\n") in
-    let table = Darklang.Stdlib.Diff.buildTable(oldLines, newLines) in
-    Darklang.Stdlib.Diff.trace(oldLines, newLines, table, Stdlib.List.__lengthInt(oldLines), Stdlib.List.__lengthInt(newLines))

@@ -2848,7 +2848,6 @@ packages/darklang/stdlib/alt-json.dark	Darklang.Stdlib.AltJson.Parse.fields	bloc
 packages/darklang/stdlib/alt-json.dark	Darklang.Stdlib.AltJson.toFloat64	blocked: upstream-dependency diagnostic="Darklang.Stdlib.AltJson.toFloat64: Expected TSum (\"Darklang.Stdlib.Option.Option\", [TInt64]), got TSum"
 packages/darklang/stdlib/alt-json.dark	Darklang.Stdlib.AltJson.Helpers.getFloat	blocked: upstream-dependency diagnostic="Darklang.Stdlib.AltJson.Helpers.getFloat: Unknown function or value 'toFloat64'"
 packages/darklang/stdlib/base64.dark	Darklang.Stdlib.Base64.encode	replace: packages/darklang/stdlib/base64.dark#Darklang.Stdlib.Base64.encode reason=builtin
-packages/darklang/stdlib/base64.dark	Darklang.Stdlib.Base64.urlEncode	replace: packages/darklang/stdlib/base64.dark#Darklang.Stdlib.Base64.urlEncode reason=perf
 packages/darklang/stdlib/bigInt.dark	Darklang.Stdlib.BigInt.impl Modulo for BigInt	blocked: container-adaptation diagnostic="Already selected from packages/darklang/stdlib/int.dark; importing another declaration of Darklang.Stdlib.Int.impl Modulo for Int requires an explicit replacement contract"
 packages/darklang/stdlib/bigInt.dark	Darklang.Stdlib.BigInt.impl Add for BigInt	blocked: container-adaptation diagnostic="Already selected from packages/darklang/stdlib/int.dark; importing another declaration of Darklang.Stdlib.Int.impl Add for Int requires an explicit replacement contract"
 packages/darklang/stdlib/bigInt.dark	Darklang.Stdlib.BigInt.impl Subtract for BigInt	blocked: container-adaptation diagnostic="Already selected from packages/darklang/stdlib/int.dark; importing another declaration of Darklang.Stdlib.Int.impl Subtract for Int requires an explicit replacement contract"
@@ -3113,7 +3112,6 @@ packages/darklang/stdlib/dict.dark	Darklang.Stdlib.Dict.iter	replace: packages/d
 packages/darklang/stdlib/dict.dark	Darklang.Stdlib.Dict.fold	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Dict.fold: Unknown function or value 'Stdlib.Dict.toEntries'"
 packages/darklang/stdlib/dict.dark	Darklang.Stdlib.Dict.filter	replace: packages/darklang/stdlib/dict.dark#Darklang.Stdlib.Dict.filter reason=builtin
 packages/darklang/stdlib/dict.dark	Darklang.Stdlib.Dict.filterMap	replace: packages/darklang/stdlib/dict.dark#Darklang.Stdlib.Dict.filterMap reason=compiler-gap
-packages/darklang/stdlib/diff.dark	Darklang.Stdlib.Diff.lines	replace: packages/darklang/stdlib/diff.dark#Darklang.Stdlib.Diff.lines reason=perf
 packages/darklang/stdlib/env.dark	Darklang.Stdlib.Env.get	replace: packages/darklang/stdlib/env.dark#Darklang.Stdlib.Env.get reason=builtin
 packages/darklang/stdlib/env.dark	Darklang.Stdlib.Env.getAll	replace: packages/darklang/stdlib/env.dark#Darklang.Stdlib.Env.getAll reason=builtin
 packages/darklang/stdlib/exec.dark	Darklang.Stdlib.Exec.spawn	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Exec.spawn: Unknown function or value 'Builtin.execSpawn'"
@@ -3144,9 +3142,6 @@ packages/darklang/stdlib/float32.dark	Darklang.Stdlib.Float32.impl Display for F
 packages/darklang/stdlib/float32.dark	Darklang.Stdlib.Float32.impl Display for Float32.display	blocked: container-adaptation diagnostic="Containing implementation Darklang.Stdlib.Float32.impl Display for Float32: An implementation new at this pin; not yet checked against the compiler trait implementations"
 packages/darklang/stdlib/float32.dark	Darklang.Stdlib.Float32.impl Zero for Float32	blocked: container-adaptation diagnostic="An implementation new at this pin; not yet checked against the compiler trait implementations"
 packages/darklang/stdlib/float32.dark	Darklang.Stdlib.Float32.impl One for Float32	blocked: container-adaptation diagnostic="An implementation new at this pin; not yet checked against the compiler trait implementations"
-packages/darklang/stdlib/float64.dark	Darklang.Stdlib.Float64.roundUp	replace: packages/darklang/stdlib/float64.dark#Darklang.Stdlib.Float64.roundUp reason=perf
-packages/darklang/stdlib/float64.dark	Darklang.Stdlib.Float64.roundDown	replace: packages/darklang/stdlib/float64.dark#Darklang.Stdlib.Float64.roundDown reason=perf
-packages/darklang/stdlib/float64.dark	Darklang.Stdlib.Float64.roundTowardsZero	replace: packages/darklang/stdlib/float64.dark#Darklang.Stdlib.Float64.roundTowardsZero reason=perf
 packages/darklang/stdlib/float64.dark	Darklang.Stdlib.Float64.impl Negate for Float64	blocked: container-adaptation diagnostic="Already selected from packages/darklang/stdlib/float.dark; importing another declaration of Darklang.Stdlib.Float64.impl Negate for Float requires an explicit replacement contract"
 packages/darklang/stdlib/float64.dark	Darklang.Stdlib.Float64.impl Negate for Float64.negate	blocked: container-adaptation diagnostic="Containing implementation Darklang.Stdlib.Float64.impl Negate for Float: Already selected from packages/darklang/stdlib/float.dark; importing another declaration of Darklang.Stdlib.Float64.impl Negate for Float requires an explicit replacement contract"
 packages/darklang/stdlib/float64.dark	Darklang.Stdlib.Float64.sqrt	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Float64.sqrt: Unknown function or value 'Builtin.floatSqrt'"
@@ -3451,9 +3446,7 @@ packages/darklang/stdlib/int8.dark	Darklang.Stdlib.Int8.impl Zero for Int8.zero	
 packages/darklang/stdlib/int8.dark	Darklang.Stdlib.Int8.impl One for Int8	blocked: container-adaptation diagnostic="Already selected from packages/darklang/stdlib/int8.dark; importing another declaration of Darklang.Stdlib.Int8.impl One for Int8 requires an explicit replacement contract"
 packages/darklang/stdlib/int8.dark	Darklang.Stdlib.Int8.impl One for Int8.one	blocked: container-adaptation diagnostic="Containing implementation Darklang.Stdlib.Int8.impl One for Int8: Already selected from packages/darklang/stdlib/int8.dark; importing another declaration of Darklang.Stdlib.Int8.impl One for Int8 requires an explicit replacement contract"
 packages/darklang/stdlib/int8.dark	Darklang.Stdlib.Int8.checkedMod	replace: packages/darklang/stdlib/int8.dark#Darklang.Stdlib.Int8.checkedMod reason=compiler-gap
-packages/darklang/stdlib/json.dark	Darklang.Stdlib.Json.serialize	replace: packages/darklang/stdlib/json.dark#Darklang.Stdlib.Json.serialize reason=perf
 packages/darklang/stdlib/json.dark	Darklang.Stdlib.Json.serializeWith	replace: packages/darklang/stdlib/json.dark#Darklang.Stdlib.Json.serializeWith reason=builtin
-packages/darklang/stdlib/json.dark	Darklang.Stdlib.Json.checkedSerialize	replace: packages/darklang/stdlib/json.dark#Darklang.Stdlib.Json.checkedSerialize reason=perf
 packages/darklang/stdlib/json.dark	Darklang.Stdlib.Json.checkedSerializeWith	replace: packages/darklang/stdlib/json.dark#Darklang.Stdlib.Json.checkedSerializeWith reason=builtin
 packages/darklang/stdlib/json.dark	Darklang.Stdlib.Json.parse	replace: packages/darklang/stdlib/json.dark#Darklang.Stdlib.Json.parse reason=builtin
 packages/darklang/stdlib/json.dark	Darklang.Stdlib.Json.ParseError.JsonPath.Part.Part	blocked: compiler-contract diagnostic="Replacement contract mismatch"

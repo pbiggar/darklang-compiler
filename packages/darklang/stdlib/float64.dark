@@ -81,11 +81,8 @@ let __roundUpInt(value: Float): Int = Stdlib.Float64.__ceilingInt(value)
 let __truncate(value: Float): Int64 =
     if value >= -9223372036854775808.0 && value < 9223372036854775808.0 then Stdlib.Float64.__toInt64Unchecked(value)
     else Builtin.unwrap(Stdlib.Int.toInt64(Stdlib.Float64.__truncateInt(value)))
-let roundTowardsZero(value: Float): Int64 = Builtin.unwrap(Stdlib.Int.toInt64(Stdlib.Float64.__roundTowardsZeroInt(value)))
 let __floor(value: Float): Int64 = Builtin.unwrap(Stdlib.Int.toInt64(Stdlib.Float64.__floorInt(value)))
-let roundDown(value: Float): Int64 = Builtin.unwrap(Stdlib.Int.toInt64(Stdlib.Float64.__roundDownInt(value)))
 let __ceiling(value: Float): Int64 = Builtin.unwrap(Stdlib.Int.toInt64(Stdlib.Float64.__ceilingInt(value)))
-let roundUp(value: Float): Int64 = Builtin.unwrap(Stdlib.Int.toInt64(Stdlib.Float64.__roundUpInt(value)))
 let __round(value: Float): Int64 = Builtin.unwrap(Stdlib.Int.toInt64(Stdlib.Float64.__roundInt(value)))
 
 let mod(value: Float, modulus: Float): Float =

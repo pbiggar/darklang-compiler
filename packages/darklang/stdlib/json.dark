@@ -1037,17 +1037,10 @@ let __viewDateTime(src: Stdlib.Json.__Source, value: Stdlib.Json.__InternalValue
         else Stdlib.Option.Option.None
     | None -> Stdlib.Option.Option.None
 
-// These declarations establish the public generic signatures. JsonPlanning
-// replaces every concrete use before ANF lowering; reaching any body means
-// specialization failed and is therefore a compiler defect.
-let serialize<'a>(value: a): String =
-    Builtin.crash("Json.serialize was not specialized")
 
 let parse<'a>(json: String): Stdlib.Result.Result<a, Stdlib.Json.ParseError.ParseError> =
     Builtin.crash("Json.parse was not specialized")
 
-let checkedSerialize<'a>(value: a): Stdlib.Result.Result<String, Stdlib.Json.SerializeError.SerializeError> =
-    Builtin.crash("Json.checkedSerialize was not specialized")
 
 let serializeWith<'a>(options: Stdlib.Json.Options.Options, value: a): String =
     Builtin.crash("Json.serializeWith was not specialized")
