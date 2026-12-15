@@ -28,20 +28,14 @@ let __toBits(f: Float): UInt64 = 0u64
 
 let toBits(value: Float): UInt64 = Stdlib.Float64.__toBits(value)
 
+// The bits go through memory unchanged, so a NaN keeps its sign and payload.
 let fromBits(bits: UInt64): Float =
-    let rawExponent = Stdlib.UInt64.bitwiseAnd(Stdlib.UInt64.shiftRight(bits, 52u64), 2047u64) in
-    let mantissa = Stdlib.UInt64.bitwiseAnd(bits, 4503599627370495u64) in
-    let magnitude =
-        if rawExponent == 2047u64 then
-            if mantissa == 0u64 then Stdlib.Float64.__infinity() else Stdlib.Float64.__nan()
-        else if rawExponent == 0u64 then
-            Stdlib.Float64.__scaleByPowerOfTwo(Stdlib.UInt64.toFloat64(mantissa), -1074L)
-        else
-            match Stdlib.Int64.fromUInt64(rawExponent) with
-            | Some exponent ->
-                Stdlib.Float64.__scaleByPowerOfTwo(Stdlib.UInt64.toFloat64(mantissa + 4503599627370496u64), exponent - 1075L)
-            | None -> Builtin.crash("Float64.fromBits: exponent out of range") in
-    if Stdlib.UInt64.shiftRight(bits, 63u64) == 1u64 then magnitude * -1.0 else magnitude
+    let cell = __raw_alloc(8) in
+    let _ = __raw_slot_init<UInt64>(cell, 0, bits) in
+    let value = __raw_get<Float>(cell, 0) in
+    let _ = __raw_free(cell) in
+    value
+
 let toInt(a: Float): Int = Stdlib.Float64.__roundTowardsZeroInt(a)
 
 let isNaN(value: Float): Bool = value != value
