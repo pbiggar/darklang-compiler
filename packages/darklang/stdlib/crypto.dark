@@ -1103,7 +1103,7 @@ let sha256hmac(key: Blob, data: Blob): Blob =
 let __sha384hmac(key: Blob, data: Blob): Blob =
     Stdlib.Crypto.__hmac(key, data, 128, Stdlib.Crypto.sha384)
 
-let digest(algorithm: Stdlib.Crypto.DigestAlgorithm, data: Blob): Blob =
+let __digest(algorithm: Stdlib.Crypto.DigestAlgorithm, data: Blob): Blob =
     match algorithm with
     | Md5 -> Stdlib.Crypto.md5(data)
     | Sha1 -> Stdlib.Crypto.__sha1(data)

@@ -1,0 +1,425 @@
+// __Stdlib.dark - Builtins behind upstream Stdlib wrappers, bound to the compiler's implementations.
+module Builtin
+
+let base64Decode(s: String): Stdlib.Result.Result<Blob, String> =
+    Darklang.Stdlib.Base64.__decode(s)
+
+
+let bigIntToFloat64(value: BigInt): Float =
+    Darklang.Stdlib.BigInt.__toFloat64(value)
+
+
+let bigIntFromFloat64(value: Float): BigInt =
+    Darklang.Stdlib.BigInt.__fromFloat64(value)
+
+
+let bigIntParse(value: String): Stdlib.Result.Result<BigInt, Stdlib.BigInt.ParseError> =
+    Darklang.Stdlib.BigInt.__parse(value)
+
+
+let bigIntFromInt8(value: Int8): BigInt =
+    Darklang.Stdlib.BigInt.__fromInt8(value)
+
+
+let bigIntFromUInt8(value: UInt8): BigInt =
+    Darklang.Stdlib.BigInt.__fromUInt8(value)
+
+
+let bigIntFromInt16(value: Int16): BigInt =
+    Darklang.Stdlib.BigInt.__fromInt16(value)
+
+
+let bigIntFromUInt16(value: UInt16): BigInt =
+    Darklang.Stdlib.BigInt.__fromUInt16(value)
+
+
+let bigIntFromInt32(value: Int32): BigInt =
+    Darklang.Stdlib.BigInt.__fromInt32(value)
+
+
+let bigIntFromUInt32(value: UInt32): BigInt =
+    Darklang.Stdlib.BigInt.__fromUInt32(value)
+
+
+let bigIntFromInt64(value: Int64): BigInt =
+    Darklang.Stdlib.BigInt.__fromInt64(value)
+
+
+let bigIntFromUInt64(value: UInt64): BigInt =
+    Darklang.Stdlib.BigInt.__fromUInt64(value)
+
+
+let bigIntFromInt128(value: Int128): BigInt =
+    Darklang.Stdlib.BigInt.__fromInt128(value)
+
+
+let bigIntFromUInt128(value: UInt128): BigInt =
+    Darklang.Stdlib.BigInt.__fromUInt128(value)
+
+
+let bigIntToInt8(value: BigInt): Stdlib.Option.Option<Int8> =
+    Darklang.Stdlib.BigInt.__toInt8(value)
+
+
+let bigIntToUInt8(value: BigInt): Stdlib.Option.Option<UInt8> =
+    Darklang.Stdlib.BigInt.__toUInt8(value)
+
+
+let bigIntToInt16(value: BigInt): Stdlib.Option.Option<Int16> =
+    Darklang.Stdlib.BigInt.__toInt16(value)
+
+
+let bigIntToUInt16(value: BigInt): Stdlib.Option.Option<UInt16> =
+    Darklang.Stdlib.BigInt.__toUInt16(value)
+
+
+let bigIntToInt32(value: BigInt): Stdlib.Option.Option<Int32> =
+    Darklang.Stdlib.BigInt.__toInt32(value)
+
+
+let bigIntToUInt32(value: BigInt): Stdlib.Option.Option<UInt32> =
+    Darklang.Stdlib.BigInt.__toUInt32(value)
+
+
+let bigIntToInt64(value: BigInt): Stdlib.Option.Option<Int64> =
+    Darklang.Stdlib.BigInt.__toInt64(value)
+
+
+let bigIntToUInt64(value: BigInt): Stdlib.Option.Option<UInt64> =
+    Darklang.Stdlib.BigInt.__toUInt64(value)
+
+
+let bigIntToInt128(value: BigInt): Stdlib.Option.Option<Int128> =
+    Darklang.Stdlib.BigInt.__toInt128(value)
+
+
+let bigIntToUInt128(value: BigInt): Stdlib.Option.Option<UInt128> =
+    Darklang.Stdlib.BigInt.__toUInt128(value)
+
+
+let bigIntRandom(start: BigInt, end_: BigInt): BigInt =
+    Darklang.Stdlib.BigInt.__random(start, end_)
+
+
+let charToUppercase(char: Char): Char =
+    Darklang.Stdlib.Char.__toUppercase(char)
+
+
+let charToLowercase(char: Char): Char =
+    Darklang.Stdlib.Char.__toLowercase(char)
+
+
+let charIsLessThan(left: Char, right: Char): Bool =
+    Darklang.Stdlib.Char.__isLessThan(left, right)
+
+
+let charIsLessThanOrEqualTo(left: Char, right: Char): Bool =
+    Darklang.Stdlib.Char.__isLessThanOrEqualTo(left, right)
+
+
+let charIsGreaterThan(left: Char, right: Char): Bool =
+    Darklang.Stdlib.Char.__isGreaterThan(left, right)
+
+
+let charIsGreaterThanOrEqualTo(left: Char, right: Char): Bool =
+    Darklang.Stdlib.Char.__isGreaterThanOrEqualTo(left, right)
+
+
+let cliTerminalStyledWidth(text: String): Int64 =
+    Darklang.Stdlib.Cli.Tui.Text.__styledWidth(text)
+
+
+let cliTerminalClipToWidth(text: String, maxWidth: Int64): String =
+    Darklang.Stdlib.Cli.Tui.Text.__clipToWidth(text, maxWidth)
+
+
+let codepointIsLetter(codepoint: UInt32): Bool =
+    Darklang.Stdlib.Codepoint.__isLetter(codepoint)
+
+
+let codepointIsWhitespace(codepoint: UInt32): Bool =
+    Darklang.Stdlib.Codepoint.__isWhitespace(codepoint)
+
+
+let codepointIsAlphanumeric(codepoint: UInt32): Bool =
+    Darklang.Stdlib.Codepoint.__isAlphanumeric(codepoint)
+
+
+let cryptoDigest(algorithm: Stdlib.Crypto.DigestAlgorithm, data: Blob): Blob =
+    Darklang.Stdlib.Crypto.__digest(algorithm, data)
+
+
+let dictSet<'k, 'v>(dict: Dict<k, v>, key: k, value: v): Dict<k, v> =
+    Darklang.Stdlib.Dict.__set(dict, key, value)
+
+
+let float64Ceiling(value: Float): Int64 =
+    Darklang.Stdlib.Float64.__ceiling(value)
+
+
+let float64Floor(value: Float): Int64 =
+    Darklang.Stdlib.Float64.__floor(value)
+
+
+let float64Round(value: Float): Int64 =
+    Darklang.Stdlib.Float64.__round(value)
+
+
+let float64Truncate(value: Float): Int64 =
+    Darklang.Stdlib.Float64.__truncate(value)
+
+
+let float64Parse(input: String): Stdlib.Result.Result<Float, Stdlib.Float64.ParseError> =
+    Darklang.Stdlib.Float64.__parse(input)
+
+
+let float64FromBits(bits: UInt64): Float =
+    Darklang.Stdlib.Float64.__fromBits(bits)
+
+
+let int128ToFloat64(value: Int128): Float =
+    Darklang.Stdlib.Int128.__toFloat64(value)
+
+
+let int16ToFloat64(value: Int16): Float =
+    Darklang.Stdlib.Int16.__toFloat64(value)
+
+
+let int32ToFloat64(value: Int32): Float =
+    Darklang.Stdlib.Int32.__toFloat64(value)
+
+
+let int8ToFloat64(value: Int8): Float =
+    Darklang.Stdlib.Int8.__toFloat64(value)
+
+
+let listPrepend<'t>(list: List<t>, value: t): List<t> =
+    Darklang.Stdlib.List.__prepend(list, value)
+
+
+let listAppend<'t>(list: List<t>, value: t): List<t> =
+    Darklang.Stdlib.List.__append(list, value)
+
+
+let listFindFirst<'a>(list: List<a>, fn: (a) -> Bool): Stdlib.Option.Option<a> =
+    Darklang.Stdlib.List.__findFirst(list, fn)
+
+
+let listContains<'a>(list: List<a>, value: a): Bool =
+    Darklang.Stdlib.List.__contains(list, value)
+
+
+let listRange(start: Int64, end_: Int64): List<Int64> =
+    Darklang.Stdlib.List.__range(start, end_)
+
+
+let listFold<'a, 'b>(list: List<a>, init: b, fn: b -> a -> b): b =
+    Darklang.Stdlib.List.__fold(list, init, fn)
+
+
+let listFlatten<'a>(lists: List<List<a>>): List<a> =
+    Darklang.Stdlib.List.__flatten(lists)
+
+
+let listUnique<'a>(list: List<a>): List<a> =
+    Darklang.Stdlib.List.__unique(list)
+
+
+let listSort<'a>(list: List<a>): List<a> =
+    Darklang.Stdlib.List.__sort(list)
+
+
+let listSortBy<'a, 'b>(list: List<a>, fn: a -> b): List<a> =
+    Darklang.Stdlib.List.__sortBy(list, fn)
+
+
+let listAny<'a>(list: List<a>, fn: (a) -> Bool): Bool =
+    Darklang.Stdlib.List.__any(list, fn)
+
+
+let listFilter<'a>(list: List<a>, fn: (a) -> Bool): List<a> =
+    Darklang.Stdlib.List.__filter(list, fn)
+
+
+let listFilterMap<'a, 'b>(list: List<a>, fn: a -> Stdlib.Option.Option<b>): List<b> =
+    Darklang.Stdlib.List.__filterMap(list, fn)
+
+
+let listTake<'a>(list: List<a>, n: Int64): List<a> =
+    Darklang.Stdlib.List.__take(list, n)
+
+
+let listIndexedMap<'a, 'b>(list: List<a>, fn: Int64 -> a -> b): List<b> =
+    Darklang.Stdlib.List.__indexedMap(list, fn)
+
+
+let listMap2shortest<'a, 'b, 'c>(listA: List<a>, listB: List<b>, fn: a -> b -> c): List<c> =
+    Darklang.Stdlib.List.__map2Shortest(listA, listB, fn)
+
+
+let listZipShortest<'a, 'b>(listA: List<a>, listB: List<b>): List<(a * b)> =
+    Darklang.Stdlib.List.__zipShortest(listA, listB)
+
+
+let mathTan(value: Float): Float =
+    Darklang.Stdlib.Math.__tan(value)
+
+
+let mathAcos(value: Float): Stdlib.Option.Option<Float> =
+    Darklang.Stdlib.Math.__acos(value)
+
+
+let mathAsin(value: Float): Stdlib.Option.Option<Float> =
+    Darklang.Stdlib.Math.__asin(value)
+
+
+let mathAtan(value: Float): Float =
+    Darklang.Stdlib.Math.__atan(value)
+
+
+let mathAtan2(y: Float, x: Float): Float =
+    Darklang.Stdlib.Math.__atan2(y, x)
+
+
+let mathCosh(value: Float): Float =
+    Darklang.Stdlib.Math.__cosh(value)
+
+
+let mathSinh(value: Float): Float =
+    Darklang.Stdlib.Math.__sinh(value)
+
+
+let mathTanh(value: Float): Float =
+    Darklang.Stdlib.Math.__tanh(value)
+
+
+let notEquals<'a>(left: a, right: a): Bool =
+    Darklang.Stdlib.__notEquals(left, right)
+
+
+let toRepr<'a>(value: 'a): String =
+    Darklang.Stdlib.__inspect(value)
+
+
+let stringIsEmpty(value: String): Bool =
+    Darklang.Stdlib.String.__isEmpty(value)
+
+
+let stringToList(value: String): List<Char> =
+    Darklang.Stdlib.String.__toList(value)
+
+
+let stringReplaceAll(value: String, search: String, replacement: String): String =
+    Darklang.Stdlib.String.__replaceAll(value, search, replacement)
+
+
+let stringToUppercase(value: String): String =
+    Darklang.Stdlib.String.__toUppercase(value)
+
+
+let stringToLowercase(value: String): String =
+    Darklang.Stdlib.String.__toLowercase(value)
+
+
+let stringLength(value: String): Int64 =
+    Darklang.Stdlib.String.__length(value)
+
+
+let stringDisplayWidth(value: String): Int64 =
+    Darklang.Stdlib.String.__displayWidth(value)
+
+
+let stringAppend(left: String, right: String): String =
+    Darklang.Stdlib.String.__append(left, right)
+
+
+let stringReverse(value: String): String =
+    Darklang.Stdlib.String.__reverse(value)
+
+
+let stringSplit(value: String, separator: String): List<String> =
+    Darklang.Stdlib.String.__split(value, separator)
+
+
+let stringJoin(strings: List<String>, separator: String): String =
+    Darklang.Stdlib.String.__join(strings, separator)
+
+
+let stringContains(value: String, search: String): Bool =
+    Darklang.Stdlib.String.__contains(value, search)
+
+
+let stringDropFirst(value: String, characterCount: Int64): String =
+    Darklang.Stdlib.String.__dropFirst(value, characterCount)
+
+
+let stringTrim(value: String): String =
+    Darklang.Stdlib.String.__trim(value)
+
+
+let stringTrimStart(value: String): String =
+    Darklang.Stdlib.String.__trimStart(value)
+
+
+let stringTrimEnd(value: String): String =
+    Darklang.Stdlib.String.__trimEnd(value)
+
+
+let stringGetByteAt(value: String, index: Int64): Stdlib.Option.Option<UInt8> =
+    Darklang.Stdlib.String.__getByteAt(value, index)
+
+
+let stringStartsWith(value: String, prefix: String): Bool =
+    Darklang.Stdlib.String.__startsWith(value, prefix)
+
+
+let stringEndsWith(value: String, suffix: String): Bool =
+    Darklang.Stdlib.String.__endsWith(value, suffix)
+
+
+let uint128ToFloat64(value: UInt128): Float =
+    Darklang.Stdlib.UInt128.__toFloat64(value)
+
+
+let uint16ToFloat64(value: UInt16): Float =
+    Darklang.Stdlib.UInt16.__toFloat64(value)
+
+
+let uint32ToFloat64(value: UInt32): Float =
+    Darklang.Stdlib.UInt32.__toFloat64(value)
+
+
+let uint64ToFloat64(value: UInt64): Float =
+    Darklang.Stdlib.UInt64.__toFloat64(value)
+
+
+let uint8ToFloat64(value: UInt8): Float =
+    Darklang.Stdlib.UInt8.__toFloat64(value)
+
+
+let utf8Encode(s: String): Blob =
+    Darklang.Stdlib.Utf8.__encode(s)
+
+
+let utf8Decode(bytes: Blob): Stdlib.Result.Result<String, String> =
+    Darklang.Stdlib.Utf8.__decode(bytes)
+
+
+let utf8DecodeWithReplacement(bytes: Blob): String =
+    Darklang.Stdlib.Utf8.__decodeWithReplacement(bytes)
+
+
+let uuidGenerate(): Uuid =
+    Darklang.Stdlib.Uuid.__generate()
+
+
+let uuidGenerateV7(): Uuid =
+    Darklang.Stdlib.Uuid.__generateV7()
+
+
+let uuidParse(value: String): Stdlib.Result.Result<Uuid, Stdlib.Uuid.ParseError> =
+    Darklang.Stdlib.Uuid.__parse(value)
+
+
+let x509PemCertificatePublicKey(pemCertificate: String): Stdlib.Result.Result<String, String> =
+    Darklang.Stdlib.X509.__pemCertificatePublicKey(pemCertificate)

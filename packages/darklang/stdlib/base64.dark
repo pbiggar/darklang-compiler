@@ -110,7 +110,7 @@ let __decodeBlob(text: String): Stdlib.Option.Option<Blob> =
             Some(__rawptr_to_blob(ptr))
 
 // Decode base64 string to bytes
-let decode(s: String): Stdlib.Result.Result<Blob, String> =
+let __decode(s: String): Stdlib.Result.Result<Blob, String> =
     let len = Stdlib.String.__byteLength(s) in
     let remainder = len % 4 in
     if len == 0 then

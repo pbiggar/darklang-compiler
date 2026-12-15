@@ -89,7 +89,7 @@ let __fromIntUnchecked(value: Int): UInt64 =
     | Some(result) -> result
     | None -> Builtin.crash("Internal UInt64 conversion invariant failed")
 let random(start: UInt64, finish: UInt64): UInt64 = Stdlib.UInt64.__fromIntUnchecked(Stdlib.Int.random(Stdlib.Int.fromUInt64(start), Stdlib.Int.fromUInt64(finish)))
-let toFloat64(value: UInt64): Float = Stdlib.Int.toFloat64(Stdlib.Int.fromUInt64(value))
+let __toFloat64(value: UInt64): Float = Stdlib.Int.toFloat64(Stdlib.Int.fromUInt64(value))
 let fromFloat64(a: Float): Stdlib.Option.Option<UInt64> =
   if Float64.isFinite(a) then
     a |> Stdlib.Int.fromFloat64 |> Stdlib.Int.toUInt64

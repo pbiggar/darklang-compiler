@@ -8,10 +8,10 @@ let inspect(text: String): (Int * Bool) =
   Builtin.cliTerminalInspectRow(text)
 
 /// Clip a row to a column width without splitting a grapheme cluster.
-let clipToWidth(text: String, maxWidth: Int64): String =
+let __clipToWidth(text: String, maxWidth: Int64): String =
     if maxWidth <= 0 then ""
     else Stdlib.Cli.Tui.Text.__clipFrom(text, 0, Stdlib.String.__byteLength(text), maxWidth, 0, "")
 
 /// Terminal columns occupied by a row that may carry SGR styling.
-let styledWidth(text: String): Int64 =
+let __styledWidth(text: String): Int64 =
     Stdlib.Cli.Tui.Text.__styledWidthFrom(text, 0, Stdlib.String.__byteLength(text), 0)

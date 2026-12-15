@@ -6,10 +6,10 @@ let toString(char: Char): String = __char_to_string(char)
 
 let __asChar(value: String): Char = __string_to_char_unchecked(value)
 
-let toUppercase(char: Char): Char =
+let __toUppercase(char: Char): Char =
     Stdlib.Char.__asChar(Stdlib.String.__Unicode.uppercase(Stdlib.Char.toString(char)))
 
-let toLowercase(char: Char): Char =
+let __toLowercase(char: Char): Char =
     Stdlib.Char.__asChar(Stdlib.String.__Unicode.lowercase(Stdlib.Char.toString(char)))
 
 // The byte of a one-byte (ASCII) char, else -1: case tests answer those
@@ -89,10 +89,10 @@ let __compareUnits(left: List<Int64>, right: List<Int64>): Int64 =
 let __compare(left: Char, right: Char): Int64 =
     Stdlib.Char.__compareUnits(Stdlib.Char.__utf16Units(Stdlib.String.__toCodepoints(Stdlib.Char.toString(left)), []), Stdlib.Char.__utf16Units(Stdlib.String.__toCodepoints(Stdlib.Char.toString(right)), []))
 
-let isLessThan(left: Char, right: Char): Bool = Stdlib.Char.__compare(left, right) < 0
-let isLessThanOrEqualTo(left: Char, right: Char): Bool = Stdlib.Char.__compare(left, right) <= 0
-let isGreaterThan(left: Char, right: Char): Bool = Stdlib.Char.__compare(left, right) > 0
-let isGreaterThanOrEqualTo(left: Char, right: Char): Bool = Stdlib.Char.__compare(left, right) >= 0
+let __isLessThan(left: Char, right: Char): Bool = Stdlib.Char.__compare(left, right) < 0
+let __isLessThanOrEqualTo(left: Char, right: Char): Bool = Stdlib.Char.__compare(left, right) <= 0
+let __isGreaterThan(left: Char, right: Char): Bool = Stdlib.Char.__compare(left, right) > 0
+let __isGreaterThanOrEqualTo(left: Char, right: Char): Bool = Stdlib.Char.__compare(left, right) >= 0
 
 let fromCodepoint(codepoint: UInt32): Stdlib.Option.Option<Char> =
     let value = Builtin.unwrap(Stdlib.Int.toInt64(Stdlib.Int.fromUInt32(codepoint))) in

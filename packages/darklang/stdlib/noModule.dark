@@ -4,5 +4,5 @@ module Darklang.Stdlib
 
 
 /// Returns true when both values are not structurally equal.
-let notEquals<'a>(left: a, right: a): Bool =
+let __notEquals<'a>(left: a, right: a): Bool =
     Stdlib.Bool.not(Stdlib.equals<'a>(left, right))

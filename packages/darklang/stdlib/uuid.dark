@@ -151,7 +151,7 @@ let __parseDigits(digits: String): Stdlib.Result.Result<Uuid, Stdlib.Uuid.ParseE
     let low = Stdlib.Uuid.__hexWordAt(digits, 16, 32, 0u64) in
     Ok(UUID(Stdlib.UInt128.__fromWords(low, high)))
 
-let parse(value: String): Stdlib.Result.Result<Uuid, Stdlib.Uuid.ParseError> =
+let __parse(value: String): Stdlib.Result.Result<Uuid, Stdlib.Uuid.ParseError> =
     let s = Stdlib.String.trim(value) in
     let length = Stdlib.String.__byteLength(s) in
     if length == 32 && Stdlib.Uuid.__hasHexAt(s, 0, 32) then Stdlib.Uuid.__parseDigits(s)
@@ -263,7 +263,7 @@ let __fromWords(high: Int64, low: Int64): Uuid =
 
 // Generate UUID v4: xxxxxxxx-xxxx-4xxx-Nxxx-xxxxxxxxxxxx
 // where N is 8, 9, a, or b (variant bits)
-let generate(): Uuid =
+let __generate(): Uuid =
     let high = Stdlib.Int64.random(-9223372036854775808, 9223372036854775807) in
     let low = Stdlib.Int64.random(-9223372036854775808, 9223372036854775807) in
     // Set version (4) in byte 6: clear upper nibble, set to 4
@@ -279,7 +279,7 @@ let generate(): Uuid =
 
 // Generate UUID v7 (RFC 9562): the Unix time in milliseconds in the top 48
 // bits, version 7, then random bits below the variant.
-let generateV7(): Uuid =
+let __generateV7(): Uuid =
     let milliseconds = Stdlib.DateTime.__floorDiv(Stdlib.DateTime.__ticks(Stdlib.DateTime.now()), Stdlib.DateTime.__ticksPerMillisecond()) in
     // 28672 = 0x7000, version 7 above 12 random bits
     let high = Stdlib.Int64.bitwiseXor(Stdlib.Int64.shiftLeft(milliseconds, 16), Stdlib.Int64.bitwiseXor(28672, Stdlib.Int64.random(0, 4095))) in

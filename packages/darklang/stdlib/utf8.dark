@@ -3,11 +3,11 @@
 module Darklang.Stdlib.Utf8
 
 /// Encodes <param s> as UTF-8.
-let encode(s: String): Blob = Stdlib.String.toBlob(s)
+let __encode(s: String): Blob = Stdlib.String.toBlob(s)
 
 /// Decodes <param bytes> as UTF-8, or an Error naming where the first invalid
 /// sequence starts and its bytes in hex: `Invalid UTF-8 at byte 1: E2 82`.
-let decode(bytes: Blob): Stdlib.Result.Result<String, String> =
+let __decode(bytes: Blob): Stdlib.Result.Result<String, String> =
     match Stdlib.String.fromBlob(bytes) with
     | Some(s) -> Ok(s)
     | None ->
@@ -82,4 +82,4 @@ let __firstInvalid(bytes: Blob, index: Int64, size: Int64): Int64 =
             if length == needed + 1 then Stdlib.Utf8.__firstInvalid(bytes, index + length, size) else index
 
 /// Decodes <param bytes> as UTF-8, replacing invalid sequences with U+FFFD.
-let decodeWithReplacement(bytes: Blob): String = Stdlib.String.fromBlobWithReplacement(bytes)
+let __decodeWithReplacement(bytes: Blob): String = Stdlib.String.fromBlobWithReplacement(bytes)

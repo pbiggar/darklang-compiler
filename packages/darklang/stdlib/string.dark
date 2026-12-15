@@ -357,7 +357,7 @@ let __displayWidthGraphemes(graphemes: List<String>, total: Int64): Int64 =
 let __displayWidthInt(value: String): Int =
     Stdlib.Int.fromInt64(Stdlib.String.__displayWidthGraphemes(Stdlib.String.__toGraphemes(value), 0))
 
-let isEmpty(value: String): Bool = Stdlib.String.__byteLength(value) == 0
+let __isEmpty(value: String): Bool = Stdlib.String.__byteLength(value) == 0
 
 let __intToInt64(value: Int): Int64 =
     match Stdlib.Int.toInt64(value) with
@@ -372,7 +372,7 @@ let __charsFrom(value: String, index: Int64, length: Int64, acc: List<Char>): Li
         let end_ = Stdlib.String.__clusterEnd(value, index, length) in
         Stdlib.String.__charsFrom(value, end_, length, Stdlib.List.push(acc, __string_to_char_unchecked(Stdlib.String.__byteSlice(value, index, end_))))
 
-let toList(value: String): List<Char> =
+let __toList(value: String): List<Char> =
     Stdlib.String.__charsFrom(value, 0, Stdlib.String.__byteLength(value), [])
 
 let __charListByteLength(chars: List<Char>, total: Int64): Int64 =
@@ -444,7 +444,7 @@ let __appendNormalized(left: String, right: String): String =
     Stdlib.String.__Unicode.normalizeJoins(joined, Stdlib.String.__Unicode.__joinWindow(joined, Stdlib.String.__byteLength(left), []))
 
 
-let append(left: String, right: String): String = Stdlib.String.__appendNormalized(left, right)
+let __append(left: String, right: String): String = Stdlib.String.__appendNormalized(left, right)
 
 let __joinedByteLength(strings: List<String>, separatorLength: Int64, first: Bool, total: Int64): Int64 =
     match strings with
@@ -489,7 +489,7 @@ let __joinWindows(value: String, strings: List<String>, separatorLength: Int64, 
             let afterSeparator = if separatorLength == 0 then afterPiece else Stdlib.String.__Unicode.__joinWindow(value, pieceEnd + separatorLength, afterPiece) in
             Stdlib.String.__joinWindows(value, rest, separatorLength, pieceEnd + separatorLength, afterSeparator)
 
-let join(strings: List<String>, separator: String): String =
+let __join(strings: List<String>, separator: String): String =
     let joined = Stdlib.String.__joinRaw(strings, separator) in
     Stdlib.String.__Unicode.normalizeJoins(joined, Stdlib.String.__joinWindows(joined, strings, Stdlib.String.__byteLength(separator), 0, []))
 
@@ -573,11 +573,11 @@ let __charAtInt(str: String, index: Int): Option.Option<Char> =
     | None -> None
 
 
-let reverse(value: String): String =
+let __reverse(value: String): String =
     Stdlib.String.join(Stdlib.List.reverse(Stdlib.String.__toGraphemes(value)), "")
 
-let toUppercase(value: String): String = Stdlib.String.__Unicode.uppercaseFull(value)
-let toLowercase(value: String): String = Stdlib.String.__Unicode.lowercaseFull(value)
+let __toUppercase(value: String): String = Stdlib.String.__Unicode.uppercaseFull(value)
+let __toLowercase(value: String): String = Stdlib.String.__Unicode.lowercaseFull(value)
 
 let __startsWithList(values: List<String>, prefix: List<String>): Bool =
     match prefix with
@@ -588,14 +588,14 @@ let __startsWithList(values: List<String>, prefix: List<String>): Bool =
         | actual :: actualRest -> actual == expected && Stdlib.String.__startsWithList(actualRest, expectedRest)
 
 // A byte match is a Char match when both of its ends start clusters.
-let startsWith(value: String, prefix: String): Bool =
+let __startsWith(value: String, prefix: String): Bool =
     let length = Stdlib.String.__byteLength(value) in
     let prefixLength = Stdlib.String.__byteLength(prefix) in
     prefixLength <= length &&
     Stdlib.String.__compareBytes(value, 0, prefix, 0, prefixLength) &&
     Stdlib.String.__clusterStartFrom(value, 0, prefixLength, length) == prefixLength
 
-let endsWith(value: String, suffix: String): Bool =
+let __endsWith(value: String, suffix: String): Bool =
     let length = Stdlib.String.__byteLength(value) in
     let start = length - Stdlib.String.__byteLength(suffix) in
     start >= 0 &&
@@ -661,7 +661,7 @@ let __matchesChars(value: String, search: String, index: Int64): Bool =
 let __containsBytes(value: String, search: String): Bool =
     Stdlib.Option.isSome(Stdlib.String.__byteIndexOf(value, search))
 
-let contains(value: String, search: String): Bool =
+let __contains(value: String, search: String): Bool =
     Stdlib.String.isEmpty(search) || Stdlib.String.__clusterIndexOf(value, search) >= 0
 
 let __splitFrom(value: String, separator: String, separatorLength: Int64, length: Int64, start: Int64, acc: List<String>): List<String> =
@@ -670,7 +670,7 @@ let __splitFrom(value: String, separator: String, separatorLength: Int64, length
     else
         Stdlib.String.__splitFrom(value, separator, separatorLength, length, index + separatorLength, Stdlib.List.push(acc, Stdlib.String.__byteSlice(value, start, index)))
 
-let split(value: String, separator: String): List<String> =
+let __split(value: String, separator: String): List<String> =
     if Stdlib.String.isEmpty(separator) then Stdlib.String.__toGraphemes(value)
     else Stdlib.String.__splitFrom(value, separator, Stdlib.String.__byteLength(separator), Stdlib.String.__byteLength(value), 0, [])
 
@@ -698,7 +698,7 @@ let __splitNInt(string: String, separator: String, n: Int): List<String> =
       List.push(String.__splitNInt(rest, separator, n - 1z), before)
 
 // Matches the interpreter, which normalizes the whole result.
-let replaceAll(value: String, search: String, replacement: String): String =
+let __replaceAll(value: String, search: String, replacement: String): String =
     let replaced =
         if Stdlib.String.isEmpty(search) then
             if Stdlib.String.isEmpty(value) then replacement
@@ -738,20 +738,20 @@ let __asciiTrimEndBoundary(value: String, index: Int64): Stdlib.Option.Option<In
         else if Stdlib.String.__asciiWhitespace(byte) then Stdlib.String.__asciiTrimEndBoundary(value, index - 1)
         else Some(index)
 
-let trimStart(value: String): String =
+let __trimStart(value: String): String =
     let length = Stdlib.String.__byteLength(value) in
     match Stdlib.String.__asciiTrimStartBoundary(value, 0, length) with
     | Some(0) -> value
     | Some(start_) -> Stdlib.String.__byteSlice(value, start_, length)
     | None -> Stdlib.String.__fromCodepoints(Stdlib.String.__trimStartCodepoints(Stdlib.String.__toCodepoints(value)))
 
-let trimEnd(value: String): String =
+let __trimEnd(value: String): String =
     let length = Stdlib.String.__byteLength(value) in
     match Stdlib.String.__asciiTrimEndBoundary(value, length) with
     | Some(end_) -> if end_ == length then value else Stdlib.String.__byteSlice(value, 0, end_)
     | None -> Stdlib.String.__fromCodepoints(Stdlib.String.__trimEndCodepoints(Stdlib.String.__toCodepoints(value)))
 
-let trim(value: String): String =
+let __trim(value: String): String =
     let length = Stdlib.String.__byteLength(value) in
     match (Stdlib.String.__asciiTrimStartBoundary(value, 0, length), Stdlib.String.__asciiTrimEndBoundary(value, length)) with
     | (Some(start_), Some(end_)) ->
@@ -925,17 +925,17 @@ let digest(s: String): String =
 
 // The public String API: lengths, counts and indexes are Int64, as in the
 // interpreter. The compiler's own library code keeps the Int forms above.
-let length(value: String): Int64 = Stdlib.String.__graphemeLength(value)
+let __length(value: String): Int64 = Stdlib.String.__graphemeLength(value)
 
 let codepointLength(value: String): Int64 = Stdlib.String.__codepointLength(value)
 
-let displayWidth(value: String): Int64 =
+let __displayWidth(value: String): Int64 =
     Stdlib.String.__displayWidthGraphemes(Stdlib.String.__toGraphemes(value), 0)
 
 let toCodepoints(value: String): List<UInt32> =
     Stdlib.List.map(Stdlib.String.__toCodepoints(value), fun codepoint -> Builtin.unwrap(Stdlib.UInt32.fromInt64(codepoint)))
 
-let getByteAt(value: String, index: Int64): Stdlib.Option.Option<UInt8> =
+let __getByteAt(value: String, index: Int64): Stdlib.Option.Option<UInt8> =
     Stdlib.String.__getByteAtInt64(value, index)
 
 let repeat(value: String, count: Int64): String =
@@ -953,7 +953,7 @@ let first(value: String, characterCount: Int64): String =
 let last(value: String, characterCount: Int64): String =
     Stdlib.String.__lastInt(value, Stdlib.Int.fromInt64(characterCount))
 
-let dropFirst(value: String, characterCount: Int64): String =
+let __dropFirst(value: String, characterCount: Int64): String =
     Stdlib.String.__dropFirstInt(value, Stdlib.Int.fromInt64(characterCount))
 
 let dropLast(value: String, characterCount: Int64): String =

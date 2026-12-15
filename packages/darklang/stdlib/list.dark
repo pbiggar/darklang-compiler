@@ -29,11 +29,11 @@ let push<'t>(list: List<t>, value: t): List<t> =
     Stdlib.List.__push<t>(list, value)
 
 // Add a value to the front of a list - O(1) worst case
-let prepend<'t>(list: List<t>, value: t): List<t> =
+let __prepend<'t>(list: List<t>, value: t): List<t> =
     Stdlib.List.__push<t>(list, value)
 
 // Add a value to the end of a list
-let append<'t>(list: List<t>, value: t): List<t> =
+let __append<'t>(list: List<t>, value: t): List<t> =
     Stdlib.List.__pushBack<t>(list, value)
 
 // Internal: force concrete monomorphization of push for compiler-generated list literals
@@ -55,7 +55,7 @@ let __mapHelper<'a, 'b>(list: List<a>, fn: a -> b, acc: List<b>): List<b> =
 
 // Flatten a list of lists into a single list - O(n*m)
 // The last list is shared, not copied, so `[x, ...rest]` (a flatten) costs O(1) in rest.
-let flatten<'a>(lists: List<List<a>>): List<a> =
+let __flatten<'a>(lists: List<List<a>>): List<a> =
     match Stdlib.List.reverse<List<a>>(lists) with
     | [] -> []
     | last :: earlier -> Stdlib.List.fold<List<a>, List<a>>(earlier, last, fun acc l -> Stdlib.List.concat<a>(l, acc))
@@ -76,7 +76,7 @@ let __flattenOneToReverse<'a>(list: List<a>, acc: List<a>): List<a> =
         Stdlib.List.__flattenOneToReverse<a>(Stdlib.List.__tail<a>(list), next)
 
 // Keep only elements that satisfy a predicate - O(n)
-let filter<'a>(list: List<a>, fn: (a) -> Bool): List<a> =
+let __filter<'a>(list: List<a>, fn: (a) -> Bool): List<a> =
     Stdlib.List.__reverse<a>(Stdlib.List.__filterToReverse<a>(list, fn, Stdlib.List.__empty<a>()))
 
 let __filterToReverse<'a>(list: List<a>, fn: (a) -> Bool, acc: List<a>): List<a> =
@@ -183,7 +183,7 @@ let __comparatorMerge<'a>(buffer: RawPtr, fn: 'a -> 'a -> Int, left: Int64, left
 // sort over a flat buffer of the elements, then one list built from it: equal values keep their
 // order, as the interpreter's sort keeps it. The buffer holds two halves of `length` words; each
 // pass merges from one half into the other. Its words borrow from `list`, which outlives them.
-let sort<'a>(list: List<a>): List<a> =
+let __sort<'a>(list: List<a>): List<a> =
     match list with
     // `sort []` may leave the element type open; this arm keeps the ordering out of it.
     | [] -> []
@@ -243,14 +243,14 @@ let __sortByPairs<'a, 'b>(list: List<a>, fn: a -> b): List<(b * a)> =
     | [] -> []
     | head :: tail -> Stdlib.List.push<(b * a)>(Stdlib.List.__sortByPairs<a, b>(tail, fn), (fn(head), head))
 
-let sortBy<'a, 'b>(list: List<a>, fn: a -> b): List<a> =
+let __sortBy<'a, 'b>(list: List<a>, fn: a -> b): List<a> =
     Stdlib.List.__sortByValues<b, a>(
         Stdlib.List.sort<(b * a)>(Stdlib.List.__sortByPairs<a, b>(list, fn)))
 
 // The first of each value, in list order. Positions are sorted by the values' hash, so equal
 // values sit together; `==` then decides within each run, which keeps every NaN as the
 // interpreter does. O(n log n) where values hash (Int64, Bool, Float, String, Blob).
-let unique<'a>(list: List<a>): List<a> =
+let __unique<'a>(list: List<a>): List<a> =
     match list with
     | [] -> []
     | _ ->
@@ -382,7 +382,7 @@ let __dedup<'a>(remaining: List<a>, seen: List<a>, result: List<a>): List<a> =
         else Stdlib.List.__dedup(tail, Stdlib.List.push(seen, head), Stdlib.List.push(result, head))
 
 // Fold left (reduce) over a list - O(n)
-let fold<'a, 'b>(list: List<a>, init: b, fn: b -> a -> b): b =
+let __fold<'a, 'b>(list: List<a>, init: b, fn: b -> a -> b): b =
     if Stdlib.List.__isEmpty<a>(list) then init
     else
         match Stdlib.List.__head<a>(list) with
@@ -414,7 +414,7 @@ let getAt<'a>(list: List<a>, index: Int64): Stdlib.Option.Option<a> =
     Stdlib.List.__getAt<a>(list, index)
 
 // Find first element satisfying a predicate - O(n)
-let findFirst<'a>(list: List<a>, fn: (a) -> Bool): Stdlib.Option.Option<a> =
+let __findFirst<'a>(list: List<a>, fn: (a) -> Bool): Stdlib.Option.Option<a> =
     if Stdlib.List.__isEmpty<a>(list) then None
     else
         match Stdlib.List.__head<a>(list) with
@@ -424,7 +424,7 @@ let findFirst<'a>(list: List<a>, fn: (a) -> Bool): Stdlib.Option.Option<a> =
             else Stdlib.List.findFirst<a>(Stdlib.List.__tail<a>(list), fn)
 
 // Take first n elements - O(n)
-let take<'a>(list: List<a>, n: Int64): List<a> =
+let __take<'a>(list: List<a>, n: Int64): List<a> =
     Stdlib.List.__takeHelper<a>(list, n, Stdlib.List.__empty<a>())
 
 let __takeHelper<'a>(list: List<a>, n: Int64, acc: List<a>): List<a> =
@@ -442,7 +442,7 @@ let drop(list: List<'a>, count: Int64): List<'a> =
   Stdlib.List.__drop(list, count)
 
 // Check if any element satisfies a predicate - O(n)
-let any<'a>(list: List<a>, fn: (a) -> Bool): Bool =
+let __any<'a>(list: List<a>, fn: (a) -> Bool): Bool =
     if Stdlib.List.__isEmpty<a>(list) then false
     else
         match Stdlib.List.__head<a>(list) with
@@ -453,7 +453,7 @@ let any<'a>(list: List<a>, fn: (a) -> Bool): Bool =
 
 
 // Generate every Int64 from the lower through the upper bound, inclusively.
-let range(start: Int64, end_: Int64): List<Int64> =
+let __range(start: Int64, end_: Int64): List<Int64> =
     if end_ - start < 32 then Stdlib.List.__rangeHelper(start, end_, Stdlib.List.__empty())
     else
         let length = end_ - start + 1 in
@@ -497,7 +497,7 @@ let repeat<'a>(times: Int64, value: a): List<a> =
     Stdlib.List.__repeatInt64<a>(times, value, Stdlib.List.__empty<a>())
 
 // Map with index: apply a function to each element along with its index - O(n)
-let indexedMap<'a, 'b>(list: List<a>, fn: Int64 -> a -> b): List<b> =
+let __indexedMap<'a, 'b>(list: List<a>, fn: Int64 -> a -> b): List<b> =
     Stdlib.List.__indexedMapHelper<a, b>(list, fn, 0, Stdlib.List.__empty<b>())
 
 let __indexedMapHelper<'a, 'b>(list: List<a>, fn: Int64 -> a -> b, index: Int64, acc: List<b>): List<b> =
@@ -515,13 +515,13 @@ let __findFirstIndexHelper<'a>(list: List<a>, fn: (a) -> Bool, index: Int64): St
     | [] -> None
     | head :: tail -> if fn(head) then Some(index) else Stdlib.List.__findFirstIndexHelper<a>(tail, fn, index + 1)
 
-let contains<'a>(list: List<a>, value: a): Bool =
+let __contains<'a>(list: List<a>, value: a): Bool =
     match list with
     | [] -> false
     | head :: tail -> if head == value then true else Stdlib.List.contains<a>(tail, value)
 
 
-let filterMap<'a, 'b>(list: List<a>, fn: a -> Stdlib.Option.Option<b>): List<b> =
+let __filterMap<'a, 'b>(list: List<a>, fn: a -> Stdlib.Option.Option<b>): List<b> =
     match list with
     | [] -> []
     | head :: tail ->
@@ -530,7 +530,7 @@ let filterMap<'a, 'b>(list: List<a>, fn: a -> Stdlib.Option.Option<b>): List<b> 
         | None -> Stdlib.List.filterMap<a, b>(tail, fn)
 
 
-let map2Shortest<'a, 'b, 'c>(listA: List<a>, listB: List<b>, fn: a -> b -> c): List<c> =
+let __map2Shortest<'a, 'b, 'c>(listA: List<a>, listB: List<b>, fn: a -> b -> c): List<c> =
     match (listA, listB) with
     | ([], _) -> []
     | (_, []) -> []
@@ -554,7 +554,7 @@ let zip<'a, 'b>(listA: List<a>, listB: List<b>): Stdlib.Result.Result<List<(a * 
     | Some(mismatch) -> Error(mismatch)
     | None -> Ok(Stdlib.List.zipShortest(listA, listB))
 
-let zipShortest<'a, 'b>(listA: List<a>, listB: List<b>): List<(a * b)> =
+let __zipShortest<'a, 'b>(listA: List<a>, listB: List<b>): List<(a * b)> =
     match (listA, listB) with
     | ([], _) -> []
     | (_, []) -> []

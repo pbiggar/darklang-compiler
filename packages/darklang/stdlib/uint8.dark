@@ -83,7 +83,7 @@ let __fromIntUnchecked(value: Int): UInt8 =
     | Some(result) -> result
     | None -> Builtin.crash("Internal UInt8 conversion invariant failed")
 let random(start: UInt8, finish: UInt8): UInt8 = Stdlib.UInt8.__fromIntUnchecked(Stdlib.Int.random(Stdlib.Int.fromUInt8(start), Stdlib.Int.fromUInt8(finish)))
-let toFloat64(value: UInt8): Float = Stdlib.Int.toFloat64(Stdlib.Int.fromUInt8(value))
+let __toFloat64(value: UInt8): Float = Stdlib.Int.toFloat64(Stdlib.Int.fromUInt8(value))
 let parse(value: String): Stdlib.Result.Result<UInt8, Stdlib.UInt8.ParseError> =
     match Stdlib.Int.parse(value) with
     | Error(_) -> Error(Stdlib.UInt8.ParseError.BadFormat)
