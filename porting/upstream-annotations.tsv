@@ -3016,7 +3016,6 @@ packages/darklang/stdlib/noModule.dark	Darklang.Stdlib.notEquals	replace: packag
 packages/darklang/stdlib/noModule.dark	Darklang.Stdlib.inspect	replace: packages/darklang/stdlib/traits.dark#Darklang.Stdlib.inspect reason=compiler-implementation
 packages/darklang/stdlib/option.dark	Darklang.Stdlib.Option.and	replace: packages/darklang/stdlib/option.dark#Darklang.Stdlib.Option.and reason=compiler-implementation
 packages/darklang/stdlib/option.dark	Darklang.Stdlib.Option.or	replace: packages/darklang/stdlib/option.dark#Darklang.Stdlib.Option.or reason=compiler-implementation
-packages/darklang/stdlib/option.dark	Darklang.Stdlib.Option.combine	replace: packages/darklang/stdlib/option.dark#Darklang.Stdlib.Option.combine reason=compiler-implementation
 packages/darklang/stdlib/print.dark	Darklang.Stdlib.print	replace: packages/darklang/stdlib/__print.dark#Darklang.Stdlib.print reason=compiler-implementation
 packages/darklang/stdlib/print.dark	Darklang.Stdlib.printLine	replace: packages/darklang/stdlib/__print.dark#Darklang.Stdlib.printLine reason=compiler-implementation
 packages/darklang/stdlib/print.dark	Darklang.Stdlib.printErrorLine	blocked: upstream-dependency diagnostic="Darklang.Stdlib.printErrorLine: Unknown function or value 'Builtin.printErrorLine'"
