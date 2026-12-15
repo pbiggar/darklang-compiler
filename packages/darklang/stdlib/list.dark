@@ -7,14 +7,10 @@ module Darklang.Stdlib.List
 // Stdlib.List - List operations
 // Lists are direct-payload skew-binary random-access lists internally.
 
-type ChunkBySizeError = | SizeMustBeGreaterThanZero
 
 // What main's List.zip and List.map2 answer when their lists differ in length.
 type LengthMismatch = { left: Int64, right: Int64 }
 
-type IndexError =
-  /// The resolved index was outside the bounds of the list.
-  | IndexOutOfBounds
 
 let setAt(list: List<'a>, index: Int64, value: 'a): Result.Result<List<'a>, IndexError> =
   if index < 0 || index >= length(list) then
@@ -22,7 +18,6 @@ let setAt(list: List<'a>, index: Int64, value: 'a): Result.Result<List<'a>, Inde
   else
     Result.Result.Ok(Stdlib.List.__setAtHelper(list, index, value, false))
 
-val empty = []
 
 // Check if list is empty - O(1)
 let isEmpty<'t>(list: List<t>): Bool =
@@ -32,9 +27,6 @@ let isEmpty<'t>(list: List<t>): Bool =
 let length<'t>(list: List<t>): Int64 =
     Stdlib.List.__length<t>(list)
 
-// Create a single-element list - O(1)
-let singleton(value: 'a): List<'a> =
-  [ value ]
 
 // Prepend an element to a list - O(1) worst case
 let push<'t>(list: List<t>, value: t): List<t> =
@@ -567,12 +559,6 @@ let all(list: List<'a>, fn: 'a -> Bool): Bool =
   | [] -> true
   | head :: tail -> if (fn(head)) then all(tail, fn) else false
 
-// Collection helpers ported from darklang/dark packages/darklang/stdlib/list.dark.
-let findFirstIndex(list: List<'a>, fn: 'a -> Bool): Option.Option<Int64> =
-  list
-  |> indexedMap(fun(i, item) -> (i, item))
-  |> findFirst(fun (_i, item) -> fn(item))
-  |> Stdlib.Option.map(fun (i, _item) -> i)
 
 let __findFirstIndexHelper<'a>(list: List<a>, fn: (a) -> Bool, index: Int64): Stdlib.Option.Option<Int64> =
     match list with

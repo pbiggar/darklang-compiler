@@ -3002,8 +3002,6 @@ packages/darklang/stdlib/json.dark	Darklang.Stdlib.Json.ParseError.impl Display 
 packages/darklang/stdlib/json.dark	Darklang.Stdlib.Json.ParseError.impl Display for ParseError.display	blocked: upstream-dependency diagnostic="Containing implementation Darklang.Stdlib.Json.ParseError.impl Display for ParseError: Darklang.Stdlib.Json.ParseError.display: Unknown function or value 'Darklang.SCM.Branches.current'"
 packages/darklang/stdlib/json.dark	Darklang.Stdlib.Json.SerializeError.impl Display for SerializeError	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Json.SerializeError.display: Unknown function or value Darklang.SCM.Branches.current"
 packages/darklang/stdlib/json.dark	Darklang.Stdlib.Json.SerializeError.impl Display for SerializeError.display	blocked: upstream-dependency diagnostic="Containing implementation Darklang.Stdlib.Json.SerializeError.impl Display for SerializeError: Darklang.Stdlib.Json.SerializeError.display: Unknown function or value Darklang.SCM.Branches.current"
-packages/darklang/stdlib/list.dark	Darklang.Stdlib.List.empty	replace: packages/darklang/stdlib/list.dark#Darklang.Stdlib.List.empty reason=compiler-implementation
-packages/darklang/stdlib/list.dark	Darklang.Stdlib.List.singleton	replace: packages/darklang/stdlib/list.dark#Darklang.Stdlib.List.singleton reason=compiler-implementation
 packages/darklang/stdlib/list.dark	Darklang.Stdlib.List.head	replace: packages/darklang/stdlib/list.dark#Darklang.Stdlib.List.head reason=compiler-implementation
 packages/darklang/stdlib/list.dark	Darklang.Stdlib.List.tail	replace: packages/darklang/stdlib/list.dark#Darklang.Stdlib.List.tail reason=compiler-implementation
 packages/darklang/stdlib/list.dark	Darklang.Stdlib.List.concat	replace: packages/darklang/stdlib/list.dark#Darklang.Stdlib.List.concat reason=compiler-implementation
@@ -3012,7 +3010,6 @@ packages/darklang/stdlib/list.dark	Darklang.Stdlib.List.append	replace: packages
 packages/darklang/stdlib/list.dark	Darklang.Stdlib.List.last	replace: packages/darklang/stdlib/list.dark#Darklang.Stdlib.List.last reason=compiler-implementation
 packages/darklang/stdlib/list.dark	Darklang.Stdlib.List.reverse	replace: packages/darklang/stdlib/list.dark#Darklang.Stdlib.List.reverse reason=compiler-implementation
 packages/darklang/stdlib/list.dark	Darklang.Stdlib.List.findFirst	replace: packages/darklang/stdlib/list.dark#Darklang.Stdlib.List.findFirst reason=compiler-implementation
-packages/darklang/stdlib/list.dark	Darklang.Stdlib.List.findFirstIndex	replace: packages/darklang/stdlib/list.dark#Darklang.Stdlib.List.findFirstIndex reason=compiler-implementation
 packages/darklang/stdlib/list.dark	Darklang.Stdlib.List.contains	replace: packages/darklang/stdlib/list.dark#Darklang.Stdlib.List.contains reason=compiler-implementation
 packages/darklang/stdlib/list.dark	Darklang.Stdlib.List.repeat	replace: packages/darklang/stdlib/list.dark#Darklang.Stdlib.List.repeat reason=compiler-implementation
 packages/darklang/stdlib/list.dark	Darklang.Stdlib.List.length	replace: packages/darklang/stdlib/list.dark#Darklang.Stdlib.List.length reason=compiler-implementation
@@ -3045,13 +3042,11 @@ packages/darklang/stdlib/list.dark	Darklang.Stdlib.List.zipShortest	replace: pac
 packages/darklang/stdlib/list.dark	Darklang.Stdlib.List.zip	replace: packages/darklang/stdlib/list.dark#Darklang.Stdlib.List.zip reason=compiler-implementation
 packages/darklang/stdlib/list.dark	Darklang.Stdlib.List.unzip	replace: packages/darklang/stdlib/list.dark#Darklang.Stdlib.List.unzip reason=compiler-implementation
 packages/darklang/stdlib/list.dark	Darklang.Stdlib.List.getAt	replace: packages/darklang/stdlib/list.dark#Darklang.Stdlib.List.getAt reason=compiler-implementation
-packages/darklang/stdlib/list.dark	Darklang.Stdlib.List.IndexError	replace: packages/darklang/stdlib/list.dark#Darklang.Stdlib.List.IndexError reason=compiler-implementation
 packages/darklang/stdlib/list.dark	Darklang.Stdlib.List.setAt	replace: packages/darklang/stdlib/list.dark#Darklang.Stdlib.List.setAt reason=compiler-implementation
 packages/darklang/stdlib/list.dark	Darklang.Stdlib.List.randomElement	replace: packages/darklang/stdlib/list.dark#Darklang.Stdlib.List.randomElement reason=compiler-implementation
 packages/darklang/stdlib/list.dark	Darklang.Stdlib.List.shuffle	blocked: upstream-dependency diagnostic="Darklang.Stdlib.List.shuffle: Unknown function or value 'Stdlib.Dict.fromEntries'"
 packages/darklang/stdlib/list.dark	Darklang.Stdlib.List.partition	replace: packages/darklang/stdlib/list.dark#Darklang.Stdlib.List.partition reason=compiler-implementation
 packages/darklang/stdlib/list.dark	Darklang.Stdlib.List.iter	replace: packages/darklang/stdlib/list.dark#Darklang.Stdlib.List.iter reason=compiler-implementation
-packages/darklang/stdlib/list.dark	Darklang.Stdlib.List.ChunkBySizeError	replace: packages/darklang/stdlib/list.dark#Darklang.Stdlib.List.ChunkBySizeError reason=compiler-implementation
 packages/darklang/stdlib/list.dark	Darklang.Stdlib.List.chunkBySize	replace: packages/darklang/stdlib/list.dark#Darklang.Stdlib.List.chunkBySize reason=compiler-implementation
 packages/darklang/stdlib/list.dark	Darklang.Stdlib.List.splitLast	replace: packages/darklang/stdlib/list.dark#Darklang.Stdlib.List.splitLast reason=compiler-implementation
 packages/darklang/stdlib/math.dark	Darklang.Stdlib.Math.pi	replace: packages/darklang/stdlib/math.dark#Darklang.Stdlib.Math.pi reason=compiler-implementation
