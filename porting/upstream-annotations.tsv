@@ -2623,7 +2623,6 @@ packages/darklang/stdlib/float32.dark	Darklang.Stdlib.Float32.impl Display for F
 packages/darklang/stdlib/float32.dark	Darklang.Stdlib.Float32.impl Display for Float32.display	blocked: container-adaptation diagnostic="Containing implementation Darklang.Stdlib.Float32.impl Display for Float32: An implementation new at this pin; not yet checked against the compiler trait implementations"
 packages/darklang/stdlib/float32.dark	Darklang.Stdlib.Float32.impl Zero for Float32	blocked: container-adaptation diagnostic="An implementation new at this pin; not yet checked against the compiler trait implementations"
 packages/darklang/stdlib/float32.dark	Darklang.Stdlib.Float32.impl One for Float32	blocked: container-adaptation diagnostic="An implementation new at this pin; not yet checked against the compiler trait implementations"
-packages/darklang/stdlib/float64.dark	Darklang.Stdlib.Float64.ParseError	replace: packages/darklang/stdlib/float64.dark#Darklang.Stdlib.Float64.ParseError reason=compiler-implementation
 packages/darklang/stdlib/float64.dark	Darklang.Stdlib.Float64.ceiling	replace: packages/darklang/stdlib/float64.dark#Darklang.Stdlib.Float64.ceiling reason=compiler-implementation
 packages/darklang/stdlib/float64.dark	Darklang.Stdlib.Float64.roundUp	replace: packages/darklang/stdlib/float64.dark#Darklang.Stdlib.Float64.roundUp reason=compiler-implementation
 packages/darklang/stdlib/float64.dark	Darklang.Stdlib.Float64.floor	replace: packages/darklang/stdlib/float64.dark#Darklang.Stdlib.Float64.floor reason=compiler-implementation
@@ -2651,10 +2650,7 @@ packages/darklang/stdlib/float64.dark	Darklang.Stdlib.Float64.impl Compare for F
 packages/darklang/stdlib/float64.dark	Darklang.Stdlib.Float64.impl Compare for Float64.lessThanOrEqualTo	blocked: container-adaptation diagnostic="Containing implementation Darklang.Stdlib.Float64.impl Compare for Float: Already selected from packages/darklang/stdlib/float.dark; importing another declaration of Darklang.Stdlib.Float64.impl Compare for Float requires an explicit replacement contract"
 packages/darklang/stdlib/float64.dark	Darklang.Stdlib.Float64.impl Compare for Float64.greaterThan	blocked: container-adaptation diagnostic="Containing implementation Darklang.Stdlib.Float64.impl Compare for Float: Already selected from packages/darklang/stdlib/float.dark; importing another declaration of Darklang.Stdlib.Float64.impl Compare for Float requires an explicit replacement contract"
 packages/darklang/stdlib/float64.dark	Darklang.Stdlib.Float64.impl Compare for Float64.greaterThanOrEqualTo	blocked: container-adaptation diagnostic="Containing implementation Darklang.Stdlib.Float64.impl Compare for Float: Already selected from packages/darklang/stdlib/float.dark; importing another declaration of Darklang.Stdlib.Float64.impl Compare for Float requires an explicit replacement contract"
-packages/darklang/stdlib/float64.dark	Darklang.Stdlib.Float64.clampRefusingNaN	replace: packages/darklang/stdlib/float64.dark#Darklang.Stdlib.Float64.clampRefusingNaN reason=compiler-implementation
 packages/darklang/stdlib/float64.dark	Darklang.Stdlib.Float64.parse	replace: packages/darklang/stdlib/float64.dark#Darklang.Stdlib.Float64.parse reason=compiler-implementation
-packages/darklang/stdlib/float64.dark	Darklang.Stdlib.Float64.isNaN	replace: packages/darklang/stdlib/float64.dark#Darklang.Stdlib.Float64.isNaN reason=compiler-implementation
-packages/darklang/stdlib/float64.dark	Darklang.Stdlib.Float64.isFinite	replace: packages/darklang/stdlib/float64.dark#Darklang.Stdlib.Float64.isFinite reason=compiler-implementation
 packages/darklang/stdlib/float64.dark	Darklang.Stdlib.Float64.toBits	replace: packages/darklang/stdlib/float64.dark#Darklang.Stdlib.Float64.toBits reason=compiler-implementation
 packages/darklang/stdlib/float64.dark	Darklang.Stdlib.Float64.fromBits	replace: packages/darklang/stdlib/float64.dark#Darklang.Stdlib.Float64.fromBits reason=compiler-implementation
 packages/darklang/stdlib/float64.dark	Darklang.Stdlib.Float64.impl Display for Float64	blocked: container-adaptation diagnostic="Already selected from packages/darklang/stdlib/float.dark; importing another declaration of Darklang.Stdlib.Float64.impl Display for Float requires an explicit replacement contract"
@@ -3020,12 +3016,7 @@ packages/darklang/stdlib/list.dark	Darklang.Stdlib.List.partition	replace: packa
 packages/darklang/stdlib/list.dark	Darklang.Stdlib.List.iter	replace: packages/darklang/stdlib/list.dark#Darklang.Stdlib.List.iter reason=compiler-implementation
 packages/darklang/stdlib/list.dark	Darklang.Stdlib.List.chunkBySize	replace: packages/darklang/stdlib/list.dark#Darklang.Stdlib.List.chunkBySize reason=compiler-implementation
 packages/darklang/stdlib/list.dark	Darklang.Stdlib.List.splitLast	replace: packages/darklang/stdlib/list.dark#Darklang.Stdlib.List.splitLast reason=compiler-implementation
-packages/darklang/stdlib/math.dark	Darklang.Stdlib.Math.pi	replace: packages/darklang/stdlib/math.dark#Darklang.Stdlib.Math.pi reason=compiler-implementation
-packages/darklang/stdlib/math.dark	Darklang.Stdlib.Math.tau	replace: packages/darklang/stdlib/math.dark#Darklang.Stdlib.Math.tau reason=compiler-implementation
-packages/darklang/stdlib/math.dark	Darklang.Stdlib.Math.e	replace: packages/darklang/stdlib/math.dark#Darklang.Stdlib.Math.e reason=compiler-implementation
 packages/darklang/stdlib/math.dark	Darklang.Stdlib.Math.degrees	replace: packages/darklang/stdlib/math.dark#Darklang.Stdlib.Math.degrees reason=compiler-implementation
-packages/darklang/stdlib/math.dark	Darklang.Stdlib.Math.turns	replace: packages/darklang/stdlib/math.dark#Darklang.Stdlib.Math.turns reason=compiler-implementation
-packages/darklang/stdlib/math.dark	Darklang.Stdlib.Math.radians	replace: packages/darklang/stdlib/math.dark#Darklang.Stdlib.Math.radians reason=compiler-implementation
 packages/darklang/stdlib/math.dark	Darklang.Stdlib.Math.cos	replace: packages/darklang/stdlib/math.dark#Darklang.Stdlib.Math.cos reason=compiler-implementation
 packages/darklang/stdlib/math.dark	Darklang.Stdlib.Math.sin	replace: packages/darklang/stdlib/math.dark#Darklang.Stdlib.Math.sin reason=compiler-implementation
 packages/darklang/stdlib/math.dark	Darklang.Stdlib.Math.tan	replace: packages/darklang/stdlib/math.dark#Darklang.Stdlib.Math.tan reason=compiler-implementation
