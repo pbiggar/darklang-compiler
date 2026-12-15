@@ -16,10 +16,3 @@ let queryParams(req: Stdlib.Http.Request): List<(String * String)> =
 let __matchingValue(key: String, pair: (String * String)): Stdlib.Option.Option<String> =
     let (pairKey, value) = pair in
     if pairKey == key then Some(value) else None
-
-let queryParam(req: Stdlib.Http.Request, key: String): Stdlib.Option.Option<String> =
-    let found = Stdlib.List.filterMap(Stdlib.Http.Request.queryParams(req), Stdlib.Http.Request.__matchingValue(key)) in
-    match found with
-    | [] -> None
-    | [value] -> Some(value)
-    | values -> Some(Stdlib.String.join(values, ","))

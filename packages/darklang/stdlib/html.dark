@@ -14,39 +14,15 @@ let __attributesToString(attrs: Stdlib.Html.Attributes): String =
 let __isVoidElement(name: String): Bool =
     Stdlib.List.contains(Stdlib.Html.voidElements, name)
 
-let nodeToString(node: Stdlib.Html.Node): String =
-    match node with
-    | String(str) -> str
-    | HtmlTag(tag) ->
-        let attributesText = Stdlib.Html.__attributesToString(tag.attrs) in
-        let startTag =
-            if attributesText == "" then "<" + tag.name + ">"
-            else "<" + tag.name + " " + attributesText + ">" in
-        if Stdlib.Html.__isVoidElement(tag.name) then
-            startTag
-        else
-            let childHtml =
-                Stdlib.String.join(Stdlib.List.map(tag.children, Stdlib.Html.nodeToString), "") in
-            startTag + childHtml + "</" + tag.name + ">"
 
 let __commentText(value: String): String =
     if Stdlib.String.__containsBytes(value, "--") then
         Stdlib.Html.__commentText(Stdlib.String.replaceAll(value, "--", "- -"))
     else value
 
-let comment(value: String): Stdlib.Html.Node =
-    Stdlib.Html.stringNode("<!-- " + Stdlib.Html.__commentText(value) + " -->")
-
 
 let __styleProperty(property: (String * String)): String =
     let (name, value) = property in name + ": " + value
 
-let style(properties: List<(String * String)>): (String * Stdlib.Option.Option<String>) =
-    let rendered =
-        Stdlib.List.map(properties, Stdlib.Html.__styleProperty) in
-    ("style", Some(Stdlib.String.join(rendered, "; ")))
-
 
 let __emptyAttributes(): Stdlib.Html.Attributes = []
-
-let br(): Stdlib.Html.Node = Stdlib.Html.htmlTagNode("br", Stdlib.Html.__emptyAttributes(), [])
