@@ -662,34 +662,32 @@ let listRefCountIncHelperLabel = "__dark_list_rc_inc_helper"
 (* Generate the TaggedList RefCountInc helper function. *)
 (* Called via CALL with the tagged list pointer in RAX. *)
 (* Just increments the refcount of the root node (no recursion). *)
-(* Clobbers RCX, RDX, RDI. Caller must save/restore. *)
+(* Clobbers only RAX and RCX, so call sites save just those two. *)
 let generateListRefCountIncHelper () =
   let label name = "__dark_list_rc_inc_" ^ name in
   let helperRet = label "ret" in
   let size24 = label "size_24" in
   let size32 = label "size_32" in
   let size264 = label "size_264" in
-  let haveSize = label "have_size" in
+  let haveAddress = label "have_address" in
 
   [
     X86_64.Label listRefCountIncHelperLabel;
     (* RAX = tagged list pointer (or 0) *)
     X86_64.TEST_reg (X86_64.RAX, X86_64.RAX);
     X86_64.Jcc (X86_64.EQ, helperRet);
-    (* Extract tag *)
     X86_64.MOV_reg (X86_64.RCX, X86_64.RAX);
     X86_64.AND_imm (X86_64.RCX, 7l);
     X86_64.TEST_reg (X86_64.RCX, X86_64.RCX);
     X86_64.Jcc (X86_64.EQ, helperRet);
     X86_64.CMP_imm (X86_64.RCX, 6l);
     X86_64.Jcc (X86_64.GT, helperRet);
-    (* Untag: RDI = RAX & ~7 *)
-    X86_64.MOV_reg (X86_64.RDI, X86_64.RAX);
-    X86_64.AND_imm (X86_64.RDI, -8l);
+    X86_64.AND_imm (X86_64.RAX, -8l);
     (* A bare tag 4 is the spare-tag sentinel of a sum, not a vector. *)
-    X86_64.TEST_reg (X86_64.RDI, X86_64.RDI);
+    X86_64.TEST_reg (X86_64.RAX, X86_64.RAX);
     X86_64.Jcc (X86_64.EQ, helperRet);
-    (* Resolve payload size from tag *)
+    (* RAX = &refcount: after a 264-byte vector, 32-byte digit or vector,
+       24-byte node or 8-byte leaf *)
     X86_64.CMP_imm (X86_64.RCX, 1l);
     X86_64.Jcc (X86_64.EQ, size32);
     X86_64.CMP_imm (X86_64.RCX, 4l);
@@ -698,27 +696,20 @@ let generateListRefCountIncHelper () =
     X86_64.Jcc (X86_64.GE, size264);
     X86_64.CMP_imm (X86_64.RCX, 3l);
     X86_64.Jcc (X86_64.EQ, size24);
-    (* Tag 2 (LEAF): payload = 8. *)
-    X86_64.MOV_imm32 (X86_64.RDX, 8l);
-    X86_64.JMP haveSize;
+    X86_64.ADD_imm (X86_64.RAX, 8l);
+    X86_64.JMP haveAddress;
     X86_64.Label size24;
-    X86_64.MOV_imm32 (X86_64.RDX, 24l);
-    X86_64.JMP haveSize;
+    X86_64.ADD_imm (X86_64.RAX, 24l);
+    X86_64.JMP haveAddress;
     X86_64.Label size32;
-    X86_64.MOV_imm32 (X86_64.RDX, 32l);
-    X86_64.JMP haveSize;
+    X86_64.ADD_imm (X86_64.RAX, 32l);
+    X86_64.JMP haveAddress;
     X86_64.Label size264;
-    X86_64.MOV_imm32 (X86_64.RDX, 264l);
-    X86_64.JMP haveSize;
-    (* RDX = payload size, RDI = untagged address *)
-    X86_64.Label haveSize;
-    X86_64.ADD_reg (X86_64.RDI, X86_64.RDX);
-    (* RDI = &refcount *)
-    X86_64.MOV_load (X86_64.RDX, X86_64.RDI, 0l);
-    (* RDX = refcount *)
-    X86_64.ADD_imm (X86_64.RDX, 1l);
-    X86_64.MOV_store (X86_64.RDI, 0l, X86_64.RDX);
-    (* store incremented *)
+    X86_64.ADD_imm (X86_64.RAX, 264l);
+    X86_64.Label haveAddress;
+    X86_64.MOV_load (X86_64.RCX, X86_64.RAX, 0l);
+    X86_64.ADD_imm (X86_64.RCX, 1l);
+    X86_64.MOV_store (X86_64.RAX, 0l, X86_64.RCX);
     X86_64.Label helperRet;
     X86_64.RET;
   ]
