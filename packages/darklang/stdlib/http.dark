@@ -104,11 +104,6 @@ let __responseWithTextInt(text: String, statusCode: Int): Stdlib.Http.Response =
 let __responseWithJsonInt(json: String, statusCode: Int): Stdlib.Http.Response =
     Stdlib.Http.__responseWithHeadersInt(Stdlib.String.toBlob(json), [("Content-Type", "application/json")], statusCode)
 
-let response(statusCode: Int64, body: Blob): Stdlib.Http.Response =
-    Stdlib.Http.Response { statusCode = statusCode, headers = [], body = body }
-
-let responseWithHeaders(statusCode: Int64, headers: List<(String * String)>, body: Blob): Stdlib.Http.Response =
-    Stdlib.Http.Response { statusCode = statusCode, headers = headers, body = body }
 
 let success(body: Blob): Stdlib.Http.Response =
     Stdlib.Http.__responseInt(body, 200z)
@@ -139,12 +134,3 @@ let forbidden(): Stdlib.Http.Response =
 
 let serverError(error: String): Stdlib.Http.Response =
     Stdlib.Http.__responseInt(Stdlib.String.toBlob(error), 500z)
-
-type Cookie =
-  { expires: DateTime
-    maxAge: Int64
-    domain: String
-    path: String
-    secure: Bool
-    httpOnly: Bool
-    sameSite: String }

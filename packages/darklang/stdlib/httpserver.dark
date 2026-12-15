@@ -2,24 +2,6 @@
 
 module Darklang.Stdlib.HttpServer
 
-type Handler =
-  { route: String
-    method: String
-    handler: Http.Request -> Http.Response }
-
-let get(route: String, fn: Http.Request -> Http.Response): Handler =
-  Handler { route = route, method = "GET", handler = fn }
-
-let post(route: String, fn: Http.Request -> Http.Response): Handler =
-  Handler { route = route, method = "POST", handler = fn }
-
-type RouteMatch =
-  { matched: Bool
-    vars: List<String * String> }
-type RouteSegment =
-  | Literal of String
-  | Variable of String
-  | Wildcard of String
 
 let parseRouteSegments(route: String): List<RouteSegment> =
   let segments = String.split(route, "/")
@@ -47,9 +29,6 @@ let matchSegment(routeSeg: RouteSegment, pathSeg: String, remainingPath: List<St
     let fullPath = String.join(List.concat([ pathSeg ], remainingPath), "/")
     Option.Option.Some([ (name, fullPath) ])
 
-let splitPath(requestPath: String): List<String> =
-  (String.split(requestPath, "/"))
-  |> List.filter(fun s -> Bool.not(String.isEmpty(s)))
 
 let __matchSegments(routes: List<Stdlib.HttpServer.RouteSegment>, paths: List<String>, vars: List<(String * String)>): Stdlib.HttpServer.RouteMatch =
     match routes, paths with

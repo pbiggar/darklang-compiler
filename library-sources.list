@@ -154,7 +154,6 @@ packages/darklang/stdlib/html.dark
 packages/darklang/stdlib/http.dark
 packages/darklang/stdlib/http/request.dark
 packages/darklang/stdlib/httpclient.dark
-packages/darklang/stdlib/httpClient/contentType.dark
 packages/darklang/stdlib/httpClient/sse.dark
 packages/darklang/stdlib/__builtin/__httpClient.dark
 packages/darklang/stdlib/httpserver.dark

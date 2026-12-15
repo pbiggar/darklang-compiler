@@ -3,13 +3,6 @@
 module Darklang.Stdlib.HttpClient
 
 
-type BadHeader =
-  // Occurs whrn a header key is empty. eg. [ ("", "") ]
-  | EmptyKey
-  | InvalidContentType
-  | InvalidName
-  | InvalidValue
-
 // One exchange's response as a transport read it. Builtin.httpClientRequest
 // answers it as a Response with the url it came from.
 type __Received =
@@ -45,9 +38,6 @@ let basicAuth(username: String, password: String): Stdlib.Result.Result<(String 
 
     Stdlib.Result.Result.Ok(("authorization", $"basic {encoded}"))
 
-/// Returns an authorization header carrying `token`.
-let bearerToken(token: String): (String * String) =
-  ("authorization", ("bearer " + token))
 
 let __errno(code: Int64): String = Stdlib.display(Stdlib.Cli.__Posix.__error(code))
 
