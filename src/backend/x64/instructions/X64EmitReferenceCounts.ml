@@ -18,9 +18,7 @@ let emitRefCountInc (_ctx : funcCtx) addr payloadSize kind =
     (fun addrReg ->
       match kind with
       | LIR.TaggedList ->
-          callPreserving
-            [ X.RAX; X.RCX; X.RDX; X.RDI; X.R10 ]
-            addrReg listRefCountIncHelperLabel
+          callPreserving [ X.RAX; X.RCX ] addrReg listRefCountIncHelperLabel
       | LIR.DictHeap ->
           callPreserving
             [ X.RAX; X.RCX; X.RDX; X.RDI; X.RSI; X.R8; X.R9; X.R10 ]

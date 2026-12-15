@@ -457,9 +457,7 @@ let emitRawSlotInit ctx ptr byteOffset value valueType =
                     ctx.sumShapeRegistry valueType
                 with
                 | Some SlotInitListRootRetain ->
-                    call
-                      [ X.RAX; X.RCX; X.RDX; X.RDI; X.R10 ]
-                      listRefCountIncHelperLabel
+                    call [ X.RAX; X.RCX ] listRefCountIncHelperLabel
                 | Some SlotInitDictRootRetain ->
                     call
                       [ X.RAX; X.RCX; X.RDX; X.RDI; X.RSI; X.R8; X.R9; X.R10 ]
