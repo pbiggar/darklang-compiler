@@ -9,5 +9,7 @@ Builtin.stdinReadExactly 8z = stdout="abc\n" stderr="" stdin="abc" exact_bytes=t
 (let first = Stdlib.Cli.Stdin.readLine () in first + "|" + (Stdlib.Cli.Stdin.readAll () |> Stdlib.Result.withDefault "")) = stdout="one|two\n\n" stderr="" stdin="one\r\ntwo\n" exact_bytes=true
 Stdlib.Cli.Stdin.readSecret () = stdout="secret\n" stderr="" stdin="secret\n" exact_bytes=true
 Stdlib.Cli.Stdin.KeyRead.toString (Builtin.stdinReadKey ()) = "Escape"
+Stdlib.Blob.toHex (Builtin.stdinReadInput 50L) = ""
+Stdlib.Blob.toHex (Builtin.stdinReadInput -1L) = "1B"
 (let a = Stdlib.Cli.Stdin.readLine () in let b = Stdlib.Cli.Stdin.readLine () in a + "|" + b) = stdout="one|two\n" stderr="" stdin="one\rtwo\n" exact_bytes=true
 Builtin.stdinReadExactly 1z = stdout="�\n" stderr="" stdin="😀" exact_bytes=true

@@ -333,43 +333,79 @@ let __stdinKeyRead(state: RawPtr): Stdlib.Cli.Stdin.KeyRead.KeyRead =
     let repeat = if Stdlib.List.isEmpty(text) then repeat else 1 in
     Stdlib.Cli.Stdin.KeyRead.KeyRead { key = Stdlib.Cli.__Stdin.__stdinKey(key), modifiers = Stdlib.Cli.Stdin.Modifiers.Modifiers { alt = Stdlib.Int64.bitwiseAnd(mods, 2) != 0, ctrl = Stdlib.Int64.bitwiseAnd(mods, 4) != 0, shift = Stdlib.Int64.bitwiseAnd(mods, 1) != 0 }, keyChar = Stdlib.Cli.__Stdin.__stdinText(text), repeat = repeat }
 
+// Terminal read mode around `read`: no echo or line editing, Ctrl+C as a byte,
+// SIGWINCH held so __stdinAwait can take it. Both are restored before returning.
+let __stdinRaw<'a>(read: (RawPtr) -> a): a =
+    let mac = Stdlib.Cli.__Posix.__mac() in
+    let saved = __mapped_alloc(128) in
+    let raw = __mapped_alloc(128) in
+    let get = if mac then 1078490131 else 21505 in
+    let set = if mac then 2152231956 else 21506 in
+    let _ = Stdlib.Cli.__Posix.__ioctl(0, get, saved) in
+    let _ = Stdlib.Blob.__copyBytes(saved, raw, 0, 128) in
+    let width = if mac then 8 else 4 in
+    let local = if mac then 24 else 12 in
+    let flags = Stdlib.Cli.__Posix.__unsigned(raw, local, width) in
+    let input = Stdlib.Cli.__Posix.__unsigned(raw, 0, width) in
+    let _ = __raw_write_word(raw, local, Stdlib.Int64.bitwiseAnd(flags, if mac then -1433 else -32844)) in
+    let _ = __raw_write_word(raw, 0, Stdlib.Int64.bitwiseAnd(input, if mac then -1985 else -1473)) in
+    // Linux termios flag fields are 32-bit; restore the adjacent output field.
+    let _ = if mac then () else Stdlib.Blob.__copyBytes(saved, raw, 4, 4) in
+    let _ = if mac then () else Stdlib.Blob.__copyBytes(saved, raw, 16, 4) in
+    let _ = __raw_write_byte(raw, (if mac then 48 else 23), 1) in
+    let _ = __raw_write_byte(raw, (if mac then 49 else 22), 0) in
+    let _ = Stdlib.Cli.__Posix.__ioctl(0, set, raw) in
+    let mask = __mapped_alloc(8) in
+    let previous = __mapped_alloc(8) in
+    let _ = __raw_write_word(mask, 0, 134217728) in
+    let _ = __raw_write_word(previous, 0, 0) in
+    let _ = Stdlib.__Network.__signalBlock(mask, previous) in
+    let result = read(Stdlib.Cli.__Stdin.__stdinStart()) in
+    let _ = Stdlib.__Network.__signalRestore(previous) in
+    let _ = __mapped_free(mask) in
+    let _ = __mapped_free(previous) in
+    let _ = Stdlib.Cli.__Posix.__ioctl(0, set, saved) in
+    let _ = __mapped_free(saved) in
+    let _ = __mapped_free(raw) in
+    let error = Stdlib.Cli.__Stdin.__stdinWord(Builtin.__stdinState(0), 80) in
+    if error > 0 then Builtin.crash($"Unable to read standard input (errno {Stdlib.Int64.toString error})") else result
+
 let __readKey(): Stdlib.Cli.Stdin.KeyRead.KeyRead =
     if Stdlib.Bool.not(Builtin.__isTerminal(0)) then
         Stdlib.Cli.Stdin.KeyRead.KeyRead { key = Stdlib.Cli.Stdin.Key.Key.Escape, modifiers = Stdlib.Cli.Stdin.Modifiers.Modifiers { alt = false, ctrl = false, shift = false }, keyChar = "", repeat = 1 }
+    else Stdlib.Cli.__Stdin.__stdinRaw(fun state -> Stdlib.Cli.__Stdin.__stdinKeyRead(state))
+
+// buffered bytes go out first without a syscall; None means the terminal closed.
+let __stdinTake(state: RawPtr): Stdlib.Option.Option<Blob> =
+    let pending = Stdlib.Cli.__Stdin.__stdinWord(state, 0) in
+    let cursor = Stdlib.Cli.__Stdin.__stdinWord(state, 64) in
+    let length = Stdlib.Cli.__Stdin.__stdinWord(state, 72) in
+    if pending > 0 || cursor < length then
+        let _ = __raw_write_word(state, 0, 0) in
+        let _ = __raw_write_word(state, 64, length) in
+        let rest = Stdlib.Blob.__fromBuffer(state, 128 + cursor, length - cursor) in
+        Some(if pending > 0 then Stdlib.Blob.concat([Stdlib.Blob.__fromInt64List([pending - 1]), rest]) else rest)
     else
-        let mac = Stdlib.Cli.__Posix.__mac() in
-        let saved = __mapped_alloc(128) in
-        let raw = __mapped_alloc(128) in
-        let get = if mac then 1078490131 else 21505 in
-        let set = if mac then 2152231956 else 21506 in
-        let _ = Stdlib.Cli.__Posix.__ioctl(0, get, saved) in
-        let _ = Stdlib.Blob.__copyBytes(saved, raw, 0, 128) in
-        let width = if mac then 8 else 4 in
-        let local = if mac then 24 else 12 in
-        let flags = Stdlib.Cli.__Posix.__unsigned(raw, local, width) in
-        let input = Stdlib.Cli.__Posix.__unsigned(raw, 0, width) in
-        let _ = __raw_write_word(raw, local, Stdlib.Int64.bitwiseAnd(flags, if mac then -1433 else -32844)) in
-        let _ = __raw_write_word(raw, 0, Stdlib.Int64.bitwiseAnd(input, if mac then -1985 else -1473)) in
-        // Linux termios flag fields are 32-bit; restore the adjacent output field.
-        let _ = if mac then () else Stdlib.Blob.__copyBytes(saved, raw, 4, 4) in
-        let _ = if mac then () else Stdlib.Blob.__copyBytes(saved, raw, 16, 4) in
-        let _ = __raw_write_byte(raw, (if mac then 48 else 23), 1) in
-        let _ = __raw_write_byte(raw, (if mac then 49 else 22), 0) in
-        let _ = Stdlib.Cli.__Posix.__ioctl(0, set, raw) in
-        let mask = __mapped_alloc(8) in
-        let previous = __mapped_alloc(8) in
-        let _ = __raw_write_word(mask, 0, 134217728) in
-        let _ = __raw_write_word(previous, 0, 0) in
-        let _ = Stdlib.__Network.__signalBlock(mask, previous) in
-        let result = Stdlib.Cli.__Stdin.__stdinKeyRead(Stdlib.Cli.__Stdin.__stdinStart()) in
-        let _ = Stdlib.__Network.__signalRestore(previous) in
-        let _ = __mapped_free(mask) in
-        let _ = __mapped_free(previous) in
-        let _ = Stdlib.Cli.__Posix.__ioctl(0, set, saved) in
-        let _ = __mapped_free(saved) in
-        let _ = __mapped_free(raw) in
-        let error = Stdlib.Cli.__Stdin.__stdinWord(Builtin.__stdinState(0), 80) in
-        if error > 0 then Builtin.crash($"Unable to read standard input (errno {Stdlib.Int64.toString error})") else result
+        let buffer = __mapped_alloc(4096) in
+        let rc = Stdlib.Cli.__Posix.__read(0, buffer, 4096) in
+        let bytes = Stdlib.Blob.__fromBuffer(buffer, 0, if rc > 0 then rc else 0) in
+        let _ = __mapped_free(buffer) in
+        let _ = if rc < 0 && rc != -4 then __raw_write_word(state, 80, 0 - rc) else () in
+        if rc == 0 then None else Some(bytes)
+
+let __stdinInput(state: RawPtr, waitMs: Int64): Stdlib.Option.Option<Blob> =
+    let ready = if waitMs < 0 then Stdlib.Cli.__Stdin.__stdinAwait(state) else Stdlib.Cli.__Stdin.__stdinReady(state, waitMs) in
+    if ready then Stdlib.Cli.__Stdin.__stdinTake(state) else Some(Stdlib.Blob.empty)
+
+// raw terminal bytes, one read; empty on timeout or a resize. Redirected stdin is never
+// waited on: unbounded gives ESC (quit), bounded gives nothing.
+let __readInput(waitMs: Int64): Blob =
+    if Stdlib.Bool.not(Builtin.__isTerminal(0)) then
+        if waitMs < 0 then Stdlib.Blob.__fromInt64List([27]) else Stdlib.Blob.empty
+    else
+        match Stdlib.Cli.__Stdin.__stdinRaw(fun state -> Stdlib.Cli.__Stdin.__stdinInput(state, waitMs)) with
+        | Some(bytes) -> bytes
+        | None -> Builtin.crash("Unable to read standard input (the terminal closed)")
 
 // Keep owned input chunks across reads; materialize text for editing or return.
 let __secretLoop(chunks: List<String>): String =
