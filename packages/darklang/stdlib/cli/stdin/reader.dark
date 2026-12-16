@@ -1,0 +1,63 @@
+// Stdlib.Cli.Stdin.Reader - stdin read 64 KB at a time, what was read ahead held in the value.
+
+module Darklang.Stdlib.Cli.Stdin.Reader
+
+/// `held` from `at` on is read but not handed out yet; `ended` once stdin has no more.
+type Reader = { held: Blob, at: Int64, ended: Bool }
+
+/// A reader with nothing read yet.
+let start(): Stdlib.Cli.Stdin.Reader.Reader =
+    Stdlib.Cli.Stdin.Reader.Reader { held = Stdlib.Blob.empty, at = 0, ended = false }
+
+let __slice(blob: Blob, start: Int64, count: Int64): Blob =
+    Stdlib.Blob.slice(blob, Stdlib.Int.fromInt64(start), Stdlib.Int.fromInt64(count))
+
+let __withoutLast(blob: Blob, byte: Int64): Blob =
+    let length = Stdlib.Blob.__byteLength(blob) in
+    if length > 0 && Stdlib.Blob.__getByte(blob, length - 1) == byte then Stdlib.Cli.Stdin.Reader.__slice(blob, 0, length - 1)
+    else blob
+
+// the next line through its ending, or what is left at the end
+let __next(reader: Stdlib.Cli.Stdin.Reader.Reader): (Stdlib.Option.Option<Blob> * Stdlib.Cli.Stdin.Reader.Reader) =
+    let held = reader.held in
+    let at = reader.at in
+    let length = Stdlib.Blob.__byteLength(held) in
+    match Stdlib.Blob.__indexOfFrom(held, 10, at, length) with
+    | Some(i) -> (Some(Stdlib.Cli.Stdin.Reader.__slice(held, at, i + 1 - at)), { reader with at = i + 1 })
+    | None ->
+        if reader.ended then
+            if at == length then (None, reader)
+            else (Some(Stdlib.Cli.Stdin.Reader.__slice(held, at, length - at)), { reader with at = length })
+        else
+            let rest = Stdlib.Cli.Stdin.Reader.__slice(held, at, length - at) in
+            match Builtin.syscallRead(Stdlib.Int.fromInt64(0), 65536) with
+            | Ok(chunk) ->
+                if Stdlib.Blob.__byteLength(chunk) > 0 then Stdlib.Cli.Stdin.Reader.__next({ reader with held = Stdlib.Blob.concat([rest, chunk]), at = 0 })
+                else Stdlib.Cli.Stdin.Reader.__next({ reader with held = rest, at = 0, ended = true })
+            | Error(e) ->
+                if e == 4 then Stdlib.Cli.Stdin.Reader.__next(reader)
+                else Stdlib.Cli.Stdin.Reader.__next({ reader with held = rest, at = 0, ended = true })
+
+/// The next line, without its ending (`\n` or `\r\n`), and the reader for the rest; None at the end.
+/// Bytes that are not UTF-8 read as U+FFFD.
+let line(reader: Stdlib.Cli.Stdin.Reader.Reader): (Stdlib.Option.Option<String> * Stdlib.Cli.Stdin.Reader.Reader) =
+    let (next, reader) = Stdlib.Cli.Stdin.Reader.__next(reader) in
+    match next with
+    | Some(bytes) -> (Some(Stdlib.Utf8.decodeWithReplacement(Stdlib.Cli.Stdin.Reader.__withoutLast(Stdlib.Cli.Stdin.Reader.__withoutLast(bytes, 10), 13))), reader)
+    | None -> (None, reader)
+
+let __restFrom(chunks: List<Blob>): Blob =
+    match Builtin.syscallRead(Stdlib.Int.fromInt64(0), 65536) with
+    | Ok(chunk) ->
+        if Stdlib.Blob.__byteLength(chunk) > 0 then Stdlib.Cli.Stdin.Reader.__restFrom(Stdlib.List.push(chunks, chunk))
+        else Stdlib.Blob.concat(Stdlib.List.reverse(chunks))
+    | Error(e) ->
+        if e == 4 then Stdlib.Cli.Stdin.Reader.__restFrom(chunks)
+        else Stdlib.Blob.concat(Stdlib.List.reverse(chunks))
+
+/// All the rest of stdin, until EOF. An Error when it is not valid UTF-8, saying where.
+let rest(reader: Stdlib.Cli.Stdin.Reader.Reader): Stdlib.Result.Result<String, String> =
+    let length = Stdlib.Blob.__byteLength(reader.held) in
+    let held = Stdlib.Cli.Stdin.Reader.__slice(reader.held, reader.at, length - reader.at) in
+    let all = if reader.ended then held else Stdlib.Cli.Stdin.Reader.__restFrom([held]) in
+    Stdlib.Blob.toString(all)

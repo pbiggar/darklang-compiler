@@ -30,6 +30,7 @@ files:
     syscallLseek_v0: present
     syscallMkdir_v0: present
     syscallOpen_v0: present
+    syscallPoll_v0: present
     syscallRead_v0: present
     syscallReadlinkAt_v0: present
     syscallRename_v0: present
@@ -58,6 +59,7 @@ files:
     cliTerminalStripSgr_v0: missing
     cliTerminalStyledWidth_v0: unassessed
     cliTerminalWrapAtColumn_v0: missing
+    ioTerminalMode_v0: present
     cliTerminalWrapWithCursor_v0: unassessed
   Builtins.CliHost/Libs/Cli.fs:
     cliEvaluateExpression_v0: missing

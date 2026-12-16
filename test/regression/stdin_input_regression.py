@@ -34,6 +34,25 @@ let c = Builtin.stdinReadInput 200L in
 let report = $"{Stdlib.Blob.toHex a}|{Stdlib.Blob.toHex b}|{Stdlib.Blob.toHex c}" in
 let _ = Stdlib.Cli.Posix.fdWrite (Stdlib.Cli.Posix.Fd { __fd = 2z }) (Stdlib.String.toBlob report) in
 0L''',
+            'raw': '''let _ = Builtin.ioTerminalMode 0L true in
+let show (r: Stdlib.Result.Result<Blob, Int64>) : String = match r with | Ok b -> Stdlib.Blob.toHex b | Error e -> "E" + Stdlib.Int64.toString e in
+let ready (r: Stdlib.Result.Result<Bool, Int64>) : String = match r with | Ok true -> "+" | Ok false -> "-" | Error e -> "E" + Stdlib.Int64.toString e in
+let p = Builtin.syscallPoll 0z -1L in
+let a = Builtin.syscallRead 0z 4096L in
+let q = Builtin.syscallPoll 0z -1L in
+let b = Builtin.syscallRead 0z 1L in
+let c = Builtin.syscallRead 0z 4096L in
+let d = Builtin.syscallPoll 0z 50L in
+let _ = Builtin.ioTerminalMode 0L false in
+let report = ready p + show a + "|" + ready q + show b + "|" + show c + "|" + ready d in
+let _ = Stdlib.Cli.Posix.fdWrite (Stdlib.Cli.Posix.Fd { __fd = 2z }) (Stdlib.String.toBlob report) in
+0L''',
+            'rawresize': '''let _ = Builtin.ioTerminalMode 0L true in
+let a = Builtin.syscallPoll 0z -1L in
+let _ = Builtin.ioTerminalMode 0L false in
+let report = (match a with | Ok r -> (if r then "true" else "false") | Error e -> "E" + Stdlib.Int64.toString e) in
+let _ = Stdlib.Cli.Posix.fdWrite (Stdlib.Cli.Posix.Fd { __fd = 2z }) (Stdlib.String.toBlob report) in
+0L''',
             'secret': '''let value = Stdlib.Cli.Stdin.readSecret () in
 let _ = Stdlib.Cli.Posix.fdWrite (Stdlib.Cli.Posix.Fd { __fd = 2z }) (Stdlib.String.toBlob value) in
 0L''',
@@ -115,6 +134,8 @@ let _ = Stdlib.Cli.Posix.fdWrite (Stdlib.Cli.Posix.Fd { __fd = 1z }) (Stdlib.Str
         terminal('keys', b'\x1b[B\x1b[B\r', b'DownArrow:2|Enter:1')
         terminal('key', expected=b'NoName||1', resize=True)
         terminal('input', expected=b'1B5B3C303B333B344D|61|', chunks=[b'\x1b[<0;3;4M', b'a'])
+        terminal('raw', expected=b'+03|+78|79|-', chunks=[b'\x03', b'xy'])
+        terminal('rawresize', expected=b'E4', resize=True)
         terminal('secret', 'sëcret\nignored'.encode(), 'sëcret'.encode())
         terminal('secret', expected=b'ab', chunks=[b'a', b'b', b'\r'])
         terminal('secret', expected=b'ac', chunks=[b'a', b'b', b'\x7f', b'c', b'\r'])
