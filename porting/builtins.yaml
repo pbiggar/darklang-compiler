@@ -43,6 +43,7 @@ files:
     hostAwait_v0: missing
     stdinCheckedReadLine_v0: unassessed
     stdinReadAll_v0: present
+    stdinReadInput_v0: present
     stdinReadKey_v0: present
     stdinReadLine_v0: present
   Builtins.Cli/Libs/Syscall.fs:

@@ -28,6 +28,12 @@ let b = Stdlib.Cli.Stdin.readKey () in
 let report = $"{Stdlib.Cli.Stdin.KeyRead.toString a}:{Stdlib.Int64.toString a.repeat}|{Stdlib.Cli.Stdin.KeyRead.toString b}:{Stdlib.Int64.toString b.repeat}" in
 let _ = Stdlib.Cli.Posix.fdWrite (Stdlib.Cli.Posix.Fd { __fd = 2z }) (Stdlib.String.toBlob report) in
 0L''',
+            'input': '''let a = Builtin.stdinReadInput -1L in
+let b = Builtin.stdinReadInput -1L in
+let c = Builtin.stdinReadInput 200L in
+let report = $"{Stdlib.Blob.toHex a}|{Stdlib.Blob.toHex b}|{Stdlib.Blob.toHex c}" in
+let _ = Stdlib.Cli.Posix.fdWrite (Stdlib.Cli.Posix.Fd { __fd = 2z }) (Stdlib.String.toBlob report) in
+0L''',
             'secret': '''let value = Stdlib.Cli.Stdin.readSecret () in
 let _ = Stdlib.Cli.Posix.fdWrite (Stdlib.Cli.Posix.Fd { __fd = 2z }) (Stdlib.String.toBlob value) in
 0L''',
@@ -108,6 +114,7 @@ let _ = Stdlib.Cli.Posix.fdWrite (Stdlib.Cli.Posix.Fd { __fd = 1z }) (Stdlib.Str
             terminal('key', data, report)
         terminal('keys', b'\x1b[B\x1b[B\r', b'DownArrow:2|Enter:1')
         terminal('key', expected=b'NoName||1', resize=True)
+        terminal('input', expected=b'1B5B3C303B333B344D|61|', chunks=[b'\x1b[<0;3;4M', b'a'])
         terminal('secret', 'sëcret\nignored'.encode(), 'sëcret'.encode())
         terminal('secret', expected=b'ab', chunks=[b'a', b'b', b'\r'])
         terminal('secret', expected=b'ac', chunks=[b'a', b'b', b'\x7f', b'c', b'\r'])

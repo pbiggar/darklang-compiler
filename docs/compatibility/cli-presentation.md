@@ -29,6 +29,7 @@ alternate screen, cursor cleanup, or terminal-width calculation.
 | `Builtin.stdinReadAll(Unit): String` | shared stdin reader, UTF-8 decoding | preserves all newlines | reads to EOF, preserving buffered input | Shared |
 | `Builtin.stdinReadExactly(Int): String` | shared reader, UTF-16 unit count | preserves newlines | short result at EOF; invalid counts fail; split surrogates render as replacement | Shared |
 | `Builtin.stdinReadKey(Unit): KeyRead` | native terminal events; direct syscalls | no input echo | redirected input yields Escape; terminal state is restored | Shared |
+| `Builtin.stdinReadInput(Int64): Blob` | raw terminal bytes, one read; direct syscalls | no input echo | redirected input yields Escape when unbounded, empty when bounded; terminal state is restored | Shared |
 | `UI.Color.esc(String, String): String` | `1b 5b`, code, `6d`, text, `1b 5b 30 6d` | none | wraps empty text too; an inner reset remains observable | Shared |
 | Color helpers | `red=31`, `green=32`, `yellow=33`, `blue=34`, `magenta=35`, `cyan=36`, `white=37`, `gray=90`, `bold=1`, `dim=2`, `italic=3`, `underline=4`, `strikethrough=9`, `bgRed=41`, `bgGreen=42`, `bgYellow=43`, `bgBlue=44` | none | return the wrapped string | Shared |
 | `Log.info/warn/error/debug/success(String): Unit` | stdout only; colored `[INFO]`, `[WARN]`, `[ERROR]`, `[DEBUG]`, or `[OK]`, one space, then the original message | exactly one LF | `Unit`; stderr is untouched | Shared |
