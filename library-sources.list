@@ -270,6 +270,7 @@ packages/darklang/stdlib/cli/architecture.dark
 packages/darklang/stdlib/cli/shell.dark
 packages/darklang/stdlib/cli/__args.dark
 packages/darklang/stdlib/cli/stdin/keyRead.dark
+packages/darklang/stdlib/cli/stdin/reader.dark
 packages/darklang/stdlib/cli/__stdin.dark
 packages/darklang/stdlib/cli/stdin.dark
 packages/darklang/stdlib/altJson.dark

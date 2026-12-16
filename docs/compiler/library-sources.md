@@ -324,6 +324,7 @@ fragments use `__` even where the interpreter also has private helpers.
 | `packages/darklang/stdlib/cli/__args.dark` | `Darklang.Stdlib.Cli.__Args`  | Compiler positional CLI argument helpers |
 | `packages/darklang/stdlib/cli/__nativeRuntime.dark` | `Darklang.Stdlib.Cli` | Private native startup/environment/kernel prototypes |
 | `packages/darklang/stdlib/cli/stdin/keyRead.dark` | `Darklang.Stdlib.Cli.Stdin.KeyRead`  | `packages/darklang/stdlib/cli/stdin.dark` |
+| `packages/darklang/stdlib/cli/stdin/reader.dark` | `Darklang.Stdlib.Cli.Stdin.Reader`  | `packages/darklang/stdlib/cli/stdin.dark` |
 | `packages/darklang/stdlib/cli/__stdin.dark` | `Darklang.Stdlib.Cli.__Stdin` | Native shared stdin decoding and terminal key events (`backend/src/Builtins/Builtins.Cli/Libs/Stdin.fs`) |
 | `packages/darklang/stdlib/cli/stdin.dark` | `Darklang.Stdlib.Cli.Stdin`  | `packages/darklang/stdlib/cli/stdin.dark` |
 | `packages/darklang/stdlib/altJson.dark` | `Darklang.Stdlib.AltJson`  | `packages/darklang/stdlib/alt-json.dark` |
