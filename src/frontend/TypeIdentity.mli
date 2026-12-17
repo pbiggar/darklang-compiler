@@ -1,6 +1,6 @@
 (* TypeIdentity.mli - Declarations with the same content are one type. *)
 val unify :
-  bool ->
+  WrittenTypeSupport.internalAccess ->
   WrittenTypeSupport.typeInventory ->
   StringOrder.Set.t ->
   WrittenTypeSupport.typeInventory ->

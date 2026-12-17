@@ -24,6 +24,38 @@ type expressionChecker =
 let includeAllocatedFunctions allocated (Environment (globals, symbols)) =
   Environment (globals, C.includeAllocatedFunctionNames allocated symbols)
 
+(* The standard library is checked as compiler source; this records which of
+   its `__` names came from dark's own sources rather than darkc's. *)
+let declareDarkInternals names (Environment (globals, symbols)) =
+  let access = globals.internalAccess in
+  Environment
+    ( {
+        globals with
+        internalAccess =
+          { access with darkDeclared = S.union names access.darkDeclared };
+      },
+      symbols )
+
+(* A checked batch's own `__` declarations are dark's (user or package-server
+   code), unless the name already belongs to a darkc intrinsic or the base
+   environment: redeclaring one must not make the original reachable. *)
+let[@warning "-4"] localDarkInternals (base : globals) items =
+  let intrinsics = DarkStdlib.buildModuleRegistry () in
+  List.filter_map
+    (function
+      | WS.Function (path, fn) -> Some (path @ [ fn.WT.name.WT.name ])
+      | WS.Value (path, value) -> Some (path @ [ value.WT.name.WT.name ])
+      | WS.Type (path, typ) -> Some (path @ [ typ.WT.name.WT.name ])
+      | _ -> None)
+    items
+  |> List.filter (List.exists (String.starts_with ~prefix:"__"))
+  |> List.map (String.concat ".")
+  |> List.filter (fun name ->
+      not
+        (M.mem name intrinsics || M.mem name base.functions
+       || M.mem name base.values || M.mem name base.types))
+  |> S.of_list
+
 let duplicate names =
   let rec loop seen = function
     | [] -> None
@@ -141,7 +173,7 @@ let[@warning "-4"] predeclareTypes items =
        (Ok M.empty) items)
     validateTypes
 
-let checkTypeDeclaration allowInternal types colliding symbols path
+let checkTypeDeclaration internalAccess types colliding symbols path
     (declaration : WT.typeDecl) =
   let name = String.concat "." (path @ [ declaration.WT.name.WT.name ])
   and typeParams = List.map fst declaration.WT.typeParams in
@@ -152,7 +184,7 @@ let checkTypeDeclaration allowInternal types colliding symbols path
   in
   let convert reference =
     bind
-      (resolveWrittenType allowInternal types path (S.of_list typeParams)
+      (resolveWrittenType internalAccess types path (S.of_list typeParams)
          reference)
       (fun typ ->
         map
@@ -242,7 +274,7 @@ let checkTypeDeclaration allowInternal types colliding symbols path
 (* Predeclare annotated functions before checking bodies, so calls use stable
    identities regardless of source order. The nominal registry will replace
    the restricted resolver as type declarations are brought into this path. *)
-let[@warning "-4"] predeclareFunctions allowInternal types items symbols =
+let[@warning "-4"] predeclareFunctions internalAccess types items symbols =
   let builtinFunctions, builtinSymbols =
     List.fold_left
       (fun (functions, symbols) name ->
@@ -309,7 +341,7 @@ let[@warning "-4"] predeclareFunctions allowInternal types items symbols =
                        (function
                          | WT.FPUnit _ -> Ok AST.TUnit
                          | WT.FPNormal (_, _, typ, _, _, _, _) ->
-                             resolveWrittenType allowInternal types path
+                             resolveWrittenType internalAccess types path
                                typeParams typ)
                        fn.WT.parameters)
                     (fun parameters ->
@@ -327,7 +359,7 @@ let[@warning "-4"] predeclareFunctions allowInternal types items symbols =
                               }
                               functions,
                             symbols ))
-                        (resolveWrittenType allowInternal types path typeParams
+                        (resolveWrittenType internalAccess types path typeParams
                            fn.WT.returnType))
             | _ -> Ok (functions, symbols)
         in
@@ -578,6 +610,16 @@ let checkItems (checkExpression : expressionChecker) baseEnvironment
         | Some (Environment (globals, symbols)) -> (globals, symbols)
         | None -> (emptyGlobals, C.emptySymbols ())
       in
+      let internalAccess =
+        {
+          compilerSource = allowInternal;
+          darkDeclared =
+            (if allowInternal then baseGlobals.internalAccess.darkDeclared
+             else
+               S.union baseGlobals.internalAccess.darkDeclared
+                 (localDarkInternals baseGlobals items));
+        }
+      in
       let[@warning "-4"] baseImplemented =
         List.fold_left
           (fun found (implementation : traitImplementation) ->
@@ -590,7 +632,7 @@ let checkItems (checkExpression : expressionChecker) baseEnvironment
         (* Only local declarations become aliases. *)
         if M.is_empty localTypes then (localTypes, items)
         else
-          TypeIdentity.unify allowInternal baseGlobals.types baseImplemented
+          TypeIdentity.unify internalAccess baseGlobals.types baseImplemented
             localTypes items
       in
       let types = M.fold M.add localTypes baseGlobals.types in
@@ -600,9 +642,9 @@ let checkItems (checkExpression : expressionChecker) baseEnvironment
           items
       in
       bind
-        (WrittenTraitSupport.predeclare allowInternal types baseGlobals items
+        (WrittenTraitSupport.predeclare internalAccess types baseGlobals items
            baseSymbols) (fun (baseGlobals, baseSymbols) ->
-          bind (predeclareFunctions allowInternal types items baseSymbols)
+          bind (predeclareFunctions internalAccess types items baseSymbols)
             (fun (localFunctions, symbols) ->
               let functions =
                 M.fold M.add localFunctions baseGlobals.functions
@@ -614,7 +656,7 @@ let checkItems (checkExpression : expressionChecker) baseEnvironment
                   functions;
                   types;
                   collidingCases = colliding;
-                  allowInternal;
+                  internalAccess;
                   modulePath = [];
                   typeParams = S.empty;
                 }
@@ -759,7 +801,7 @@ let checkItems (checkExpression : expressionChecker) baseEnvironment
                                         symbols,
                                         definition :: reversed,
                                         entryType ))
-                                    (checkTypeDeclaration globals.allowInternal
+                                    (checkTypeDeclaration globals.internalAccess
                                        globals.types globals.collidingCases
                                        symbols path declaration)
                             in

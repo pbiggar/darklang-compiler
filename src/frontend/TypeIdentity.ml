@@ -24,9 +24,9 @@ let moduleOf name =
   | _ :: path -> List.rev path
   | [] -> []
 
-let[@warning "-4"] content allowInternal types (entry : typeEntry) =
+let[@warning "-4"] content internalAccess types (entry : typeEntry) =
   let resolve =
-    resolveWrittenType allowInternal types entry.path (S.of_list entry.params)
+    resolveWrittenType internalAccess types entry.path (S.of_list entry.params)
   in
   let tag kind = kind ^ "<" ^ String.concat "," entry.params ^ ">" in
   match entry.definition with
@@ -115,13 +115,13 @@ let groups declarations =
     (fun _ members acc -> if List.length members > 1 then members :: acc else acc)
     byGroup []
 
-let[@warning "-4"] implementedTypes allowInternal types items =
+let[@warning "-4"] implementedTypes internalAccess types items =
   List.fold_left
     (fun found item ->
       match item with
       | WS.Impl (path, declaration) -> (
           match
-            resolveWrittenType allowInternal types path
+            resolveWrittenType internalAccess types path
               (S.of_list (List.map fst declaration.WT.typeParams))
               declaration.WT.forType
           with
@@ -149,10 +149,10 @@ let aliasTo canonical range params =
 (* Each local declaration whose content matches an earlier one becomes an
    alias of it. A type with trait implementations or bounds keeps its own
    identity, since its impls would otherwise collide. *)
-let unify allowInternal (baseTypes : typeInventory) baseImplemented
+let unify internalAccess (baseTypes : typeInventory) baseImplemented
     (localTypes : typeInventory) items =
   let types = M.fold M.add localTypes baseTypes in
-  let implemented = S.union baseImplemented (implementedTypes allowInternal types items) in
+  let implemented = S.union baseImplemented (implementedTypes internalAccess types items) in
   let declarations =
     M.fold
       (fun name (entry : typeEntry) acc ->
@@ -160,7 +160,7 @@ let unify allowInternal (baseTypes : typeInventory) baseImplemented
            || keepsName name || S.mem name implemented
         then acc
         else
-          match content allowInternal types entry with
+          match content internalAccess types entry with
           | Ok content -> (name, content) :: acc
           | Error _ -> acc)
       types []

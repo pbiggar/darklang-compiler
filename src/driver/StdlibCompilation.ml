@@ -36,7 +36,9 @@ let upstreamLibrary includeTests =
     EmbeddedStdlib.upstreamSources
 
 (* Parse the embedded standard-library sources, including Unicode tables.
-   Returns validated interpreter source units in declaration order. *)
+   Returns validated interpreter source units in declaration order, and the
+   `__` names dark's own sources declare: those stay callable from user code,
+   while `__` names only darkc's sources declare stay internal. *)
 let loadStdlib includeTests =
   let upstream = upstreamLibrary includeTests in
   let* sources = parseEmbedded (upstream @ EmbeddedStdlib.sources) in
@@ -46,7 +48,18 @@ let loadStdlib includeTests =
       ~supplements:(List.map fst EmbeddedStdlib.sources)
       ~sources
   in
-  Ok (List.map snd selected.SourceSelection.units)
+  let darkInternals =
+    sources
+    |> List.filter (fun (path, _) -> List.mem_assoc path upstream)
+    |> List.concat_map (fun (path, source) -> SourceSelection.nodes path source)
+    |> List.map (fun (node : SourceSelection.node) -> node.SourceSelection.name)
+    |> List.filter (fun name ->
+        List.exists
+          (String.starts_with ~prefix:"__")
+          (String.split_on_char '.' name))
+    |> S.of_list
+  in
+  Ok (List.map snd selected.SourceSelection.units, darkInternals)
 
 (* The `Builtin.<name>` fns the upstream library calls only from items the
    compiler compiles, without the prefix: items it selects as written, whose
@@ -141,7 +154,7 @@ let buildSourceStdlibWithTrace ?(progress = fun _ -> ()) loadSources target
       ((Int64.to_float (Mtime_clock.elapsed_ns ()) /. 1e6) -. start);
     result
   in
-  let* sources =
+  let* sources, darkInternals =
     measure ~stage:"parse" "Stdlib detail: Source loading and parsing" (fun () ->
         loadSources ())
   in
@@ -184,7 +197,8 @@ let buildSourceStdlibWithTrace ?(progress = fun _ -> ()) loadSources target
       X.writtenEnvironment =
         Some
           (WrittenChecking.includeAllocatedFunctions conversion.P.symbols
-             written);
+             written
+          |> WrittenChecking.declareDarkInternals darkInternals);
     }
   in
   let options = CompilerOptions.defaultOptions in
@@ -238,7 +252,7 @@ let buildSourceStdlibWithTrace ?(progress = fun _ -> ()) loadSources target
     }
 
 let buildStdlibFromSources ?recorder target sources =
-  buildSourceStdlibWithTrace (fun () -> Ok sources) target recorder
+  buildSourceStdlibWithTrace (fun () -> Ok (sources, S.empty)) target recorder
 
 let buildStdlibWithTrace ?progress target recorder =
   buildSourceStdlibWithTrace ?progress (fun () -> loadStdlib false) target

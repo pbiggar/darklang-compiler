@@ -323,7 +323,7 @@ let[@warning "-4"] rec checkMatchPattern globals symbols prebound expected
                            (fun (field : WT.enumFieldSyntax) ->
                              map
                                (Types.applySubst substitution)
-                               (resolveWrittenType globals.allowInternal
+                               (resolveWrittenType globals.internalAccess
                                   globals.types entry.path
                                   (S.of_list entry.params) field.WT.typ))
                            item.WT.fields)
@@ -569,7 +569,7 @@ let[@warning "-4"] matchIsExhaustive globals symbols scrutineeType scrutinee
                         (fun (field : WT.enumFieldSyntax) ->
                           map
                             (Types.applySubst substitution)
-                            (resolveWrittenType globals.allowInternal
+                            (resolveWrittenType globals.internalAccess
                                globals.types entry.path (S.of_list entry.params)
                                field.WT.typ))
                         variant.WT.fields

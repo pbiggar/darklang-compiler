@@ -81,6 +81,8 @@ Compiler-only module declarations also use `__` names, such as
 `Darklang.Stdlib.__Network` and `Darklang.Stdlib.String.__Unicode`.
 Private declarations require `--allow-internal`; public code cannot access them
 through function calls, type annotations, record literals or enum constructors.
+A `__` name the interpreter's own packages declare is not private: imported
+from `upstream/`, it stays callable from user code as it is in the interpreter.
 Fragments of a public package keep that package's declaration name.
 Keep interpreter packages and public fragments unprefixed,
 including nested modules extracted from an upstream file. The
