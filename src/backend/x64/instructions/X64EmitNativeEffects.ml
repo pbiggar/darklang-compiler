@@ -185,8 +185,7 @@ let emitCliNative (ctx : X64CodeGenTypes.funcCtx) (dest : LIR.reg)
       | LIR.PosixUname | LIR.PosixSysctl | LIR.PosixSchedGetaffinity
       | LIR.PosixFcntlGetPath | LIR.PosixClockGettime | LIR.PosixGettimeofday
       | LIR.PosixNanosleep | LIR.PosixMachTimebaseInfo | LIR.PosixInotifyInit1
-      | LIR.PosixInotifyAddWatch | LIR.PosixPpoll | LIR.PosixPollDarwin
-      | LIR.PosixKqueue | LIR.PosixKeventVnode | LIR.PosixWait4 | LIR.PosixClone
+      | LIR.PosixInotifyAddWatch | LIR.PosixKqueue | LIR.PosixKeventVnode | LIR.PosixWait4 | LIR.PosixClone
       | LIR.PosixPipe2 | LIR.PosixPrctl | LIR.PosixGetppid -> (
           let number, arity =
             match operation with
@@ -231,8 +230,6 @@ let emitCliNative (ctx : X64CodeGenTypes.funcCtx) (dest : LIR.reg)
             | LIR.PosixMachTimebaseInfo -> (None, 1)
             | LIR.PosixInotifyInit1 -> (Some 294, 1)
             | LIR.PosixInotifyAddWatch -> (Some 254, 3)
-            | LIR.PosixPpoll -> (Some 271, 5)
-            | LIR.PosixPollDarwin -> (None, 3)
             | LIR.PosixKqueue -> (None, 0)
             | LIR.PosixWait4 -> (Some 61, 4)
             | LIR.PosixKeventVnode -> (None, 6)

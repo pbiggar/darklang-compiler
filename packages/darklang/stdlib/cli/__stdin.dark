@@ -429,29 +429,12 @@ let __secretLoop(chunks: List<String>): String =
                 Stdlib.String.join(Stdlib.List.reverse(Stdlib.List.push(chunks, beforeNewline)), "")
             | [] -> Stdlib.Cli.__Stdin.__secretLoop(chunks)
 
-// syscallPoll and ioTerminalMode: one wait on a descriptor, and the terminal's mode.
+// ioTerminalMode: the terminal's mode, and the resize that ends an unbounded syscallPoll.
 // State words 88..120 hold what raw mode changed: 88 set once saved, 96 the input flags, 104 the
 // local flags, 112 VMIN and VTIME, 120 the signal mask from before SIGWINCH was held.
 // The terminal block at 512 (TerminalState) is what the runtime puts back when the program ends:
 // the whole mode from before raw at 0 and its descriptor at 128; the exit bytes' descriptor at
 // 136, their length at 144 and the bytes from 512.
-
-// >0 ready, 0 timed out, <0 errno
-let __ioReady(fd: Int64, milliseconds: Int64): Int64 =
-    let pollfd = __mapped_alloc(8) in
-    let timeout = __mapped_alloc(16) in
-    let _ = __raw_write_word(pollfd, 0, fd + 4294967296) in
-    let _ = __raw_write_word(timeout, 0, milliseconds / 1000) in
-    let _ = __raw_write_word(timeout, 8, (milliseconds % 1000) * 1000000) in
-    let rc = Stdlib.__Network.__poll(pollfd, timeout) in
-    let _ = __mapped_free(pollfd) in
-    let _ = __mapped_free(timeout) in
-    rc
-
-let __ioWait(fd: Int64, deadline: Int64): Int64 =
-    let left = deadline - Stdlib.Cli.__Stdin.__stdinMillis() in
-    let rc = Stdlib.Cli.__Stdin.__ioReady(fd, if left < 0 then 0 else left) in
-    if rc == -4 && left > 0 then Stdlib.Cli.__Stdin.__ioWait(fd, deadline) else rc
 
 // a SIGWINCH held while raw, taken
 let __ioResized(): Bool =
@@ -468,20 +451,6 @@ let __ioResized(): Bool =
         true
     else
         let _ = __mapped_free(mask) in false
-
-// unbounded: >0 ready, -4 the terminal was resized, other <0 errno
-let __ioAwait(fd: Int64): Int64 =
-    if Stdlib.Cli.__Stdin.__ioResized() then -4
-    else
-        let rc = Stdlib.Cli.__Stdin.__ioReady(fd, 15) in
-        if rc == 0 || rc == -4 then Stdlib.Cli.__Stdin.__ioAwait(fd) else rc
-
-let __syscallPoll(fd: Int, timeoutMs: Int64): Stdlib.Result.Result<Bool, Int64> =
-    let raw = Builtin.__posixInt32(fd) in
-    let rc = if timeoutMs < 0 then Stdlib.Cli.__Stdin.__ioAwait(raw) else Stdlib.Cli.__Stdin.__ioWait(raw, Stdlib.Cli.__Stdin.__stdinMillis() + timeoutMs) in
-    if rc > 0 then Ok(true)
-    else if rc == 0 then Ok(false)
-    else Error(0 - rc)
 
 // Linux flag fields are 32-bit: a word written over one is put back around it from `before`.
 let __ioFlags(termios: RawPtr, before: RawPtr, mac: Bool, input: Int64, local: Int64, cc: Int64): Unit =

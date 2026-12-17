@@ -160,8 +160,6 @@ let cliOperation = function
   | MIR.PosixMachTimebaseInfo -> "PosixMachTimebaseInfo"
   | MIR.PosixInotifyInit1 -> "PosixInotifyInit1"
   | MIR.PosixInotifyAddWatch -> "PosixInotifyAddWatch"
-  | MIR.PosixPpoll -> "PosixPpoll"
-  | MIR.PosixPollDarwin -> "PosixPollDarwin"
   | MIR.PosixKqueue -> "PosixKqueue"
   | MIR.ChildState -> "ChildState"
   | MIR.ChildLaunch -> "ChildLaunch"

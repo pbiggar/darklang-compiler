@@ -391,8 +391,6 @@ and aNF_cliOperation (value : ANF.cliOperation) =
   | ANF.PosixMachTimebaseInfo -> union "CliOperation" "PosixMachTimebaseInfo" []
   | ANF.PosixInotifyInit1 -> union "CliOperation" "PosixInotifyInit1" []
   | ANF.PosixInotifyAddWatch -> union "CliOperation" "PosixInotifyAddWatch" []
-  | ANF.PosixPpoll -> union "CliOperation" "PosixPpoll" []
-  | ANF.PosixPollDarwin -> union "CliOperation" "PosixPollDarwin" []
   | ANF.PosixKqueue -> union "CliOperation" "PosixKqueue" []
   | ANF.ChildState -> union "CliOperation" "ChildState" []
   | ANF.ChildLaunch -> union "CliOperation" "ChildLaunch" []

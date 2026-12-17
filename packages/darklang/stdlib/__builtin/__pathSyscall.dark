@@ -11,19 +11,9 @@ let __withTimes(a: Int64, an: Int64, m: Int64, mn: Int64, action: RawPtr -> 'a):
     let _ = __mapped_free(times) in
     result
 
+// macOS has no utimensat syscall: the same times go through setattrlistat.
 let syscallUtimensAt(path: String, a: Int64, an: Int64, m: Int64, mn: Int64): Stdlib.Result.Result<Unit, Int64> =
-    if Stdlib.Cli.__Posix.__mac() then Error(78)
-    else
-        Builtin.__withTimes(a, an, m, mn, fun times ->
-            Stdlib.Cli.__Posix.__metadataPath(path, fun(heldFd, held) ->
-                let rc = Stdlib.Cli.__Posix.__withCString("", fun ptr -> Stdlib.Cli.__Posix.__utimesAt(heldFd, ptr, times, 4096)) in
-                if rc == -22 then Stdlib.Cli.__Posix.__withCString(held, fun ptr -> Stdlib.Cli.__Posix.__unitResult(Stdlib.Cli.__Posix.__utimesAt(Stdlib.Cli.__Posix.__cwdFd(), ptr, times, 0)))
-                else Stdlib.Cli.__Posix.__unitResult(rc)))
-        |> Stdlib.Result.mapError(fun error -> Stdlib.Cli.__Posix.__code(error))
-
-let syscallSetattrlistTimes(path: String, a: Int64, an: Int64, m: Int64, mn: Int64): Stdlib.Result.Result<Unit, Int64> =
-    if Stdlib.Cli.__Posix.__mac() == false then Error(38)
-    else
+    if Stdlib.Cli.__Posix.__mac() then
         // XNU attribute order is MODTIME followed by ACCTIME.
         Builtin.__withTimes(m, mn, a, an, fun times ->
             Stdlib.Cli.__Posix.__withEntry(path, fun(fd, name) ->
@@ -34,6 +24,13 @@ let syscallSetattrlistTimes(path: String, a: Int64, an: Int64, m: Int64, mn: Int
                 let result = Stdlib.Cli.__Posix.__unitResult(Stdlib.Cli.__Posix.__setAttributesAt(fd, name, attrs, times, 32, 1)) in
                 let _ = __mapped_free(attrs) in
                 result))
+        |> Stdlib.Result.mapError(fun error -> Stdlib.Cli.__Posix.__code(error))
+    else
+        Builtin.__withTimes(a, an, m, mn, fun times ->
+            Stdlib.Cli.__Posix.__metadataPath(path, fun(heldFd, held) ->
+                let rc = Stdlib.Cli.__Posix.__withCString("", fun ptr -> Stdlib.Cli.__Posix.__utimesAt(heldFd, ptr, times, 4096)) in
+                if rc == -22 then Stdlib.Cli.__Posix.__withCString(held, fun ptr -> Stdlib.Cli.__Posix.__unitResult(Stdlib.Cli.__Posix.__utimesAt(Stdlib.Cli.__Posix.__cwdFd(), ptr, times, 0)))
+                else Stdlib.Cli.__Posix.__unitResult(rc)))
         |> Stdlib.Result.mapError(fun error -> Stdlib.Cli.__Posix.__code(error))
 
 let syscallGetcwd(count: Int64): Stdlib.Result.Result<Blob, Int64> =

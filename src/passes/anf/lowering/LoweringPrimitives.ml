@@ -491,8 +491,6 @@ let tryCliIntrinsic name args =
             Some ANF.PosixInotifyInit1
         | "Darklang.Stdlib.Cli.__Posix.__inotifyAddWatch" ->
             Some ANF.PosixInotifyAddWatch
-        | "Darklang.Stdlib.Cli.__Posix.__ppoll" -> Some ANF.PosixPpoll
-        | "Darklang.Stdlib.Cli.__Posix.__pollDarwin" -> Some ANF.PosixPollDarwin
         | "Darklang.Stdlib.Cli.__Posix.__kqueue" -> Some ANF.PosixKqueue
         | "Darklang.Stdlib.Cli.__Posix.__keventVnode" ->
             Some ANF.PosixKeventVnode

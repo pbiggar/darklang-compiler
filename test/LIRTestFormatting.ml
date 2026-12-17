@@ -200,8 +200,6 @@ and cliOperation (value : LIR.cliOperation) =
   | LIR.PosixMachTimebaseInfo -> union "CliOperation" "PosixMachTimebaseInfo" []
   | LIR.PosixInotifyInit1 -> union "CliOperation" "PosixInotifyInit1" []
   | LIR.PosixInotifyAddWatch -> union "CliOperation" "PosixInotifyAddWatch" []
-  | LIR.PosixPpoll -> union "CliOperation" "PosixPpoll" []
-  | LIR.PosixPollDarwin -> union "CliOperation" "PosixPollDarwin" []
   | LIR.PosixKqueue -> union "CliOperation" "PosixKqueue" []
   | LIR.ChildState -> union "CliOperation" "ChildState" []
   | LIR.ChildLaunch -> union "CliOperation" "ChildLaunch" []

@@ -30,6 +30,7 @@
   "aot-invalid-field": "The compiler correctly rejects invalid record construction, record field access, or tuple indexing.",
   "aot-invalid-key": "The compiler correctly rejects duplicate literal dictionary keys or keys containing functions.",
   "builtin": "The interpreter declaration wraps a Builtin; the compiler supplies the native implementation.",
+  "upstream-newer": "darklang/dark has since changed this declaration; the compiler carries the newer body until the next re-pin.",
   "representation": "The interpreter body cannot run over the compiler's value layout (DateTime ticks).",
   "perf": "The compiler implementation uses a native helper; the interpreter body has not yet been measured against it."
 }

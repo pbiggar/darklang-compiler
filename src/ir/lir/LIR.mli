@@ -147,8 +147,6 @@ type cliOperation =
   | PosixMachTimebaseInfo
   | PosixInotifyInit1
   | PosixInotifyAddWatch
-  | PosixPpoll
-  | PosixPollDarwin
   | PosixKqueue
   | ChildState
   | ChildLaunch
