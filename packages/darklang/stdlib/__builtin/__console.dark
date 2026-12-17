@@ -25,3 +25,10 @@ let consoleWrite(stream: Int64, bytes: Blob, asWritten: Bool): Stdlib.Result.Res
             if asWritten || Stdlib.Bool.not(Builtin.__consoleHasEscape(bytes, 0, Stdlib.Blob.__byteLength(bytes))) then bytes
             else Stdlib.String.toBlob(Stdlib.__Console.forFd(stream, Stdlib.String.fromBlobWithReplacement(bytes))) in
         Builtin.__consoleWriteAll(Stdlib.Int.fromInt64(stream), bytes)
+
+// dark's Stderr.write and printErrorLine still call these
+let printError(text: String): Unit =
+    let _ = Builtin.consoleWrite(2, Stdlib.String.toBlob(text), false) in
+    ()
+
+let printErrorLine(text: String): Unit = Builtin.printError(text + "\n")
