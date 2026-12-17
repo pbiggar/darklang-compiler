@@ -119,7 +119,8 @@ let heapOutOfMemoryMessage = "Out of heap memory"
 let freeListSize = 8192
 let largeBlockHeadOffset = freeListSize
 let stdinStateOffset = largeBlockHeadOffset + 8
-let executableStateOffset = stdinStateOffset + 512
+let executableStateOffset =
+  stdinStateOffset + TerminalState.offset + TerminalState.size
 let childStateOffset = executableStateOffset + 8192
 let heapEndOffset = childStateOffset + 4096
 let profileAreaOffset = heapEndOffset + 8
@@ -143,6 +144,11 @@ let freeListSlot dest payloadSize =
     ]
 let heapOverflowLabelPrefix = "__heap_oom_"
 let runtimeErrorHelperLabel = "__dark_runtime_error"
+
+(* ProcessLifecycle.generateTerminalRuntime: the terminal back as the program
+   found it, before an exit or an error message. Preserves every register but
+   X30. *)
+let terminalRestoreLabel = "__dark_terminal_restore"
 let listRefCountIncHelperLabel = "__dark_list_refcount_inc_helper"
 let listRefCountDecHelperLabel = "__dark_list_refcount_dec_helper"
 let plannedListRefCountDecHelperLabelPrefix = "__dark_list_refcount_dec_plan_"

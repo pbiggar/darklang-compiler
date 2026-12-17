@@ -713,3 +713,105 @@ let generateChildCleanupHelper enableLeakCheck =
     ]
   @ List.map (fun r -> X.POP r) (List.rev preserve)
   @ [ X.RET ]
+
+(*  The terminal back as the program found it (TerminalState): its exit bytes *)
+(*  written, then the mode from before raw put back. Each once, so an error *)
+(*  that exits after restoring writes nothing twice. Preserves every *)
+(*  register, so any exit path can call it. Then the INT and TERM handler: *)
+(*  restore, and the signal again under its default action. *)
+let terminalSignalLabel = "__dark_terminal_signal"
+
+let generateTerminalRuntime () =
+  let module X = X86_64 in
+  let stdin = stdinStateOffset in
+  let terminal field =
+    Int32.of_int (stdin + TerminalState.offset + field)
+  in
+  let saved = [ X.RAX; X.RCX; X.RDX; X.RSI; X.RDI; X.R11 ] in
+  let modes = terminalRestoreLabel ^ "_modes" in
+  let finished = terminalRestoreLabel ^ "_done" in
+  let sigreturn = terminalSignalLabel ^ "_return" in
+  [ X.Label terminalRestoreLabel ]
+  @ List.map (fun r -> X.PUSH r) saved
+  @ [
+      X.MOV_load (X.RDX, freeListBase, terminal TerminalState.exitLength);
+      X.TEST_reg (X.RDX, X.RDX);
+      X.Jcc (X.EQ, modes);
+      X.XOR_reg (X.RAX, X.RAX);
+      X.MOV_store (freeListBase, terminal TerminalState.exitLength, X.RAX);
+      X.MOV_load (X.RDI, freeListBase, terminal TerminalState.exitDescriptor);
+      X.LEA (X.RSI, freeListBase, terminal TerminalState.exitBytes);
+    ]
+  @ genWriteSyscall
+  @ [
+      X.Label modes;
+      X.MOV_load
+        (X.RAX, freeListBase, Int32.of_int (stdin + TerminalState.savedFlag));
+      X.TEST_reg (X.RAX, X.RAX);
+      X.Jcc (X.EQ, finished);
+      X.XOR_reg (X.RAX, X.RAX);
+      X.MOV_store
+        (freeListBase, Int32.of_int (stdin + TerminalState.savedFlag), X.RAX);
+      X.MOV_load (X.RDI, freeListBase, terminal TerminalState.modeDescriptor);
+      (*  TCSETS *)
+      X.MOV_imm32 (X.RSI, 0x5402l);
+      X.LEA (X.RDX, freeListBase, terminal TerminalState.savedMode);
+      X.MOV_imm32 (X.RAX, 16l);
+      X.SYSCALL;
+      X.Label finished;
+    ]
+  @ List.rev_map (fun r -> X.POP r) saved
+  @ [
+      X.RET;
+      (*  SA_RESETHAND and SA_NODEFER: the kill ends the process at once. *)
+      X.Label terminalSignalLabel;
+      X.MOV_reg (X.R12, X.RDI);
+      X.CALL terminalRestoreLabel;
+      X.MOV_imm32 (X.RAX, 39l);
+      X.SYSCALL;
+      X.MOV_reg (X.RDI, X.RAX);
+      X.MOV_reg (X.RSI, X.R12);
+      X.MOV_imm32 (X.RAX, 62l);
+      X.SYSCALL;
+      X.LEA (X.RDI, X.R12, 128l);
+    ]
+  @ genExitSyscall
+  @ [ X.Label sigreturn; X.MOV_imm32 (X.RAX, 15l); X.SYSCALL ]
+
+(*  _start, once the heap's table is mapped: SIGINT and SIGTERM go through *)
+(*  the terminal restore, unless the program started with them ignored. *)
+let generateTerminalSignals () =
+  let module X = X86_64 in
+  let sigaction signal action old =
+    [
+      X.MOV_imm32 (X.RDI, Int32.of_int signal);
+      action;
+      old;
+      X.MOV_imm32 (X.R10, 8l);
+      X.MOV_imm32 (X.RAX, 13l);
+      X.SYSCALL;
+    ]
+  in
+  let install signal =
+    let skip = Printf.sprintf "__dark_terminal_signals_skip_%d" signal in
+    sigaction signal (X.XOR_reg (X.RSI, X.RSI)) (X.LEA (X.RDX, X.RSP, 32l))
+    @ [
+        X.MOV_load (X.RAX, X.RSP, 32l);
+        X.CMP_imm (X.RAX, 1l);
+        X.Jcc (X.EQ, skip);
+        X.LEA_rip (X.RAX, terminalSignalLabel);
+        X.MOV_store (X.RSP, 0l, X.RAX);
+      ]
+    (*  SA_RESETHAND|SA_NODEFER|SA_RESTORER *)
+    @ loadImm64 X.RAX 0xC4000000L
+    @ [
+        X.MOV_store (X.RSP, 8l, X.RAX);
+        X.LEA_rip (X.RAX, terminalSignalLabel ^ "_return");
+        X.MOV_store (X.RSP, 16l, X.RAX);
+        X.XOR_reg (X.RAX, X.RAX);
+        X.MOV_store (X.RSP, 24l, X.RAX);
+      ]
+    @ sigaction signal (X.MOV_reg (X.RSI, X.RSP)) (X.XOR_reg (X.RDX, X.RDX))
+    @ [ X.Label skip ]
+  in
+  [ X.SUB_imm (X.RSP, 64l) ] @ install 2 @ install 15 @ [ X.ADD_imm (X.RSP, 64l) ]

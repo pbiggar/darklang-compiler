@@ -717,7 +717,7 @@ let emitRuntimeErrorString (_ctx : X64CodeGenTypes.funcCtx)
     (messageReg : LIR.reg) =
   resolveReg messageReg
   |> Result.map (fun resolvedMessageReg ->
-      [ X.MOV_reg (X.R8, resolvedMessageReg) ]
+      [ X.MOV_reg (X.R8, resolvedMessageReg); X.CALL terminalRestoreLabel ]
       @ [
           X.MOV_load (X.RDX, X.R8, 8l);
           X.LEA (X.RSI, X.R8, 16l);

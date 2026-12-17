@@ -162,6 +162,7 @@ let linuxStartupStack (target : ARM64.targetConfig) =
       S.B_cond_label (S.LO, overflow);
       S.RET;
       S.Label overflow;
+      S.BL terminalRestoreLabel;
     ]
   @ HeapAllocation.loadStringLiteralPointer S.X1 ProcessStack.overflowMessage
   @ [ S.LDR (S.X2, S.X1, 8); S.ADD_imm (S.X1, S.X1, 16); S.MOVZ (S.X0, 2, 0) ]
@@ -275,13 +276,147 @@ let macOSStartupStack (target : ARM64.targetConfig) =
   @ syscall 37
   @ [ S.ADD_imm (S.X0, S.X12, 128) ]
   @ syscall syscalls.ARM64.numbers.Platform.exit
-  @ [ S.Label overflow ]
+  @ [ S.Label overflow; S.BL terminalRestoreLabel ]
   @ HeapAllocation.loadStringLiteralPointer S.X1 ProcessStack.overflowMessage
   @ [ S.LDR (S.X2, S.X1, 8); S.ADD_imm (S.X1, S.X1, 16); S.MOVZ (S.X0, 2, 0) ]
   @ syscall syscalls.ARM64.numbers.Platform.write
   @ [ S.MOVZ (S.X0, 1, 0) ]
   @ syscall syscalls.ARM64.numbers.Platform.exit
   @ [ S.Label ready ]
+
+(*
+   The terminal back as the program found it (TerminalState): its exit bytes
+   written, then the mode from before raw put back. Each once, so an error that
+   exits after restoring writes nothing twice. Preserves every register but
+   X30, so any exit path can call it. Then the INT and TERM handler: restore,
+   and the signal again, which SA_RESETHAND and SA_NODEFER make end the process
+   under its default action.
+*)
+let terminalSignalLabel = "__dark_terminal_signal"
+
+let generateTerminalRuntime (target : ARM64.targetConfig) =
+  let module S = Symbolic in
+  let os = ARM64.targetOS target in
+  let syscalls = ARM64.targetSyscalls target in
+  let syscall number =
+    [
+      S.MOVZ (syscalls.ARM64.syscallRegister, number, 0);
+      S.SVC syscalls.ARM64.svcImmediate;
+    ]
+  in
+  let terminal field = stdinStateOffset + TerminalState.offset + field in
+  let savedFlag = stdinStateOffset + TerminalState.savedFlag in
+  let modes = terminalRestoreLabel ^ "_modes" in
+  let finished = terminalRestoreLabel ^ "_done" in
+  let ioctl, setMode, getpid, kill =
+    match os with
+    | Platform.Linux -> (29, 0x5402L, 172, 129)
+    | Platform.MacOS -> (54, 0x80487414L, 20, 37)
+  in
+  let signal =
+    match os with Platform.Linux -> S.X0 | Platform.MacOS -> S.X2
+  in
+  [
+    S.Label terminalRestoreLabel;
+    S.STP_pre (S.X0, S.X1, S.SP, -64);
+    S.STP (S.X2, S.X3, S.SP, 16);
+    S.STP (S.X8, S.X16, S.SP, 32);
+    S.STP (S.X9, S.X10, S.SP, 48);
+    S.LDR (S.X2, S.X27, terminal TerminalState.exitLength);
+    S.CBZ (S.X2, modes);
+    S.MOVZ (S.X9, 0, 0);
+    S.STR (S.X9, S.X27, terminal TerminalState.exitLength);
+    S.LDR (S.X0, S.X27, terminal TerminalState.exitDescriptor);
+  ]
+  @ loadImmediate S.X1 (Int64.of_int (terminal TerminalState.exitBytes))
+  @ [ S.ADD_reg (S.X1, S.X27, S.X1) ]
+  @ syscall syscalls.ARM64.numbers.Platform.write
+  @ [
+      S.Label modes;
+      S.LDR (S.X9, S.X27, savedFlag);
+      S.CBZ (S.X9, finished);
+      S.MOVZ (S.X9, 0, 0);
+      S.STR (S.X9, S.X27, savedFlag);
+      S.LDR (S.X0, S.X27, terminal TerminalState.modeDescriptor);
+    ]
+  @ loadImmediate S.X1 setMode
+  @ loadImmediate S.X2 (Int64.of_int (terminal TerminalState.savedMode))
+  @ [ S.ADD_reg (S.X2, S.X27, S.X2) ]
+  @ syscall ioctl
+  @ [
+      S.Label finished;
+      S.LDP (S.X9, S.X10, S.SP, 48);
+      S.LDP (S.X8, S.X16, S.SP, 32);
+      S.LDP (S.X2, S.X3, S.SP, 16);
+      S.LDP_post (S.X0, S.X1, S.SP, 64);
+      S.RET;
+      S.Label terminalSignalLabel;
+      S.MOV_reg (S.X19, signal);
+      S.BL terminalRestoreLabel;
+    ]
+  @ syscall getpid
+  @ [ S.MOV_reg (S.X1, S.X19) ]
+  @ (match os with
+    | Platform.Linux -> []
+    | Platform.MacOS -> [ S.MOVZ (S.X2, 1, 0) ])
+  @ syscall kill
+  @ [ S.ADD_imm (S.X0, S.X19, 128) ]
+  @ syscall syscalls.ARM64.numbers.Platform.exit
+
+(*
+   _start, once X27's table is mapped: SIGINT and SIGTERM go through the
+   terminal restore, unless the program started with them ignored. Darwin
+   enters the handler as its trampoline, with the signal in X2.
+*)
+let generateTerminalSignals (target : ARM64.targetConfig) =
+  let module S = Symbolic in
+  let os = ARM64.targetOS target in
+  let syscalls = ARM64.targetSyscalls target in
+  let syscall number =
+    [
+      S.MOVZ (syscalls.ARM64.syscallRegister, number, 0);
+      S.SVC syscalls.ARM64.svcImmediate;
+    ]
+  in
+  let sigaction signal ~action ~old =
+    [ S.MOVZ (S.X0, signal, 0) ]
+    @ (match action with
+      | true -> [ S.ADD_imm (S.X1, S.SP, 0) ]
+      | false -> [ S.MOVZ (S.X1, 0, 0) ])
+    @ (match old with
+      | true -> [ S.ADD_imm (S.X2, S.SP, 32) ]
+      | false -> [ S.MOVZ (S.X2, 0, 0) ])
+    @
+    match os with
+    | Platform.Linux -> [ S.MOVZ (S.X3, 8, 0) ] @ syscall 134
+    | Platform.MacOS -> syscall 46
+  in
+  let install signal =
+    let skip = Printf.sprintf "__dark_terminal_signals_skip_%d" signal in
+    sigaction signal ~action:false ~old:true
+    @ [
+        S.LDR (S.X9, S.SP, 32);
+        S.CMP_imm (S.X9, 1);
+        S.B_cond_label (S.EQ, skip);
+      ]
+    @ HeapAllocation.loadCodeAddress S.X9 terminalSignalLabel
+    @ [ S.STR (S.X9, S.SP, 0) ]
+    @ (match os with
+      | Platform.Linux ->
+          (* SA_RESETHAND|SA_NODEFER; mask and restorer zero *)
+          loadImmediate S.X9 0xC0000000L
+          @ [ S.STR (S.X9, S.SP, 8); S.MOVZ (S.X9, 0, 0); S.STR (S.X9, S.SP, 16) ]
+      | Platform.MacOS ->
+          (* the trampoline, then SA_RESETHAND|SA_NODEFER over a zero mask *)
+          [ S.STR (S.X9, S.SP, 8) ] @ loadImmediate S.X9 0x14_0000_0000L
+          @ [ S.STR (S.X9, S.SP, 16); S.MOVZ (S.X9, 0, 0) ])
+    @ [ S.STR (S.X9, S.SP, 24) ]
+    @ sigaction signal ~action:true ~old:false
+    @ [ S.Label skip ]
+  in
+  [ S.SUB_imm (S.SP, S.SP, 64) ]
+  @ install 2 @ install 15
+  @ [ S.ADD_imm (S.SP, S.SP, 64) ]
 
 let generateStartupStack (target : ARM64.targetConfig) =
   match ARM64.targetOS target with

@@ -16,7 +16,11 @@ Builtin.stdinReadExactly 1z = stdout="�\n" stderr="" stdin="😀" exact_bytes=
 Stdlib.Blob.toHex (Stdlib.Result.withDefault (Builtin.syscallRead 0z 3L) Stdlib.Blob.empty) = stdout="616263\n" stderr="" stdin="abcdef" exact_bytes=true
 Stdlib.Blob.toHex (Stdlib.Result.withDefault (Builtin.syscallRead 0z 3L) Stdlib.Blob.empty) = stdout="\n" stderr="" stdin="" exact_bytes=true
 (match Builtin.syscallPoll 0z 1000L with | Ok r -> (if r then "ready" else "waiting") | Error _ -> "error") = stdout="ready\n" stderr="" stdin="x" exact_bytes=true
-Builtin.ioTerminalMode 0L true = Error(25L)
-Builtin.ioTerminalMode 0L false = Error(25L)
+Builtin.ioTerminalMode 0L true Stdlib.Option.Option.None = Error(25L)
+Builtin.ioTerminalMode 0L false Stdlib.Option.Option.None = Error(25L)
+Builtin.ioTerminalMode 1L false (Stdlib.Option.Option.Some (Stdlib.String.toBlob (Stdlib.String.repeat "x" 513L))) = Error(7L)
+(let _ = Builtin.ioTerminalMode 1L false (Stdlib.Option.Option.Some (Stdlib.String.toBlob "<first>")) in let _ = Builtin.ioTerminalMode 1L false (Stdlib.Option.Option.Some (Stdlib.String.toBlob "<bye>")) in let _ = Builtin.ioTerminalMode 1L false Stdlib.Option.Option.None in 5L) = stdout="5\n<bye>" stderr="" exact_bytes=true
+(let _ = Builtin.ioTerminalMode 1L false (Stdlib.Option.Option.Some (Stdlib.String.toBlob "<bye>")) in let _ = Builtin.ioTerminalMode 1L false (Stdlib.Option.Option.Some Stdlib.Blob.empty) in 5L) = stdout="5\n" stderr="" exact_bytes=true
+(let _ = Builtin.ioTerminalMode 1L false (Stdlib.Option.Option.Some (Stdlib.String.toBlob "<bye>")) in Error 5L |> Builtin.unwrap) = exit=1 stdout="<bye>" stderr="Cannot unwrap Error: 5"
 (let r0 = Stdlib.Cli.Stdin.Reader.start () in let (a, r1) = Stdlib.Cli.Stdin.Reader.line r0 in let (b, r2) = Stdlib.Cli.Stdin.Reader.line r1 in Stdlib.Option.withDefault a "-" + "|" + Stdlib.Option.withDefault b "-" + "|" + Stdlib.Result.withDefault (Stdlib.Cli.Stdin.Reader.rest r2) "E") = stdout="first|second|the rest\n" stderr="" stdin="first\r\nsecond\nthe rest" exact_bytes=true
 (let (a, r) = Stdlib.Cli.Stdin.Reader.line (Stdlib.Cli.Stdin.Reader.start ()) in (match a with | Some _ -> "line" | None -> "end")) = stdout="end\n" stderr="" stdin="" exact_bytes=true

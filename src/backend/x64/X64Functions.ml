@@ -60,7 +60,9 @@ let translateFunction enableLeakCheck profileIds recordRegistry sumShapeRegistry
       (* Heap initialization for _start only. *)
       let heapInit =
         if func.LIR.name = "_start" then
-          genHeapInit () @ if profile then X64Profile.startHook () else []
+          genHeapInit ()
+          @ X64Process.generateTerminalSignals ()
+          @ if profile then X64Profile.startHook () else []
         else []
       in
       let entryHook, exitHook =
@@ -92,6 +94,7 @@ let translateFunction enableLeakCheck profileIds recordRegistry sumShapeRegistry
           (* _start: report leaks then exit(0). *)
           leakReport @ loadImm64 X86_64.RDI 0L
           @ (if profile then X64Profile.finishHook () else [])
+          @ [ X86_64.CALL terminalRestoreLabel ]
           @ genExitSyscall
         else [ X86_64.RET ]
       in

@@ -7,4 +7,4 @@ let stdinReadExactly(length: Int): String = Stdlib.Cli.__Stdin.__readExactly(len
 let stdinReadKey(): Stdlib.Cli.Stdin.KeyRead.KeyRead = Stdlib.Cli.__Stdin.__readKey()
 let stdinReadInput(waitMs: Int64): Blob = Stdlib.Cli.__Stdin.__readInput(waitMs)
 let syscallPoll(fd: Int, timeoutMs: Int64): Stdlib.Result.Result<Bool, Int64> = Stdlib.Cli.__Stdin.__syscallPoll(fd, timeoutMs)
-let ioTerminalMode(fd: Int64, raw: Bool): Stdlib.Result.Result<Unit, Int64> = Stdlib.Cli.__Stdin.__ioTerminalMode(fd, raw)
+let ioTerminalMode(fd: Int64, raw: Bool, atExit: Stdlib.Option.Option<Blob>): Stdlib.Result.Result<Unit, Int64> = Stdlib.Cli.__Stdin.__ioTerminalMode(fd, raw, atExit)

@@ -34,7 +34,7 @@ let c = Builtin.stdinReadInput 200L in
 let report = $"{Stdlib.Blob.toHex a}|{Stdlib.Blob.toHex b}|{Stdlib.Blob.toHex c}" in
 let _ = Stdlib.Cli.Posix.fdWrite (Stdlib.Cli.Posix.Fd { __fd = 2z }) (Stdlib.String.toBlob report) in
 0L''',
-            'raw': '''let _ = Builtin.ioTerminalMode 0L true in
+            'raw': '''let _ = Builtin.ioTerminalMode 0L true Stdlib.Option.Option.None in
 let show (r: Stdlib.Result.Result<Blob, Int64>) : String = match r with | Ok b -> Stdlib.Blob.toHex b | Error e -> "E" + Stdlib.Int64.toString e in
 let ready (r: Stdlib.Result.Result<Bool, Int64>) : String = match r with | Ok true -> "+" | Ok false -> "-" | Error e -> "E" + Stdlib.Int64.toString e in
 let p = Builtin.syscallPoll 0z -1L in
@@ -43,13 +43,13 @@ let q = Builtin.syscallPoll 0z -1L in
 let b = Builtin.syscallRead 0z 1L in
 let c = Builtin.syscallRead 0z 4096L in
 let d = Builtin.syscallPoll 0z 50L in
-let _ = Builtin.ioTerminalMode 0L false in
+let _ = Builtin.ioTerminalMode 0L false Stdlib.Option.Option.None in
 let report = ready p + show a + "|" + ready q + show b + "|" + show c + "|" + ready d in
 let _ = Stdlib.Cli.Posix.fdWrite (Stdlib.Cli.Posix.Fd { __fd = 2z }) (Stdlib.String.toBlob report) in
 0L''',
-            'rawresize': '''let _ = Builtin.ioTerminalMode 0L true in
+            'rawresize': '''let _ = Builtin.ioTerminalMode 0L true Stdlib.Option.Option.None in
 let a = Builtin.syscallPoll 0z -1L in
-let _ = Builtin.ioTerminalMode 0L false in
+let _ = Builtin.ioTerminalMode 0L false Stdlib.Option.Option.None in
 let report = (match a with | Ok r -> (if r then "true" else "false") | Error e -> "E" + Stdlib.Int64.toString e) in
 let _ = Stdlib.Cli.Posix.fdWrite (Stdlib.Cli.Posix.Fd { __fd = 2z }) (Stdlib.String.toBlob report) in
 0L''',
@@ -64,6 +64,14 @@ let b = Builtin.stdinReadExactly 1z in
 let c = Builtin.stdinReadAll () in
 let _ = Stdlib.Cli.Posix.fdWrite (Stdlib.Cli.Posix.Fd { __fd = 1z }) (Stdlib.String.toBlob (a + "|" + b + "|" + c)) in
 0L''',
+            'held': '''let _ = Builtin.ioTerminalMode 1L true (Stdlib.Option.Option.Some (Stdlib.String.toBlob "<bye>")) in
+let _ = Builtin.syscallPoll 0z -1L in
+0L''',
+            'heldexit': '''let _ = Builtin.ioTerminalMode 1L true (Stdlib.Option.Option.Some (Stdlib.String.toBlob "<bye>")) in
+0L''',
+            'heldcrash': '''let _ = Builtin.ioTerminalMode 1L true (Stdlib.Option.Option.Some (Stdlib.String.toBlob "<bye>")) in
+let zero = Stdlib.List.length [1L] - 1L in
+1L / zero''',
             'invalid': 'let _ = Builtin.stdinReadExactly -1z in 0L',
             'overflow': 'let _ = Builtin.stdinReadExactly 2147483648z in 0L',
         }
@@ -137,6 +145,38 @@ let _ = Stdlib.Cli.Posix.fdWrite (Stdlib.Cli.Posix.Fd { __fd = 1z }) (Stdlib.Str
         terminal('raw', expected=b'+03|+78|79|-', chunks=[b'\x03', b'xy'])
         terminal('rawresize', expected=b'E4', resize=True)
         terminal('secret', 'sëcret\nignored'.encode(), 'sëcret'.encode())
+
+        # A program holding the terminal puts it back however it ends: its exit bytes, then the mode.
+        def held(name, signum=None):
+            master, slave = pty.openpty()
+            original = termios.tcgetattr(slave)
+            process = subprocess.Popen([binaries[name]], stdin=slave, stdout=slave, stderr=subprocess.PIPE)
+            try:
+                if signum is not None:
+                    deadline = time.monotonic() + 15
+                    while termios.tcgetattr(slave)[3] & termios.ICANON:
+                        assert process.poll() is None, process.communicate()
+                        assert time.monotonic() < deadline, 'never entered raw mode'
+                        time.sleep(.005)
+                    process.send_signal(signum)
+                _, report = process.communicate(timeout=15)
+                output = b''
+                while select.select([master], [], [], 0)[0]:
+                    output += os.read(master, 4096)
+                assert termios.tcgetattr(slave) == original, (name, signum, 'mode not restored')
+                return process.returncode, output, report
+            finally:
+                if process.poll() is None:
+                    process.kill()
+                    process.wait()
+                os.close(master)
+                os.close(slave)
+
+        for signum in [signal.SIGTERM, signal.SIGINT]:
+            assert held('held', signum) == (-signum, b'<bye>', b''), (signum, held('held', signum))
+        assert held('heldexit') == (0, b'<bye>', b''), held('heldexit')
+        code, output, report = held('heldcrash')
+        assert (code, output) == (1, b'<bye>') and report, (code, output, report)
         terminal('secret', expected=b'ab', chunks=[b'a', b'b', b'\r'])
         terminal('secret', expected=b'ac', chunks=[b'a', b'b', b'\x7f', b'c', b'\r'])
         terminal('secret', expected='二a'.encode(), chunks=['二'.encode(), '😀'.encode(), b'\x7f', b'a', b'\r'])

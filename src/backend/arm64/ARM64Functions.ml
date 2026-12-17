@@ -73,6 +73,7 @@ let convertFunction heapOverflowTrapBody (ctx : codeGenContext)
       let heapInit =
         if func.LIR.name = "_start" then
           generateHeapInit ctx.target
+          @ ProcessLifecycle.generateTerminalSignals ctx.target
           @ if profiling ctx then ARM64Profile.startHook else []
         else []
       in
@@ -121,4 +122,8 @@ let convertFunction heapOverflowTrapBody (ctx : codeGenContext)
       Ok
         (functionEntryLabel @ rootFrameInit @ prologue @ heapInit @ entryHook
        @ cfgInstructions @ epilogueLabelInstructions @ epilogue
-       @ heapOverflowTrap)
+       @ heapOverflowTrap
+       @
+       if func.LIR.name = "_start" then
+         ProcessLifecycle.generateTerminalRuntime ctx.target
+       else [])

@@ -8,3 +8,5 @@ val generateChildLaunchHelper : ARM64.targetConfig -> Symbolic.instr list
 
 val generateChildCleanupHelper :
   ARM64CodeGenTypes.codeGenContext -> Symbolic.instr list
+val generateTerminalRuntime : ARM64.targetConfig -> Symbolic.instr list
+val generateTerminalSignals : ARM64.targetConfig -> Symbolic.instr list

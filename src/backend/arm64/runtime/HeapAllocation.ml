@@ -34,6 +34,7 @@ let generateRuntimeErrorHelper ?(first = []) target =
   [ Symbolic.Label runtimeErrorHelperLabel ]
   @ first
   @ [
+    Symbolic.BL terminalRestoreLabel;
     Symbolic.LDR (Symbolic.X2, Symbolic.X0, 8);
     Symbolic.ADD_imm (Symbolic.X1, Symbolic.X0, 16);
     Symbolic.MOVZ (Symbolic.X0, 2, 0);

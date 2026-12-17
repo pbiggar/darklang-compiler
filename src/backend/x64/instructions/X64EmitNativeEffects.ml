@@ -287,7 +287,7 @@ let emitCliNative (ctx : X64CodeGenTypes.funcCtx) (dest : LIR.reg)
               X.LEA
                 ( destReg,
                   freeListBase,
-                  Int32.of_int (processTableOffset + processTableSize + 512) );
+                  Int32.of_int (stdinStateOffset + stdinStateSize) );
             ]
       | LIR.ChildState ->
           Ok [ X.LEA (destReg, freeListBase, Int32.of_int processTableOffset) ]
@@ -556,6 +556,7 @@ let emitCliNative (ctx : X64CodeGenTypes.funcCtx) (dest : LIR.reg)
               |> Result.map (fun loads ->
                   loads
                   @ (if ctx.profile then X64Profile.finishHook () else [])
+                  @ [ X.CALL terminalRestoreLabel ]
                   @ genExitSyscall)
           | _ -> Error "ProcessExit expects one exit code")
       | LIR.GetArgv -> (
@@ -601,17 +602,20 @@ let emitCliNative (ctx : X64CodeGenTypes.funcCtx) (dest : LIR.reg)
             @ if destReg = X.RAX then [] else [ X.MOV_reg (destReg, X.RAX) ])
       | LIR.StdinState -> (
           match args with
-          | [ LIR.Imm offset ] when offset = 0L || offset = 128L ->
+          | [ LIR.Imm offset ]
+            when offset = 0L || offset = 128L
+                 || offset = Int64.of_int TerminalState.offset ->
               Ok
                 [
                   X.LEA
                     ( destReg,
                       freeListBase,
-                      Int32.of_int
-                        (processTableOffset + processTableSize
-                       + Int64.to_int offset) );
+                      Int32.of_int (stdinStateOffset + Int64.to_int offset) );
                 ]
-          | _ -> Error "StdinState expects a fixed state or input-buffer offset"
+          | _ ->
+              Error
+                "StdinState expects a fixed state, input-buffer or terminal \
+                 offset"
           )
       | LIR.GetEnvironmentPacked ->
           Ok
