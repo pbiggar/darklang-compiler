@@ -32,9 +32,9 @@ dispositions:
     replace: 36
     run: 2824
   stdlib:
-    blocked: 741
+    blocked: 738
     replace: 383
-    run: 2003
+    run: 2006
   tests:
     blocked: 20
     run: 1954
@@ -62,7 +62,7 @@ reasons:
     representation: 25
     test-counter: 2
     test-diagnostics: 2
-    upstream-dependency: 205
+    upstream-dependency: 202
   tests:
     aot-arity-error: 11
     aot-invalid-field: 5

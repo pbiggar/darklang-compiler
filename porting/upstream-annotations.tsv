@@ -2965,7 +2965,6 @@ packages/darklang/stdlib/cli/process.dark	Darklang.Stdlib.Cli.Process.__childRun
 packages/darklang/stdlib/cli/process.dark	Darklang.Stdlib.Cli.Process.__childInteractive	blocked: compiler-gap diagnostic="Darklang.Stdlib.Cli.Process.__childInteractive: Tuple pattern does not match the value type"
 packages/darklang/stdlib/cli/process.dark	Darklang.Stdlib.Cli.Process.__childCommunicate	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Cli.Process.__childCommunicate: Unknown function or value 'Builtin.runtimeChildDescriptors'"
 packages/darklang/stdlib/cli/process.dark	Darklang.Stdlib.Cli.Process.__childTerminate	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Cli.Process.__childTerminate: Unknown function or value 'Builtin.runtimeChildDescriptors'"
-packages/darklang/stdlib/cli/stderr.dark	Darklang.Stdlib.Cli.Stderr.write	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Cli.Stderr.write: Unknown function or value 'Builtin.printError'"
 packages/darklang/stdlib/cli/stdin.dark	Darklang.Stdlib.Cli.Stdin.readLineOrEnd	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Cli.Stdin.readLineOrEnd: Expected TSum (\"Darklang.Stdlib.Option.Option\", [TString]), got TString"
 packages/darklang/stdlib/cli/stdin.dark	Darklang.Stdlib.Cli.Stdin.readLine	replace: packages/darklang/stdlib/cli/stdin.dark#Darklang.Stdlib.Cli.Stdin.readLine reason=perf
 packages/darklang/stdlib/cli/stdin.dark	Darklang.Stdlib.Cli.Stdin.checkedReadLine	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Cli.Stdin.checkedReadLine: Unknown function or value 'Builtin.stdinCheckedReadLine'"
@@ -3596,8 +3595,6 @@ packages/darklang/stdlib/option.dark	Darklang.Stdlib.Option.and	replace: package
 packages/darklang/stdlib/option.dark	Darklang.Stdlib.Option.or	replace: packages/darklang/stdlib/option.dark#Darklang.Stdlib.Option.or reason=perf
 packages/darklang/stdlib/print.dark	Darklang.Stdlib.print	replace: packages/darklang/stdlib/__print.dark#Darklang.Stdlib.print reason=builtin
 packages/darklang/stdlib/print.dark	Darklang.Stdlib.printLine	replace: packages/darklang/stdlib/__print.dark#Darklang.Stdlib.printLine reason=builtin
-packages/darklang/stdlib/print.dark	Darklang.Stdlib.printErrorLine	blocked: upstream-dependency diagnostic="Darklang.Stdlib.printErrorLine: Unknown function or value 'Builtin.printErrorLine'"
-packages/darklang/stdlib/print.dark	Darklang.Stdlib.printError	blocked: upstream-dependency diagnostic="Darklang.Stdlib.printError: Unknown function or value 'Builtin.printError'"
 packages/darklang/stdlib/result.dark	Darklang.Stdlib.Result.and	replace: packages/darklang/stdlib/result.dark#Darklang.Stdlib.Result.and reason=perf
 packages/darklang/stdlib/result.dark	Darklang.Stdlib.Result.or	replace: packages/darklang/stdlib/result.dark#Darklang.Stdlib.Result.or reason=perf
 packages/darklang/stdlib/secret.dark	Darklang.Stdlib.Secret.Piece	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Secret.Piece: Unknown type 'Secret'"
