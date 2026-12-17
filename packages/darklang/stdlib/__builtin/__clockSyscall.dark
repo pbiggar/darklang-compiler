@@ -1,23 +1,6 @@
 // One-call clock buffers and scalar-to-timespec ABI marshalling.
 module Builtin
 
-// Runtime-unit adaptation for the compiler's native host; browser engines
-// obtain these irreducible inputs directly from their event-loop runtime.
-let runtimeRealtimeTicks(): Int64 =
-    Stdlib.DateTime.__toUnixTimeTicks(Stdlib.DateTime.__now())
-
-let runtimeMonotonicCounter(): (Int64 * Int64) =
-    let ptr = __mapped_alloc(16) in
-    let rc = Stdlib.__Network.__monotonic(ptr) in
-    let seconds = __raw_get(ptr, 0) in
-    let nanos = __raw_get(ptr, 8) in
-    let _ = __mapped_free(ptr) in
-    if rc < 0 then Builtin.crash("Unable to read monotonic counter")
-    else (seconds * 1000000000 + nanos, 1000000000)
-
-let runtimeDelayTicks(ticks: Int64): Unit =
-    Stdlib.Cli.__sleep(Stdlib.Int64.toFloat64(ticks) / 10000.0)
-
 let dateTimeFromUnixTicks(ticks: Int): DateTime =
     Stdlib.DateTime.__checkedTicks(Builtin.__posixInt64(ticks))
 
@@ -30,20 +13,47 @@ let __clockRecord(count: Int64, action: RawPtr -> Int64): Stdlib.Result.Result<B
     result
 
 let syscallClockGettime(clock: Int64): Stdlib.Result.Result<Blob, Int64> =
-    let clock = Builtin.__posixWidth32(clock) in
-    Builtin.__clockRecord(16, fun ptr -> Stdlib.Cli.__Posix.__clockGettime(clock, ptr))
+    if Stdlib.Cli.__Posix.__mac() then Builtin.__macClockGettime(clock)
+    else
+        let clock = Builtin.__posixWidth32(clock) in
+        Builtin.__clockRecord(16, fun ptr -> Stdlib.Cli.__Posix.__clockGettime(clock, ptr))
 
-let syscallGettimeofday(): Stdlib.Result.Result<Blob, Int64> =
-    Builtin.__clockRecord(16, fun ptr -> Stdlib.Cli.__Posix.__gettimeofday(ptr, __word_to_rawptr(0), __word_to_rawptr(0)))
+let __timespecBytes(seconds: Int64, nanos: Int64): Blob =
+    let buffer = __mapped_alloc(16) in
+    let _ = __raw_write_word(buffer, 0, seconds) in
+    let _ = __raw_write_word(buffer, 8, nanos) in
+    let bytes = Stdlib.Cli.__Posix.__bufferBytes(buffer, 0, 16, []) in
+    let _ = __mapped_free(buffer) in
+    bytes
 
-let syscallMachAbsoluteTime(): Stdlib.Result.Result<Blob, Int64> =
-    if Stdlib.Cli.__Posix.__mac() == false then Error(38)
-    else Builtin.__clockRecord(8, fun ptr -> Stdlib.Cli.__Posix.__gettimeofday(__word_to_rawptr(0), __word_to_rawptr(0), ptr))
-
-let syscallMachTimebaseInfo(): Stdlib.Result.Result<Blob, Int64> =
-    Builtin.__clockRecord(8, fun ptr ->
-        let rc = Stdlib.Cli.__Posix.__machTimebaseInfo(ptr) in
-        if rc == 0 then 0 else if Stdlib.Cli.__Posix.__mac() then -5 else rc)
+// macOS has no clock_gettime syscall, so its two clocks are read the way libSystem reads
+// them: realtime (0) from gettimeofday, CLOCK_UPTIME_RAW (8) from Mach absolute time.
+let __macClockGettime(clock: Int64): Stdlib.Result.Result<Blob, Int64> =
+    let buffer = __mapped_alloc(16) in
+    let result =
+        if clock == 0 then
+            let rc = Stdlib.Cli.__Posix.__gettimeofday(buffer, __word_to_rawptr(0), __word_to_rawptr(0)) in
+            if rc < 0 then Error(0 - rc)
+            else
+                let micros = Stdlib.Int64.bitwiseAnd(__raw_get(buffer, 8), 4294967295) in
+                Ok(Builtin.__timespecBytes(__raw_get(buffer, 0), micros * 1000))
+        else if clock == 8 then
+            let rc = Stdlib.Cli.__Posix.__gettimeofday(__word_to_rawptr(0), __word_to_rawptr(0), buffer) in
+            let ticks = __raw_get(buffer, 0) in
+            if rc < 0 then Error(0 - rc)
+            else if Stdlib.Cli.__Posix.__machTimebaseInfo(buffer) != 0 then Error(5)
+            else
+                let timebase = __raw_get(buffer, 0) in
+                let numerator = Stdlib.Int64.bitwiseAnd(timebase, 4294967295) in
+                let denominator = Stdlib.Int64.shiftRight(timebase, 32) in
+                if denominator == 0 then Error(5)
+                else
+                    // divide first: ticks * numerator can overflow
+                    let nanos = ticks / denominator * numerator + ticks % denominator * numerator / denominator in
+                    Ok(Builtin.__timespecBytes(nanos / 1000000000, nanos % 1000000000))
+        else Error(22) in
+    let _ = __mapped_free(buffer) in
+    result
 
 let syscallNanosleep(seconds: Int64, nanos: Int64): (Int64 * Blob) =
     let request = __mapped_alloc(16) in
