@@ -1,7 +1,7 @@
 // Test.dark - Native exception injection for imported package tests.
 module Darklang.Stdlib.Test
 
-let raiseRuntimeError(message: String): Int64 =
+let raiseRuntimeError<'a>(message: String): 'a =
   Builtin.crash(message)
 
 let __renderValue<'a>(value: 'a): String =
