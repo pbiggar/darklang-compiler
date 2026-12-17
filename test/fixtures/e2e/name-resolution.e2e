@@ -19,8 +19,10 @@ let shortResult (value: Int64): Result<Int64, String> = Result.Ok value in short
 let canonicalOption (value: Int64): Darklang.Stdlib.Option.Option<Int64> = Darklang.Stdlib.Option.Option.Some value in canonicalOption 6L = Some 6L
 let shortcutResult (value: Int64): Stdlib.Result.Result<Int64, String> = Stdlib.Result.Result.Ok value in shortcutResult 7L = Ok 7L
 
-// The compiler no longer inserts an implicit Stdlib qualifier.
-Float64.sqrt 4.0 = compileerror="Unknown function or value 'Float64.sqrt'"
+// As in the interpreter, a name nothing nearer binds is looked for in Stdlib
+// last; a name spelled from `Stdlib` is not looked for anywhere else.
+Float64.sqrt 4.0 = 2.0
+List.length [1L; 2L] = 2L
 Stdlib.Bytes.create 0L = compileerror="Unknown function or value 'Stdlib.Bytes.create'"
 
 // Lexical callable values shadow a same-spelled top-level function.
