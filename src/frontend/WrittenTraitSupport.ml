@@ -26,7 +26,7 @@ let parameterTypes convert parameters =
       | WT.FPNormal (_, _, typ, _, _, _, _) -> convert typ)
     parameters
 
-let predeclare allowInternal types (base : globals) items symbols =
+let predeclare internalAccess types (base : globals) items symbols =
   List.fold_left
     (fun result item ->
       bind result (fun (globals, symbols) ->
@@ -64,7 +64,7 @@ let predeclare allowInternal types (base : globals) items symbols =
                                   ^ methodName ^ "'")
                                else
                                  let convert =
-                                   resolveWrittenType allowInternal types path
+                                   resolveWrittenType internalAccess types path
                                      (S.of_list typeParams)
                                  in
                                  bind
@@ -204,7 +204,7 @@ let resolveBounds (globals : globals) path params bounds =
         | Some (name, trait_) ->
             bind
               (ResultList.traverse
-                 (resolveWrittenType globals.allowInternal globals.types path
+                 (resolveWrittenType globals.internalAccess globals.types path
                     (S.of_list params))
                  bound.WT.trait_.WT.typeArgs)
               (fun args ->
@@ -227,7 +227,7 @@ let validate (globals : globals) implementations =
               then Error "Duplicate implementation type parameter"
               else
                 let convert =
-                  resolveWrittenType globals.allowInternal globals.types path
+                  resolveWrittenType globals.internalAccess globals.types path
                     (S.of_list typeParams)
                 in
                 bind (convert declaration.WT.forType) (fun selfType ->

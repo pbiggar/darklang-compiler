@@ -160,7 +160,7 @@ let[@warning "-4"] checkNamed checkExpression checkedLiteral globals locals
     when args = [] && typeArgs <> [] && signature.parameters <> [] ->
       bind
         (ResultList.traverse
-           (resolveWrittenType globals.allowInternal globals.types
+           (resolveWrittenType globals.internalAccess globals.types
               globals.modulePath globals.typeParams)
            typeArgs)
         (fun types ->
@@ -221,7 +221,7 @@ let[@warning "-4"] checkNamed checkExpression checkedLiteral globals locals
         in
         let explicitArgs =
           ResultList.traverse
-            (resolveWrittenType globals.allowInternal globals.types
+            (resolveWrittenType globals.internalAccess globals.types
                globals.modulePath globals.typeParams)
             typeArgs
         in

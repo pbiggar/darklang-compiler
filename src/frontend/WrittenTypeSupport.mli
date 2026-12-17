@@ -48,6 +48,13 @@ type traitImplementation = {
   methodFunctions : functionSignature StringOrder.Map.t;
 }
 
+(* Which `__` names a source may reference. darkc's own sources see every one;
+   user and package code sees only those dark itself declares, so compiler
+   helpers (raw memory, RawPtr, support modules) stay unreachable. *)
+type internalAccess = { compilerSource : bool; darkDeclared : StringOrder.Set.t }
+
+val compilerAccess : internalAccess
+
 type globals = {
   traits : traitSignature StringOrder.Map.t;
   implementations : traitImplementation list;
@@ -55,7 +62,7 @@ type globals = {
   values : locals;
   types : typeInventory;
   collidingCases : StringOrder.Set.t;
-  allowInternal : bool;
+  internalAccess : internalAccess;
   typeParams : StringOrder.Set.t;
   modulePath : string list;
   bounds : TraitCatalog.obligation list;
@@ -67,8 +74,11 @@ val collidingCaseNames : typeInventory -> StringOrder.Set.t
 val caseTag :
   StringOrder.Set.t -> typeInventory -> string -> string -> int -> int
 val qualifiedFnName : WrittenTypes.qualifiedFnIdentifier -> string list
-val restrictedIdentifier : bool -> string list -> bool
+val hiddenInternal : internalAccess -> string list -> string option -> bool
+val internalNameError : string list -> string
+val functionName : globals -> string list -> string option
 val resolveFunction : globals -> string list -> functionSignature option
+val valueName : globals -> string list -> string option
 
 val resolveValue :
   globals -> string list -> (AST.semanticType * AST.bindingId) option
@@ -101,7 +111,7 @@ val collectWrittenTypeParams :
   string list -> WrittenTypes.typeReference -> string list
 
 val resolveWrittenType :
-  bool ->
+  internalAccess ->
   typeInventory ->
   string list ->
   StringOrder.Set.t ->
@@ -121,7 +131,7 @@ val resolveNamedType :
   (string * typeEntry * AST.semanticType list, string) result
 
 val recordFields :
-  bool ->
+  internalAccess ->
   typeInventory ->
   typeEntry ->
   AST.semanticType list ->

@@ -3,6 +3,10 @@ type environment
 
 val includeAllocatedFunctions : CheckedAST.symbols -> environment -> environment
 
+(* Mark these `__` names of a compiler-source environment as dark's own, so
+   user code checked against it may reference them. *)
+val declareDarkInternals : StringOrder.Set.t -> environment -> environment
+
 val checkClosedProgram :
   Validation.validatedSourceFile ->
   (AST.semanticType * CheckedAST.program, string) result

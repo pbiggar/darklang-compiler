@@ -1,6 +1,6 @@
 (* WrittenTraitSupport.mli - Semantic catalog composition and static concrete method selection. *)
 val predeclare :
-  bool ->
+  WrittenTypeSupport.internalAccess ->
   WrittenTypeSupport.typeInventory ->
   WrittenTypeSupport.globals ->
   WrittenSource.item list ->

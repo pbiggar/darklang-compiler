@@ -19,12 +19,12 @@ let rec declarationFieldsForInference globals (entry : typeEntry) =
         (fun ((field : WT.recordFieldSyntax), _) ->
           map
             (fun typ -> (snd field.name, typ))
-            (resolveWrittenType globals.allowInternal globals.types entry.path
+            (resolveWrittenType globals.internalAccess globals.types entry.path
                (S.of_list entry.params) field.typ))
         fields
   | WT.TDAlias target ->
       bind
-        (resolveWrittenType globals.allowInternal globals.types entry.path
+        (resolveWrittenType globals.internalAccess globals.types entry.path
            (S.of_list entry.params) target)
         (function
           | AST.TRecord (name, args) -> (
@@ -115,7 +115,7 @@ let record check literal globals locals symbols expected
     (fun inferred ->
       bind (resolveNamedType globals expected name inferred)
         (fun (canonical, entry, args) ->
-          bind (recordFields globals.allowInternal globals.types entry args)
+          bind (recordFields globals.internalAccess globals.types entry args)
             (fun declarations ->
               let declared =
                 M.of_list
@@ -152,7 +152,7 @@ let recordWithField globals fieldName =
       (fun canonical (entry : typeEntry) found ->
         if entry.kind <> RecordKind || entry.params <> [] then found
         else
-          match recordFields globals.allowInternal globals.types entry [] with
+          match recordFields globals.internalAccess globals.types entry [] with
           | Ok fields when List.exists (fun (name, _) -> name = fieldName) fields
             ->
               canonical :: found
@@ -192,7 +192,7 @@ let access check literal globals locals symbols expected record fieldName =
           match M.find_opt canonical globals.types with
           | None -> Error ("Unknown record type '" ^ canonical ^ "'")
           | Some entry ->
-              bind (recordFields globals.allowInternal globals.types entry args)
+              bind (recordFields globals.internalAccess globals.types entry args)
                 (fun fields ->
                   match
                     List.find_opt
@@ -217,7 +217,7 @@ let update check literal globals locals symbols expected record updates =
           match M.find_opt canonical globals.types with
           | None -> Error ("Unknown record type '" ^ canonical ^ "'")
           | Some entry ->
-              bind (recordFields globals.allowInternal globals.types entry args)
+              bind (recordFields globals.internalAccess globals.types entry args)
                 (fun fields ->
                   let declared =
                     M.of_list

@@ -70,7 +70,7 @@ merged with each program's small fresh summary.
 | tuple | fixed-arity array |
 | `List<a>` | array |
 | `Dict<a>` | object with String keys in ordinal order |
-| record | object with fields in ordinal name order |
+| record | object with fields in declaration order |
 | `Option<a>` | `null` for `None`, the value for `Some`; tagged like an enum where `a` can write `null` (`Unit`, or an `Option` that writes `null`) |
 | enum | one-field object; case name maps to an argument array |
 | alias | its resolved wire shape |

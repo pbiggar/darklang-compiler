@@ -1050,12 +1050,11 @@ and serializeBody (env : env) typ value writer (state : state) =
                             Let (LPVariable nextId, encoded, wrap tail) ),
                         nextState ))
           in
+          (* Fields are written in declaration order, as the interpreter does. *)
           let fields =
             List.mapi
               (fun index (name, typ) -> (index, name, typ))
               recordInfo.Types.fields
-            |> List.stable_sort (fun (_, a, _) (_, b, _) ->
-                StringOrder.compare a b)
           in
           loop fields `No (writerBeginObject env writer) state)
   | AST.TSum (_, [ inner ])

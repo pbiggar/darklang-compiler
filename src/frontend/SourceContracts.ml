@@ -88,8 +88,8 @@ let effects names =
 let bounds types traits path names bounds =
   let resolve typ =
     let* typ =
-      WrittenTypeSupport.resolveWrittenType true types path (S.of_list names)
-        typ
+      WrittenTypeSupport.resolveWrittenType WrittenTypeSupport.compilerAccess
+        types path (S.of_list names) typ
     in
     Ok (normalize names typ)
   in
@@ -125,8 +125,8 @@ let functionContract types traits path (fn : W.fnDecl) =
     ResultList.traverse
       (fun typ ->
         let* typ =
-          WrittenTypeSupport.resolveWrittenType true types path
-            (S.of_list names) typ
+          WrittenTypeSupport.resolveWrittenType
+            WrittenTypeSupport.compilerAccess types path (S.of_list names) typ
         in
         Ok (normalize names typ))
       refs
@@ -143,8 +143,8 @@ let typeContract types traits path (declaration : W.typeDecl) =
   let names = List.map fst declaration.W.typeParams in
   let resolve typ =
     let* typ =
-      WrittenTypeSupport.resolveWrittenType true types path (S.of_list names)
-        typ
+      WrittenTypeSupport.resolveWrittenType WrittenTypeSupport.compilerAccess
+        types path (S.of_list names) typ
     in
     Ok (normalize names typ)
   in

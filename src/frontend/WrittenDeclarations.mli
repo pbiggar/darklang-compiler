@@ -10,12 +10,13 @@ type expressionChecker =
   (AST.semanticType * CheckedAST.expr * CheckedAST.symbols, string) result
 
 val includeAllocatedFunctions : CheckedAST.symbols -> environment -> environment
+val declareDarkInternals : StringOrder.Set.t -> environment -> environment
 
 val predeclareTypes :
   WrittenSource.item list -> (WrittenTypeSupport.typeInventory, string) result
 
 val checkTypeDeclaration :
-  bool ->
+  WrittenTypeSupport.internalAccess ->
   WrittenTypeSupport.typeInventory ->
   StringOrder.Set.t ->
   CheckedAST.symbols ->
@@ -24,7 +25,7 @@ val checkTypeDeclaration :
   (CheckedAST.topLevel * CheckedAST.symbols, string) result
 
 val predeclareFunctions :
-  bool ->
+  WrittenTypeSupport.internalAccess ->
   WrittenTypeSupport.typeInventory ->
   WrittenSource.item list ->
   CheckedAST.symbols ->

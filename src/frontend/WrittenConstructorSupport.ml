@@ -58,7 +58,7 @@ let check checkExpression literal globals locals symbols expected
   let variantTypes entry (variant : WT.enumCaseSyntax) =
     ResultList.traverse
       (fun (field : WT.enumFieldSyntax) ->
-        resolveWrittenType globals.allowInternal globals.types entry.path
+        resolveWrittenType globals.internalAccess globals.types entry.path
           (S.of_list entry.params) field.typ)
       variant.fields
   in
@@ -86,7 +86,7 @@ let check checkExpression literal globals locals symbols expected
         | Some (_, variant) -> map Option.some (variantTypes entry variant))
     | WT.TDAlias target ->
         bind
-          (resolveWrittenType globals.allowInternal globals.types entry.path
+          (resolveWrittenType globals.internalAccess globals.types entry.path
              (S.of_list entry.params) target)
           (function
             | AST.TSum (target, args) -> (
@@ -144,8 +144,9 @@ let check checkExpression literal globals locals symbols expected
             List.filter
               (fun (canonical, (entry : typeEntry)) ->
                 (not
-                   (restrictedIdentifier globals.allowInternal
-                      (String.split_on_char '.' canonical)))
+                   (hiddenInternal globals.internalAccess
+                      (String.split_on_char '.' canonical)
+                      (Some canonical)))
                 &&
                 match entry.definition with
                 | WT.TDEnum cases -> Option.is_some (findCase cases)

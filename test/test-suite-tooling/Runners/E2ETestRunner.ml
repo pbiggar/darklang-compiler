@@ -1561,7 +1561,17 @@ let packageManagerFixture =
            200,
            {|{"entity":{"body":{"EInt":[5376903518395640452,5]},"description":"","hash":{"Hash":["0f116690f2572bcfff9e18effd2589ad4fc7672fc46088c219229a7821a122f4"]},"parameters":[{"description":"","name":"_","typ":{"TUnit":[]}}],"permissionCeiling":null,"returnType":{"TInt":[]},"typeParams":[]},"location":{"modules":["Test"],"name":"returnsInt","owner":"Darklang"}}|}
          );
+         ( "function/find/Darklang.Test.__returnsSix",
+           200,
+           {|{"Hash":["5d3e1f5b0a1a4a7f9e0c2b8d6f4a3c1e9b7d5f3a1c9e7b5d3f1a9c7e5b3d1f2a"]}|}
+         );
+         ( "function/get/with-location/5d3e1f5b0a1a4a7f9e0c2b8d6f4a3c1e9b7d5f3a1c9e7b5d3f1a9c7e5b3d1f2a",
+           200,
+           {|{"entity":{"body":{"EInt":[5376903518395640453,6]},"description":"","hash":{"Hash":["5d3e1f5b0a1a4a7f9e0c2b8d6f4a3c1e9b7d5f3a1c9e7b5d3f1a9c7e5b3d1f2a"]},"parameters":[{"description":"","name":"_","typ":{"TUnit":[]}}],"permissionCeiling":null,"returnType":{"TInt":[]},"typeParams":[]},"location":{"modules":["Test"],"name":"__returnsSix","owner":"Darklang"}}|}
+         );
          ("type/find/Darklang.Test", 404, "");
+         ("type/find/Darklang.Test.__returnsSix", 404, "");
+         ("value/find/Darklang.Test.__returnsSix", 404, "");
          ("type/find/Darklang.Test.returnsInt", 404, "");
          ("value/find/Darklang.Test", 404, "");
          ("value/find/Darklang.Test.returnsInt", 404, "");

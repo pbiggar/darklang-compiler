@@ -58,13 +58,19 @@ let rec checkExpression (globals : globals) locals symbols expected expression =
   let check = checkExpression globals locals in
   match expression with
   | WT.EVariable (_, name)
-    when restrictedIdentifier globals.allowInternal [ name ] ->
-      Error ("Internal identifier not allowed in user code: " ^ name)
+    when (not (M.mem name locals))
+         && hiddenInternal globals.internalAccess [ name ]
+              (match valueName globals [ name ] with
+              | Some _ as found -> found
+              | None -> functionName globals [ name ]) ->
+      Error (internalNameError [ name ])
   | (WT.EFnName (_, name) | WT.EApply (_, WT.EFnName (_, name), _, _))
-    when restrictedIdentifier globals.allowInternal (qualifiedFnName name) ->
-      Error
-        ("Internal identifier not allowed in user code: "
-        ^ String.concat "." (qualifiedFnName name))
+    when (not (M.mem (String.concat "." (qualifiedFnName name)) locals))
+         && hiddenInternal globals.internalAccess (qualifiedFnName name)
+           (match functionName globals (qualifiedFnName name) with
+           | Some _ as found -> found
+           | None -> valueName globals (qualifiedFnName name)) ->
+      Error (internalNameError (qualifiedFnName name))
   | WT.EUnwrap (_, operand, _) ->
       WrittenUnwrapSupport.check checkExpression globals locals symbols expected
         operand

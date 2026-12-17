@@ -66,8 +66,10 @@ boundary.
   with the requesting program. This is compile-time loading, not a runtime
   package-manager service. Package lookup-name validation remains resolver-owned.
 - AOT unresolved/ambiguous diagnostics occur before execution.
-- Runtime helpers use `__` names and are rejected by the post-parse visibility
-  check.
+- `__` names that only the compiler's own sources declare (runtime helpers,
+  `__raw_*` intrinsics, support modules) are rejected by the post-parse
+  visibility check. `__` names declared by the interpreter's own packages or by
+  the program itself are ordinary names.
 - Explicit compiler intrinsic candidates remain classified in
   [name-resolution.md](name-resolution.md). Performance is outside this matrix.
 

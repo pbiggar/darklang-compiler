@@ -54,6 +54,14 @@ type traitImplementation = {
   methodFunctions : functionSignature M.t;
 }
 
+(* Which `__` names a source may reference. darkc's own sources see every one;
+   user and package code sees only those dark itself declares (imported
+   interpreter sources, package-server units, its own declarations), so
+   compiler helpers (raw memory, RawPtr, support modules) stay unreachable. *)
+type internalAccess = { compilerSource : bool; darkDeclared : S.t }
+
+let compilerAccess = { compilerSource = true; darkDeclared = S.empty }
+
 type globals = {
   traits : traitSignature M.t;
   implementations : traitImplementation list;
@@ -61,7 +69,7 @@ type globals = {
   values : locals;
   types : typeInventory;
   collidingCases : S.t;
-  allowInternal : bool;
+  internalAccess : internalAccess;
   typeParams : S.t;
   modulePath : string list;
   bounds : TraitCatalog.obligation list;
@@ -76,7 +84,7 @@ let emptyGlobals =
     values = M.empty;
     types = M.empty;
     collidingCases = S.empty;
-    allowInternal = false;
+    internalAccess = { compilerSource = false; darkDeclared = S.empty };
     typeParams = S.empty;
     modulePath = [];
     bounds = [];
@@ -122,14 +130,20 @@ let qualifiedFnName (name : WT.qualifiedFnIdentifier) =
     name.WT.modules
   @ [ name.WT.fn.WT.name ]
 
-let restrictedIdentifier allowInternal segments =
-  (not allowInternal)
-  && List.exists
-       (fun segment ->
-         String.length segment >= 2 && String.sub segment 0 2 = "__")
-       segments
+(* [spelling] is the name as written; [resolved] the declaration it names, if
+   any. An unresolved `__` spelling reports as internal, as before. *)
+let hiddenInternal access spelling resolved =
+  (not access.compilerSource)
+  && List.exists (String.starts_with ~prefix:"__") spelling
+  && not
+       (Option.fold ~none:false
+          ~some:(fun name -> S.mem name access.darkDeclared)
+          resolved)
 
-let resolveFunction globals segments =
+let internalNameError spelling =
+  "Internal identifier not allowed in user code: " ^ String.concat "." spelling
+
+let functionName globals segments =
   let spelling = String.concat "." segments in
   let candidates =
     NameResolution.candidateSpellings NameResolution.Callable globals.modulePath
@@ -142,15 +156,23 @@ let resolveFunction globals segments =
         [ "Darklang.Stdlib." ^ spelling ]
     | _ -> []
   in
-  List.find_map
-    (fun candidate -> M.find_opt candidate globals.functions)
+  List.find_opt
+    (fun candidate -> M.mem candidate globals.functions)
     (candidates @ fallback)
 
-let resolveValue globals segments =
-  List.find_map
-    (fun candidate -> M.find_opt candidate globals.values)
+let resolveFunction globals segments =
+  Option.bind (functionName globals segments) (fun name ->
+      M.find_opt name globals.functions)
+
+let valueName globals segments =
+  List.find_opt
+    (fun candidate -> M.mem candidate globals.values)
     (NameResolution.candidateSpellings NameResolution.Value globals.modulePath
        (String.concat "." segments))
+
+let resolveValue globals segments =
+  Option.bind (valueName globals segments) (fun name ->
+      M.find_opt name globals.values)
 
 let requireType expected actual =
   match expected with
@@ -289,23 +311,19 @@ let rec collectWrittenTypeParams found reference =
   | WT.TDateTime _ | WT.TUuid _ | WT.TBlob _ ->
       found
 
-let[@warning "-4"] resolveWrittenType allowInternal types modulePath typeParams
+let[@warning "-4"] resolveWrittenType internalAccess types modulePath typeParams
     reference =
   let rec convert seen path parameters syntax =
     typeReference (resolveCustom seen path) parameters syntax
   and resolveCustom seen path modules name args =
-    match (allowInternal, modules, name, args) with
-    | false, modules, name, _
-      when restrictedIdentifier false (modules @ [ name ]) ->
-        Error
-          ("Internal identifier not allowed in user code: "
-          ^ String.concat "." (modules @ [ name ]))
+    match (internalAccess.compilerSource, modules, name, args) with
     | true, [], "RawPtr", [] -> Ok AST.TInternalRawPtr
     | false, [], "RawPtr", [] ->
         Error "RawPtr is reserved for compiler-internal source"
     | _, [], "Stream", [ element ] -> Ok (AST.TStream element)
     | _ -> (
-        let spelling = String.concat "." (modules @ [ name ]) in
+        let segments = modules @ [ name ] in
+        let spelling = String.concat "." segments in
         match
           List.find_map
             (fun candidate ->
@@ -314,6 +332,10 @@ let[@warning "-4"] resolveWrittenType allowInternal types modulePath typeParams
                 (M.find_opt candidate types))
             (NameResolution.candidateSpellings NameResolution.Type path spelling)
         with
+        | found
+          when hiddenInternal internalAccess segments (Option.map fst found)
+          ->
+            Error (internalNameError segments)
         | None -> Error ("Unknown type '" ^ spelling ^ "'")
         | Some (canonical, entry)
           when List.length entry.params <> List.length args ->
@@ -341,36 +363,35 @@ let[@warning "-4"] resolveWrittenType allowInternal types modulePath typeParams
   convert S.empty modulePath typeParams reference
 
 let findNamedType globals (name : WT.qualifiedTypeIdentifier) =
-  let spelling =
-    String.concat "."
-      (List.map
-         (fun ((identifier : WT.identifier), _) -> identifier.WT.name)
-         name.WT.modules
-      @ [ name.WT.typ.WT.name ])
+  let segments =
+    List.map
+      (fun ((identifier : WT.identifier), _) -> identifier.WT.name)
+      name.WT.modules
+    @ [ name.WT.typ.WT.name ]
   in
-  if
-    restrictedIdentifier globals.allowInternal
-      (String.split_on_char '.' spelling)
-  then Error ("Internal identifier not allowed in user code: " ^ spelling)
-  else
-    match
-      List.find_map
-        (fun canonical ->
-          Option.map
-            (fun entry -> (canonical, entry))
-            (M.find_opt canonical globals.types))
-        (NameResolution.candidateSpellings NameResolution.Type
-           globals.modulePath spelling)
-    with
-    | Some found -> Ok found
-    | None -> Error ("Unknown type '" ^ spelling ^ "'")
+  let spelling = String.concat "." segments in
+  match
+    List.find_map
+      (fun canonical ->
+        Option.map
+          (fun entry -> (canonical, entry))
+          (M.find_opt canonical globals.types))
+      (NameResolution.candidateSpellings NameResolution.Type globals.modulePath
+         spelling)
+  with
+  | found
+    when hiddenInternal globals.internalAccess segments (Option.map fst found)
+    ->
+      Error (internalNameError segments)
+  | Some found -> Ok found
+  | None -> Error ("Unknown type '" ^ spelling ^ "'")
 
 let[@warning "-4"] resolveNamedType globals expected
     (name : WT.qualifiedTypeIdentifier) inferredArgs =
   bind (findNamedType globals name) (fun (canonical, entry) ->
       bind
         (ResultList.traverse
-           (resolveWrittenType globals.allowInternal globals.types
+           (resolveWrittenType globals.internalAccess globals.types
               globals.modulePath S.empty)
            name.WT.typeArgs)
         (fun givenArgs ->
@@ -403,7 +424,7 @@ let[@warning "-4"] resolveNamedType globals expected
                   (map
                      (Types.applyTypeArguments
                         (M.of_list (List.combine entry.params args)))
-                     (resolveWrittenType globals.allowInternal globals.types
+                     (resolveWrittenType globals.internalAccess globals.types
                         entry.path (S.of_list entry.params) target))
                   (function
                     | AST.TRecord (targetName, targetArgs)
@@ -415,7 +436,7 @@ let[@warning "-4"] resolveNamedType globals expected
                     | _ -> Ok (canonical, entry, args))
             | _ -> Ok (canonical, entry, args)))
 
-let[@warning "-4"] recordFields allowInternal types entry args =
+let[@warning "-4"] recordFields internalAccess types entry args =
   match entry.definition with
   | WT.TDRecord fields ->
       let substitution = M.of_list (List.combine entry.params args) in
@@ -424,7 +445,7 @@ let[@warning "-4"] recordFields allowInternal types entry args =
           map
             (fun typ ->
               (snd field.WT.name, Types.applyTypeArguments substitution typ))
-            (resolveWrittenType allowInternal types entry.path
+            (resolveWrittenType internalAccess types entry.path
                (S.of_list entry.params) field.WT.typ))
         fields
   | _ -> Error "Expected a record type"
@@ -456,7 +477,7 @@ let[@warning "-4"] dictKeyAdmissibleType globals typ =
                 match entry.definition with
                 | WT.TDRecord _ ->
                     Result.map (List.map snd)
-                      (recordFields globals.allowInternal globals.types entry
+                      (recordFields globals.internalAccess globals.types entry
                          args)
                 | WT.TDEnum cases ->
                     let subst = M.of_list (List.combine entry.params args) in
@@ -464,7 +485,7 @@ let[@warning "-4"] dictKeyAdmissibleType globals typ =
                       (fun (field : WT.enumFieldSyntax) ->
                         Result.map
                           (Types.applyTypeArguments subst)
-                          (resolveWrittenType globals.allowInternal
+                          (resolveWrittenType globals.internalAccess
                              globals.types entry.path (S.of_list entry.params)
                              field.WT.typ))
                       (List.concat_map
@@ -473,7 +494,7 @@ let[@warning "-4"] dictKeyAdmissibleType globals typ =
                 | WT.TDAlias target ->
                     Result.map
                       (fun typ -> [ typ ])
-                      (resolveWrittenType globals.allowInternal globals.types
+                      (resolveWrittenType globals.internalAccess globals.types
                          entry.path (S.of_list entry.params) target)
               in
               match fields with Ok fields -> all fields | Error _ -> false))
@@ -503,7 +524,7 @@ let[@warning "-4"] structuralEqualityCompatible globals left right =
           let fields name args =
             Option.bind (M.find_opt name globals.types) (fun entry ->
                 Result.to_option
-                  (recordFields globals.allowInternal globals.types entry args))
+                  (recordFields globals.internalAccess globals.types entry args))
           in
           match (fields leftName leftArgs, fields rightName rightArgs) with
           | Some leftFields, Some rightFields
@@ -534,10 +555,10 @@ let[@warning "-4"] convertStructuralRecord globals targetType actualType
           with
           | Some targetEntry, Some actualEntry ->
               bind
-                (recordFields globals.allowInternal globals.types targetEntry
+                (recordFields globals.internalAccess globals.types targetEntry
                    targetArgs) (fun targetFields ->
                   bind
-                    (recordFields globals.allowInternal globals.types
+                    (recordFields globals.internalAccess globals.types
                        actualEntry actualArgs) (fun actualFields ->
                       let actualByName =
                         M.of_list

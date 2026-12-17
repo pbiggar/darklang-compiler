@@ -24,6 +24,7 @@
 type environment = WrittenDeclarations.environment
 
 let includeAllocatedFunctions = WrittenDeclarations.includeAllocatedFunctions
+let declareDarkInternals = WrittenDeclarations.declareDarkInternals
 
 let checkExpression globals locals symbols expected expression =
   Result.map
