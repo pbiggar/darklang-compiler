@@ -181,7 +181,7 @@ let __readBundle(paths: List<String>): Stdlib.Result.Result<List<Blob>, String> 
   match paths with
   | [] -> Error("No system X.509 trust bundle is available")
   | path :: rest ->
-    match Stdlib.Cli.FileSystem.readFile(path) with
+    match Stdlib.Cli.File.readBytes(path) with
     | Error(_) -> Stdlib.__Tls13Client.__readBundle(rest)
     | Ok(contents) -> Stdlib.__Tls13Client.parsePemBundle(contents)
 

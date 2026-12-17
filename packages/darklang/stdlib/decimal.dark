@@ -136,7 +136,6 @@ let mod(a: Decimal, b: Decimal): Decimal = Stdlib.Decimal.__remainder(a, b, true
 let checkedMod(a: Decimal, b: Decimal): Stdlib.Result.Result<Decimal, Stdlib.Math.ModulusError> =
     let (ub, _) = Stdlib.Decimal.toParts(b) in
     if ub == Stdlib.Decimal.__zero() then Error(Stdlib.Math.ModulusError.ZeroModulus)
-    else if Stdlib.Int.lessThan(ub, Stdlib.Decimal.__zero()) then Error(Stdlib.Math.ModulusError.NegativeModulus)
     else Ok(Stdlib.Decimal.mod(a, b))
 
 let __remainder(a: Decimal, b: Decimal, floored: Bool): Decimal =

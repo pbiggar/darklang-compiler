@@ -24,6 +24,7 @@ type TypeReference =
     | TUuid
     | TDateTime
     | TBytes
+    | TSecret
     | TStream of Darklang.LanguageTools.RuntimeTypes.TypeReference
     | TTuple of Darklang.LanguageTools.RuntimeTypes.TypeReference * Darklang.LanguageTools.RuntimeTypes.TypeReference * List<Darklang.LanguageTools.RuntimeTypes.TypeReference>
     | TList of Darklang.LanguageTools.RuntimeTypes.TypeReference

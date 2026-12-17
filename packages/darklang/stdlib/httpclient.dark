@@ -689,7 +689,7 @@ let toString(e: Stdlib.HttpClient.RequestError): String =
     match details with
     | UnsupportedProtocol -> "Unsupported protocol"
     | InvalidHost -> "Invalid host"
-    | Loopback -> "This machine (loopback) is blocked; `dark config set http.loopback on` lets code reach it"
+    | Loopback -> "This machine (loopback) is blocked unless a grant names its host, eg. `--allow \"http GET 'http://127.0.0.1:8080'\"`; `dark config set http.loopback on` opens it to broader grants too"
     | PrivateNetwork -> "Private network addresses are blocked; `dark config set http.private on` lets code reach them"
     | InvalidUri -> "Invalid URI"
     | InvalidRequest -> "Invalid request"
@@ -718,6 +718,9 @@ let toString(e: Stdlib.HttpClient.RequestError): String =
   | TooManyRedirects -> "Too many redirects"
   | Decode(message) -> message
   | BadJson(error) -> Stdlib.Json.ParseError.toString(Darklang.SCM.Branch.mainBranchId, error)
+  | BadOrigin(origin) ->
+    "`" + origin + "` is not an origin; headerFor and bearer take a url such as https://api.example.com"
+  | Secret(e) -> Stdlib.Secret.UseError.toString(e)
 
 let sendRaw(req: Stdlib.HttpClient.Request): Stdlib.Result.Result<Stdlib.HttpClient.Response<Blob>, Stdlib.HttpClient.RequestError> =
   Builtin.__httpClientRequest(req)

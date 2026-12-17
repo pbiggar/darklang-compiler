@@ -98,7 +98,7 @@ let parseWrittenSourceProgram ?writtenSources _allowInternal requireEntry
 let packageHashType = AST.TSum ("Darklang.LanguageTools.ProgramTypes.Hash", [])
 
 let packageLocationType =
-  AST.TRecord ("Darklang.LanguageTools.ProgramTypes.PackageLocation", [])
+  AST.TRecord ("Darklang.LanguageTools.ProgramTypes.ItemLocation", [])
 
 let runtimeValueType =
   AST.TSum ("Darklang.LanguageTools.RuntimeTypes.ValueType", [])
@@ -293,7 +293,7 @@ let materializeReachablePackageValueCatalog (baseContext : X.pipelineContext)
     let locationExpr (location : X.catalogPackageLocation) =
       AST.RecordLiteral
         ( AST.unresolvedRecordReference
-            "Darklang.LanguageTools.ProgramTypes.PackageLocation" [],
+            "Darklang.LanguageTools.ProgramTypes.ItemLocation" [],
           [
             ( AST.unresolvedRecordFieldReference "owner",
               AST.StringLiteral location.X.owner );

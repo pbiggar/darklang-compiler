@@ -2,6 +2,6 @@
 
 module Darklang.LanguageTools
 
-type ID = Int64
+type ID = UInt64
 
 type Sign = Positive | Negative

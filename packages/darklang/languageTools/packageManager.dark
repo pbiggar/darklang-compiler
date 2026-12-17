@@ -6,7 +6,7 @@ module Darklang.LanguageTools.PackageManager
 // when it is one of the candidates.
 type PickContext =
     { currentModule: List<String>,
-      preferredLocation: Stdlib.Option.Option<Darklang.LanguageTools.ProgramTypes.PackageLocation> }
+      preferredLocation: Stdlib.Option.Option<Darklang.LanguageTools.ProgramTypes.ItemLocation> }
 
 let __countMatchingPrefixInt(a: List<String>, b: List<String>): Int =
     match (a, b) with
@@ -15,14 +15,14 @@ let __countMatchingPrefixInt(a: List<String>, b: List<String>): Int =
         else 0z
     | _ -> 0z
 
-let __asked(preferred: Stdlib.Option.Option<Darklang.LanguageTools.ProgramTypes.PackageLocation>, locations: List<Darklang.LanguageTools.ProgramTypes.PackageLocation>): Stdlib.Option.Option<Darklang.LanguageTools.ProgramTypes.PackageLocation> =
+let __asked(preferred: Stdlib.Option.Option<Darklang.LanguageTools.ProgramTypes.ItemLocation>, locations: List<Darklang.LanguageTools.ProgramTypes.ItemLocation>): Stdlib.Option.Option<Darklang.LanguageTools.ProgramTypes.ItemLocation> =
     match preferred with
     | Some(p) ->
         Stdlib.List.findFirst(locations, fun l ->
             l.owner == p.owner && l.modules == p.modules && l.name == p.name)
     | None -> Stdlib.Option.Option.None
 
-let pickLocation(ctx: Darklang.LanguageTools.PackageManager.PickContext, locations: List<Darklang.LanguageTools.ProgramTypes.PackageLocation>): Stdlib.Option.Option<Darklang.LanguageTools.ProgramTypes.PackageLocation> =
+let pickLocation(ctx: Darklang.LanguageTools.PackageManager.PickContext, locations: List<Darklang.LanguageTools.ProgramTypes.ItemLocation>): Stdlib.Option.Option<Darklang.LanguageTools.ProgramTypes.ItemLocation> =
     match Darklang.LanguageTools.PackageManager.__asked(ctx.preferredLocation, locations) with
     | Some(asked) -> Stdlib.Option.Option.Some(asked)
     | None ->

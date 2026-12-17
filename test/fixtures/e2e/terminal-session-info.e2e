@@ -3,7 +3,7 @@ Builtin.cliTerminalSessionInfo () = (false, false, "xterm-256color") env="TERM=x
 Builtin.cliTerminalSessionInfo () = (false, false, "") env="TERM="
 let facts = Stdlib.Cli.Tui.TerminalSupport.currentFacts () in (facts.inputIsTerminal, facts.outputIsTerminal, facts.terminalName) = (false, false, "dumb") env="TERM=dumb"
 Stdlib.Cli.Tui.TerminalSupport.evaluate (Stdlib.Cli.Tui.TerminalSupport.Facts { inputIsTerminal = true, outputIsTerminal = true, terminalName = " xterm-256color " }) = Available
-Stdlib.Cli.Tui.TerminalSupport.evaluate (Stdlib.Cli.Tui.TerminalSupport.Facts { inputIsTerminal = false, outputIsTerminal = true, terminalName = "xterm" }) = Unavailable "standard input is not a terminal"
+Stdlib.Cli.Tui.TerminalSupport.evaluate (Stdlib.Cli.Tui.TerminalSupport.Facts { inputIsTerminal = false, outputIsTerminal = true, terminalName = "xterm" }) = Unavailable "input isn't interactive (piped, or --no-input)"
 Stdlib.Cli.Tui.TerminalSupport.evaluate (Stdlib.Cli.Tui.TerminalSupport.Facts { inputIsTerminal = true, outputIsTerminal = false, terminalName = "xterm" }) = Unavailable "standard output is not a terminal"
 Stdlib.Cli.Tui.TerminalSupport.evaluate (Stdlib.Cli.Tui.TerminalSupport.Facts { inputIsTerminal = true, outputIsTerminal = true, terminalName = "" }) = Unavailable "TERM is not set"
 Stdlib.Cli.Tui.TerminalSupport.evaluate (Stdlib.Cli.Tui.TerminalSupport.Facts { inputIsTerminal = true, outputIsTerminal = true, terminalName = "DUMB" }) = Unavailable "TERM=DUMB does not support an interactive terminal UI"

@@ -163,10 +163,3 @@ let decimalCheckedDivide(a: Decimal, b: Decimal): Stdlib.Result.Result<Decimal, 
         | Some(d) -> Ok(d)
         | None -> Error(Stdlib.Math.DivisionError.Overflow)
 
-let cliTerminalStripSgr(text: String): String = Stdlib.Cli.Tui.Text.__stripSgr(text)
-
-let cliTerminalWrapAtColumn(text: String, maxWidth: Int64): List<String> =
-    Stdlib.Cli.Tui.Text.__wrapAtColumn(text, maxWidth)
-
-let cliTerminalWrapWithCursor(before: String, after: String, maxWidth: Int64): (List<String> * Int64 * Int64) =
-    Stdlib.Cli.Tui.Text.__wrapWithCursor(before, after, maxWidth)

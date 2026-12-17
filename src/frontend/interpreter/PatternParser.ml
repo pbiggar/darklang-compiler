@@ -157,7 +157,7 @@ and parsePatternBaseInner state index =
   | TInt value ->
       (WT.MPInt (rng state index, (rng state index, value)), index + 1)
   | TInt64 value ->
-      let digits, suffix = splitTrailingRange state index 1 in
+      let digits, suffix = int64Ranges state index in
       (WT.MPInt64 (rng state index, (digits, value), suffix), index + 1)
   | TInt32 value ->
       let digits, suffix = splitTrailingRange state index 1 in
@@ -191,7 +191,7 @@ and parsePatternBaseInner state index =
       match tok state (index + 1) with
       | TInt value -> (WT.MPInt (range, (range, Z.neg value)), index + 2)
       | TInt64 value ->
-          let digits, suffix = splitTrailingRange state (index + 1) 1 in
+          let digits, suffix = int64Ranges state (index + 1) in
           ( WT.MPInt64
               (range, (span (rng state index) digits, Int64.neg value), suffix),
             index + 2 )

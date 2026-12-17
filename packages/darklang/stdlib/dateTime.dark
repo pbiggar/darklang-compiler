@@ -350,32 +350,6 @@ let __daysInMonth(month: Int64, year: Int64): Int64 =
     | 12 -> 31
     | _ -> 0
 
-// The pin's clock block still calls the per-OS clock builtins; these are darklang/dark's
-// newer bodies over syscallClockGettime and syscallNanosleep alone.
-let __realtimeNanoseconds(): Result<(Int64 * Int64), Cli.Posix.Error> =
-  Builtin.syscallClockGettime(0)
-  |> Result.mapError(Cli.Posix.__fromErrno)
-  |> Result.andThen(__timespec)
-
-let __monotonicNanoseconds(): Result<(Int64 * Int64), Cli.Posix.Error> =
-  Builtin.syscallClockGettime(if Cli.Posix.__abiMac() then 8 else 1)
-  |> Result.mapError(Cli.Posix.__fromErrno)
-  |> Result.andThen(__timespec)
-
-let __monotonicMilliseconds(): Int64 =
-  match __monotonicNanoseconds() with
-  | Ok((seconds, nanos)) -> seconds * 1000 + __div(nanos, 1000000)
-  | Error(_) -> 0
-
-let __sleepMilliseconds(milliseconds: Float64): Unit =
-  let nanos =
-    if milliseconds > 0.0 then
-      Int64.fromFloat64(milliseconds * 1000000.0) |> Result.withDefault(9223372036854775807)
-    else
-      0
-
-  __sleepNanoseconds(nanos / 1000000000, nanos % 1000000000) |> Result.withDefault(())
-
 // The clock itself is upstream's; these keep the compiler's DateTime representation.
 let __now(): DateTime =
   match __realtimeNanoseconds() with

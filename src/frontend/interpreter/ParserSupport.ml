@@ -316,6 +316,14 @@ let splitTrailingRange state index trailingLength =
   ( { start = whole.start; end_ = boundary },
     { start = boundary; end_ = whole.end_ } )
 
+(* a bare number has an empty suffix: it takes its type from where it stands *)
+let int64Ranges state index =
+  let whole = rng state index and text = txt state index in
+  let last = if text = "" then '_' else text.[String.length text - 1] in
+  if last >= '0' && last <= '9' then
+    (whole, { start = whole.end_; end_ = whole.end_ })
+  else splitTrailingRange state index 1
+
 let literalTextRanges state index delimiter =
   let whole = rng state index and text = txt state index in
   let length = Text.length text and delimiterLength = Text.length delimiter in

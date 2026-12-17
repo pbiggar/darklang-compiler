@@ -24,6 +24,7 @@ type KnownType =
   | KTUuid
   | KTDateTime
   | KTBytes
+  | KTSecret
   | KTStream of Darklang.LanguageTools.RuntimeTypes.ValueType
   | KTTuple of Darklang.LanguageTools.RuntimeTypes.ValueType * Darklang.LanguageTools.RuntimeTypes.ValueType * List<Darklang.LanguageTools.RuntimeTypes.ValueType>
   | KTList of Darklang.LanguageTools.RuntimeTypes.ValueType

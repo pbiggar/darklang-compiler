@@ -23,8 +23,8 @@ def main():
 let report = $"{Stdlib.Cli.Stdin.KeyRead.toString k}|{k.keyChar}|{Stdlib.Int64.toString k.repeat}" in
 let _ = Stdlib.Cli.Posix.fdWrite (Stdlib.Cli.Posix.Fd { __fd = 2z }) (Stdlib.String.toBlob report) in
 0L''',
-            'keys': '''let a = Stdlib.Cli.Stdin.readKey () in
-let b = Stdlib.Cli.Stdin.readKey () in
+            'keys': '''let (a, pending) = Stdlib.Cli.Stdin.readKey (Stdlib.Cli.Stdin.Input.nothing ()) in
+let (b, _) = Stdlib.Cli.Stdin.readKey pending in
 let report = $"{Stdlib.Cli.Stdin.KeyRead.toString a}:{Stdlib.Int64.toString a.repeat}|{Stdlib.Cli.Stdin.KeyRead.toString b}:{Stdlib.Int64.toString b.repeat}" in
 let _ = Stdlib.Cli.Posix.fdWrite (Stdlib.Cli.Posix.Fd { __fd = 2z }) (Stdlib.String.toBlob report) in
 0L''',

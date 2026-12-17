@@ -241,7 +241,7 @@ let packageCatalogModule : AST.moduleDef =
         fn "pmGetLocationsByValue" []
           [ TString; TSum ("Darklang.LanguageTools.ProgramTypes.Hash", []) ]
           (TList
-             (TRecord ("Darklang.LanguageTools.ProgramTypes.PackageLocation", [])));
+             (TRecord ("Darklang.LanguageTools.ProgramTypes.ItemLocation", [])));
         fn "pmEvaluateValue" [ "a" ]
           [ TSum ("Darklang.LanguageTools.ProgramTypes.Hash", []) ]
           (TSum ("Darklang.Stdlib.Option.Option", [ TVar "a" ]));

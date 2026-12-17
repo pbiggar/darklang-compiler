@@ -8,7 +8,7 @@ let hashToString(hash: Darklang.LanguageTools.ProgramTypes.Hash): String =
     match hash with
     | Hash(value) -> value
 
-type PackageLocation =
+type ItemLocation =
     { owner: String,
       modules: List<String>,
       name: String }

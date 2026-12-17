@@ -1,8 +1,8 @@
 // Distinguish row rendering, dictionary payloads, and result-list lifetimes.
-Darklang.Stdlib.Cli.UI.Canvas.composeRow 2L [Darklang.Stdlib.Cli.UI.Layout.Span { row = 0L, col = 0L, text = "a" }, Darklang.Stdlib.Cli.UI.Layout.Span { row = 0L, col = 1L, text = "b" }] = "ab\u001b[0m"
+Darklang.Stdlib.Cli.UI.Canvas.composeRow 2L [Darklang.Stdlib.Cli.UI.Layout.Span { row = 0L, col = 0L, text = "a", width = 1L }, Darklang.Stdlib.Cli.UI.Layout.Span { row = 0L, col = 1L, text = "b", width = 1L }] = "ab\u001b[0m"
 let key = Stdlib.Int.fromInt64 0L in let dict = Dict { key: ["a"] } in match Stdlib.Dict.get dict key with | Some xs -> Stdlib.String.join xs "" | None -> "" = "a"
 Stdlib.List.map ["a", "b"] Stdlib.String.toUppercase = ["A", "B"]
-Stdlib.List.length (Darklang.Stdlib.Cli.UI.Canvas.compose 1L 2L [Darklang.Stdlib.Cli.UI.Layout.Span { row = 0L, col = 0L, text = "a" }, Darklang.Stdlib.Cli.UI.Layout.Span { row = 1L, col = 0L, text = "b" }]) = 2L
+Stdlib.List.length (Darklang.Stdlib.Cli.UI.Canvas.compose 1L 2L [Darklang.Stdlib.Cli.UI.Layout.Span { row = 0L, col = 0L, text = "a", width = 1L }, Darklang.Stdlib.Cli.UI.Layout.Span { row = 1L, col = 0L, text = "b", width = 1L }]) = 2L
 
 module GroupingLifetimeChecks =
   type Row = { key: Int, text: String }

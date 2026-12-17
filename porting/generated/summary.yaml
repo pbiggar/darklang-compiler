@@ -1,18 +1,18 @@
 upstream:
   schema: 1
   upstream_repository: darklang/dark
-  upstream_revision: 0277fad65669df4a3782cbafc0649074b78869ca
-  upstream_packages_tree: c9ae6aeffa4783943b1eab63776b912bce43a06b
+  upstream_revision: 52ab43ea84dca3b17ad2b5ac465de5c9de20d796
+  upstream_packages_tree: c3464ddaf1324cf12d609a834a71aed9e7c16dca
   target: linux-x64
-source_files: 568
+source_files: 638
 kinds:
-  function: 6002
-  implementation: 272
-  named-test: 3561
+  function: 7188
+  implementation: 303
+  named-test: 4051
   trait: 24
   trait-method: 28
-  type: 945
-  val: 448
+  type: 1073
+  val: 614
 features:
   excluded: 6
   missing: 9
@@ -27,71 +27,68 @@ builtins:
   unassessed: 233
 dispositions:
   packages:
-    blocked: 2659
+    blocked: 3238
     excluded: 5
     replace: 36
-    run: 2212
+    run: 2824
   stdlib:
-    blocked: 679
-    replace: 387
-    run: 1741
+    blocked: 741
+    replace: 383
+    run: 2003
   tests:
-    blocked: 29
-    run: 1846
-    xfail: 1686
+    blocked: 20
+    run: 1949
+    xfail: 2082
 reasons:
   packages:
     aot-type-error: 10
-    compiler-contract: 14
-    compiler-gap: 27
+    compiler-contract: 13
+    compiler-gap: 41
     compiler-implementation: 35
-    constructor-identity: 18
+    constructor-identity: 16
     container-adaptation: 3
     runtime-reflection: 5
     test-counter: 1
     test-diagnostics: 1
-    upstream-dependency: 2586
+    upstream-dependency: 3154
   stdlib:
-    builtin: 195
+    builtin: 193
     compiler-contract: 10
-    compiler-gap: 13
+    compiler-gap: 41
     compiler-timeout: 1
     constructor-identity: 2
     container-adaptation: 490
-    perf: 148
+    perf: 153
     representation: 25
     test-counter: 2
     test-diagnostics: 2
-    upstream-dependency: 171
-    upstream-newer: 7
+    upstream-dependency: 205
   tests:
     aot-arity-error: 11
     aot-invalid-field: 5
     aot-invalid-key: 6
     aot-match-error: 25
     aot-name-error: 8
-    aot-type-error: 130
-    compiler-crash: 3
-    compiler-gap: 187
+    aot-type-error: 128
+    compiler-crash: 4
+    compiler-gap: 245
     compiler-leak: 2
     compiler-timeout: 1
     diagnostic-difference: 15
     interpreter-fixture: 3
-    test-counter: 7
-    upstream-bug: 22
-    upstream-dependency: 1304
-    upstream-newer: 1
+    test-counter: 6
+    upstream-dependency: 1658
 expected_failures:
   aot-rejection:
     phases:
-      compile: 185
+      compile: 183
     reasons:
       aot-arity-error: 11
       aot-invalid-field: 5
       aot-invalid-key: 6
       aot-match-error: 25
       aot-name-error: 8
-      aot-type-error: 130
+      aot-type-error: 128
     sources:
       upstream/packages/darklang/tests/language/aliases.dark: 11
       upstream/packages/darklang/tests/language/apply.dark: 11
@@ -99,7 +96,7 @@ expected_failures:
       upstream/packages/darklang/tests/language/collections.dark: 1
       upstream/packages/darklang/tests/language/conditionals.dark: 5
       upstream/packages/darklang/tests/language/enums.dark: 14
-      upstream/packages/darklang/tests/language/equality.dark: 13
+      upstream/packages/darklang/tests/language/equality.dark: 11
       upstream/packages/darklang/tests/language/errorPropagation.dark: 3
       upstream/packages/darklang/tests/language/errorTypeNames.dark: 5
       upstream/packages/darklang/tests/language/lambdas.dark: 5
@@ -121,20 +118,23 @@ expected_failures:
       upstream/packages/darklang/tests/stdlib/string.dark: 3
   missing-support:
     phases:
-      compile: 1422
-      runtime: 66
+      compile: 1826
+      runtime: 73
     reasons:
-      compiler-gap: 182
+      compiler-gap: 240
       interpreter-fixture: 1
-      test-counter: 7
-      upstream-dependency: 1298
+      test-counter: 6
+      upstream-dependency: 1652
     sources:
-      upstream/packages/darklang/tests/cli/authoring.dark: 2
+      upstream/packages/darklang/tests/cli/aliases.dark: 13
+      upstream/packages/darklang/tests/cli/authoring.dark: 8
       upstream/packages/darklang/tests/cli/bashrc.dark: 2
-      upstream/packages/darklang/tests/cli/builtinGroups.dark: 4
+      upstream/packages/darklang/tests/cli/bindingDocs.dark: 3
+      upstream/packages/darklang/tests/cli/builtinGroups.dark: 6
+      upstream/packages/darklang/tests/cli/changeLines.dark: 2
       upstream/packages/darklang/tests/cli/commandCompletions.dark: 9
       upstream/packages/darklang/tests/cli/commandGroups.dark: 3
-      upstream/packages/darklang/tests/cli/commandHelp.dark: 3
+      upstream/packages/darklang/tests/cli/commandHelp.dark: 6
       upstream/packages/darklang/tests/cli/commandSweeps.dark: 9
       upstream/packages/darklang/tests/cli/config.dark: 2
       upstream/packages/darklang/tests/cli/configList.dark: 2
@@ -144,84 +144,99 @@ expected_failures:
       upstream/packages/darklang/tests/cli/deprecateShortNames.dark: 2
       upstream/packages/darklang/tests/cli/deprecationKinds.dark: 4
       upstream/packages/darklang/tests/cli/descriptionFlag.dark: 5
-      upstream/packages/darklang/tests/cli/didYouMean.dark: 11
-      upstream/packages/darklang/tests/cli/docs.dark: 2
+      upstream/packages/darklang/tests/cli/didYouMean.dark: 13
+      upstream/packages/darklang/tests/cli/docs.dark: 7
       upstream/packages/darklang/tests/cli/docsExamples.dark: 2
       upstream/packages/darklang/tests/cli/docsForAI.dark: 8
-      upstream/packages/darklang/tests/cli/edit.dark: 9
+      upstream/packages/darklang/tests/cli/docsText.dark: 27
+      upstream/packages/darklang/tests/cli/edit.dark: 19
       upstream/packages/darklang/tests/cli/editCommand.dark: 4
-      upstream/packages/darklang/tests/cli/effectsAtSave.dark: 7
-      upstream/packages/darklang/tests/cli/evalAndRun.dark: 25
+      upstream/packages/darklang/tests/cli/effectsAtSave.dark: 8
+      upstream/packages/darklang/tests/cli/effectsRaise.dark: 3
+      upstream/packages/darklang/tests/cli/evalAndRun.dark: 36
       upstream/packages/darklang/tests/cli/exitCodes.dark: 3
+      upstream/packages/darklang/tests/cli/experiment.dark: 16
       upstream/packages/darklang/tests/cli/flags.dark: 3
-      upstream/packages/darklang/tests/cli/fnSaveIssues.dark: 1
-      upstream/packages/darklang/tests/cli/fnSaveLines.dark: 3
+      upstream/packages/darklang/tests/cli/fnSaveIssues.dark: 3
+      upstream/packages/darklang/tests/cli/fnSaveLines.dark: 4
       upstream/packages/darklang/tests/cli/format.dark: 6
       upstream/packages/darklang/tests/cli/globalFlags.dark: 1
-      upstream/packages/darklang/tests/cli/golden.dark: 2
+      upstream/packages/darklang/tests/cli/grantSets.dark: 14
+      upstream/packages/darklang/tests/cli/grants.dark: 3
+      upstream/packages/darklang/tests/cli/grep.dark: 5
+      upstream/packages/darklang/tests/cli/guessedCommands.dark: 1
       upstream/packages/darklang/tests/cli/importParseErrors.dark: 11
-      upstream/packages/darklang/tests/cli/importSaveLines.dark: 7
-      upstream/packages/darklang/tests/cli/importScript.dark: 5
-      upstream/packages/darklang/tests/cli/instanceTests.dark: 5
+      upstream/packages/darklang/tests/cli/importSaveLines.dark: 10
+      upstream/packages/darklang/tests/cli/importScript.dark: 4
+      upstream/packages/darklang/tests/cli/instanceTests.dark: 7
       upstream/packages/darklang/tests/cli/interactiveTests.dark: 4
       upstream/packages/darklang/tests/cli/isolation.dark: 12
       upstream/packages/darklang/tests/cli/jsonShapes.dark: 15
       upstream/packages/darklang/tests/cli/listing.dark: 6
+      upstream/packages/darklang/tests/cli/moduleNames.dark: 3
       upstream/packages/darklang/tests/cli/nearbyNames.dark: 1
-      upstream/packages/darklang/tests/cli/permissionsDisplay.dark: 3
+      upstream/packages/darklang/tests/cli/params.dark: 3
+      upstream/packages/darklang/tests/cli/permissionsDisplay.dark: 8
       upstream/packages/darklang/tests/cli/permissionsGrammar.dark: 27
-      upstream/packages/darklang/tests/cli/plainOutput.dark: 4
+      upstream/packages/darklang/tests/cli/plainOutput.dark: 5
+      upstream/packages/darklang/tests/cli/profileSummary.dark: 3
       upstream/packages/darklang/tests/cli/propagate.dark: 2
       upstream/packages/darklang/tests/cli/refusals.dark: 5
       upstream/packages/darklang/tests/cli/releaseAssets.dark: 3
-      upstream/packages/darklang/tests/cli/request.dark: 4
+      upstream/packages/darklang/tests/cli/renameMember.dark: 3
+      upstream/packages/darklang/tests/cli/repl.dark: 1
+      upstream/packages/darklang/tests/cli/request.dark: 6
+      upstream/packages/darklang/tests/cli/review.dark: 10
       upstream/packages/darklang/tests/cli/save.dark: 9
       upstream/packages/darklang/tests/cli/saveReformatted.dark: 3
-      upstream/packages/darklang/tests/cli/scripts.dark: 16
-      upstream/packages/darklang/tests/cli/search.dark: 8
-      upstream/packages/darklang/tests/cli/searchExactSeveral.dark: 1
+      upstream/packages/darklang/tests/cli/scripts.dark: 17
+      upstream/packages/darklang/tests/cli/search.dark: 10
+      upstream/packages/darklang/tests/cli/searchExactSeveral.dark: 2
       upstream/packages/darklang/tests/cli/searchLimits.dark: 2
       upstream/packages/darklang/tests/cli/searchRanking.dark: 13
       upstream/packages/darklang/tests/cli/searchShallow.dark: 2
-      upstream/packages/darklang/tests/cli/signaturesSeveral.dark: 4
+      upstream/packages/darklang/tests/cli/secrets.dark: 17
+      upstream/packages/darklang/tests/cli/signaturesSeveral.dark: 8
       upstream/packages/darklang/tests/cli/signaturesTraitCalls.dark: 2
-      upstream/packages/darklang/tests/cli/stdlibTypoRefused.dark: 2
+      upstream/packages/darklang/tests/cli/startupMessages.dark: 2
+      upstream/packages/darklang/tests/cli/stdlibTypoRefused.dark: 3
       upstream/packages/darklang/tests/cli/streams.dark: 4
-      upstream/packages/darklang/tests/cli/telemetry.dark: 2
-      upstream/packages/darklang/tests/cli/terminalEscapes.dark: 4
+      upstream/packages/darklang/tests/cli/telemetry.dark: 6
+      upstream/packages/darklang/tests/cli/terminalEscapes.dark: 7
       upstream/packages/darklang/tests/cli/testCount.dark: 5
-      upstream/packages/darklang/tests/cli/testRunEnvironment.dark: 1
+      upstream/packages/darklang/tests/cli/testRunEnvironment.dark: 2
       upstream/packages/darklang/tests/cli/testSelection.dark: 2
       upstream/packages/darklang/tests/cli/traceVerbs.dark: 20
-      upstream/packages/darklang/tests/cli/traces.dark: 32
+      upstream/packages/darklang/tests/cli/traces.dark: 57
       upstream/packages/darklang/tests/cli/tracesRendering.dark: 12
-      upstream/packages/darklang/tests/cli/unknownCommand.dark: 5
-      upstream/packages/darklang/tests/cli/view.dark: 15
-      upstream/packages/darklang/tests/cli/viewRawModule.dark: 6
+      upstream/packages/darklang/tests/cli/unknownCommand.dark: 6
+      upstream/packages/darklang/tests/cli/view.dark: 16
+      upstream/packages/darklang/tests/cli/viewRawModule.dark: 7
       upstream/packages/darklang/tests/cli/viewSeveral.dark: 3
-      upstream/packages/darklang/tests/cli/workbench.dark: 33
-      upstream/packages/darklang/tests/cli/workbenchRepl.dark: 1
+      upstream/packages/darklang/tests/cli/workspace.dark: 56
+      upstream/packages/darklang/tests/cli/workspaceBorderKeys.dark: 1
+      upstream/packages/darklang/tests/cli/workspacePaneSizes.dark: 2
       upstream/packages/darklang/tests/cli/zshrc.dark: 2
-      upstream/packages/darklang/tests/compiler/compile.dark: 31
-      upstream/packages/darklang/tests/compiler/packageServer.dark: 8
+      upstream/packages/darklang/tests/compiler/compile.dark: 46
+      upstream/packages/darklang/tests/compiler/packageServer.dark: 9
       upstream/packages/darklang/tests/language/aliases.dark: 2
-      upstream/packages/darklang/tests/language/apply.dark: 7
+      upstream/packages/darklang/tests/language/apply.dark: 8
       upstream/packages/darklang/tests/language/basic.dark: 9
       upstream/packages/darklang/tests/language/collections.dark: 5
       upstream/packages/darklang/tests/language/conditionals.dark: 3
       upstream/packages/darklang/tests/language/enums.dark: 2
-      upstream/packages/darklang/tests/language/equality.dark: 2
+      upstream/packages/darklang/tests/language/equality.dark: 10
       upstream/packages/darklang/tests/language/errorPropagation.dark: 7
       upstream/packages/darklang/tests/language/errorTypeNames.dark: 11
       upstream/packages/darklang/tests/language/eself.dark: 2
       upstream/packages/darklang/tests/language/fastOps.dark: 3
-      upstream/packages/darklang/tests/language/lambdas.dark: 7
+      upstream/packages/darklang/tests/language/lambdas.dark: 11
       upstream/packages/darklang/tests/language/letBindings.dark: 1
       upstream/packages/darklang/tests/language/matchExpressions.dark: 10
       upstream/packages/darklang/tests/language/nestedFunctions.dark: 2
-      upstream/packages/darklang/tests/language/operators.dark: 2
+      upstream/packages/darklang/tests/language/operators.dark: 3
       upstream/packages/darklang/tests/language/pipe.dark: 1
-      upstream/packages/darklang/tests/language/records.dark: 14
+      upstream/packages/darklang/tests/language/records.dark: 17
       upstream/packages/darklang/tests/language/runtimeToProgramTypes.dark: 6
       upstream/packages/darklang/tests/language/signatureAliases.dark: 3
       upstream/packages/darklang/tests/language/stringInterpolation.dark: 1
@@ -233,97 +248,95 @@ expected_failures:
       upstream/packages/darklang/tests/languageTools/atRestTypeChecker/batches.dark: 30
       upstream/packages/darklang/tests/languageTools/atRestTypeChecker/declarations.dark: 14
       upstream/packages/darklang/tests/languageTools/atRestTypeChecker/dictKeys.dark: 12
-      upstream/packages/darklang/tests/languageTools/atRestTypeChecker/lets.dark: 26
+      upstream/packages/darklang/tests/languageTools/atRestTypeChecker/lets.dark: 32
       upstream/packages/darklang/tests/languageTools/atRestTypeChecker/namesAndPatterns.dark: 32
-      upstream/packages/darklang/tests/languageTools/atRestTypeChecker/operators.dark: 23
+      upstream/packages/darklang/tests/languageTools/atRestTypeChecker/operators.dark: 24
       upstream/packages/darklang/tests/languageTools/atRestTypeChecker/packageTests.dark: 12
-      upstream/packages/darklang/tests/languageTools/atRestTypeChecker/unwrapAndTuples.dark: 27
+      upstream/packages/darklang/tests/languageTools/atRestTypeChecker/unwrapAndTuples.dark: 30
       upstream/packages/darklang/tests/languageTools/builtinIntrospection.dark: 4
-      upstream/packages/darklang/tests/languageTools/formatter.dark: 32
+      upstream/packages/darklang/tests/languageTools/formatter.dark: 35
       upstream/packages/darklang/tests/languageTools/live.dark: 9
+      upstream/packages/darklang/tests/languageTools/nameResolver.dark: 3
       upstream/packages/darklang/tests/languageTools/opWalks.dark: 4
       upstream/packages/darklang/tests/languageTools/parsedFileShape.dark: 4
-      upstream/packages/darklang/tests/languageTools/parser/diagnostics.dark: 25
+      upstream/packages/darklang/tests/languageTools/parser/diagnostics.dark: 26
       upstream/packages/darklang/tests/languageTools/parser/trees.dark: 22
-      upstream/packages/darklang/tests/languageTools/perf.dark: 7
-      upstream/packages/darklang/tests/languageTools/pickLocation.dark: 8
-      upstream/packages/darklang/tests/languageTools/roundTrip/roundTripExprs.dark: 31
-      upstream/packages/darklang/tests/languageTools/roundTrip/roundTripFunctionDeclarations.dark: 1
+      upstream/packages/darklang/tests/languageTools/perf.dark: 4
+      upstream/packages/darklang/tests/languageTools/pickLocation.dark: 13
+      upstream/packages/darklang/tests/languageTools/roundTrip/roundTripExprs.dark: 29
+      upstream/packages/darklang/tests/languageTools/roundTrip/roundTripFunctionDeclarations.dark: 2
       upstream/packages/darklang/tests/languageTools/roundTrip/roundTripModuleDeclarations.dark: 1
       upstream/packages/darklang/tests/languageTools/roundTrip/roundTripSourceFiles.dark: 1
       upstream/packages/darklang/tests/languageTools/roundTrip/roundTripTestDeclarations.dark: 1
       upstream/packages/darklang/tests/languageTools/roundTrip/roundTripTypeDeclarations.dark: 2
       upstream/packages/darklang/tests/languageTools/roundTrip/roundTripTypeReferences.dark: 3
       upstream/packages/darklang/tests/languageTools/roundTrip/roundTripValueDeclarations.dark: 3
-      upstream/packages/darklang/tests/languageTools/semanticTokenization.dark: 9
+      upstream/packages/darklang/tests/languageTools/search.dark: 1
+      upstream/packages/darklang/tests/languageTools/semanticTokenization.dark: 10
       upstream/packages/darklang/tests/languageTools/valueSearch.dark: 1
+      upstream/packages/darklang/tests/prettyPrinter/permissionDenied.dark: 1
       upstream/packages/darklang/tests/prettyPrinter/runtimeTypes.dark: 15
       upstream/packages/darklang/tests/scm/branchIdentity.dark: 4
       upstream/packages/darklang/tests/scm/branches.dark: 11
-      upstream/packages/darklang/tests/scm/cli/branch.dark: 20
+      upstream/packages/darklang/tests/scm/cli/branch.dark: 21
       upstream/packages/darklang/tests/scm/cli/commit.dark: 12
-      upstream/packages/darklang/tests/scm/cli/conflicts.dark: 13
-      upstream/packages/darklang/tests/scm/cli/discard.dark: 8
-      upstream/packages/darklang/tests/scm/cli/history.dark: 6
+      upstream/packages/darklang/tests/scm/cli/conflicts.dark: 12
+      upstream/packages/darklang/tests/scm/cli/discard.dark: 9
+      upstream/packages/darklang/tests/scm/cli/history.dark: 7
       upstream/packages/darklang/tests/scm/cli/include.dark: 8
-      upstream/packages/darklang/tests/scm/cli/merge.dark: 13
-      upstream/packages/darklang/tests/scm/cli/propagation.dark: 13
-      upstream/packages/darklang/tests/scm/cli/rebase.dark: 7
+      upstream/packages/darklang/tests/scm/cli/merge.dark: 16
+      upstream/packages/darklang/tests/scm/cli/propagation.dark: 14
+      upstream/packages/darklang/tests/scm/cli/rebase.dark: 10
       upstream/packages/darklang/tests/scm/cli/rename.dark: 22
-      upstream/packages/darklang/tests/scm/cli/undo.dark: 9
+      upstream/packages/darklang/tests/scm/cli/revert.dark: 2
+      upstream/packages/darklang/tests/scm/cli/undo.dark: 10
       upstream/packages/darklang/tests/scm/conflicts.dark: 21
       upstream/packages/darklang/tests/scm/draft.dark: 6
       upstream/packages/darklang/tests/scm/lww.dark: 6
+      upstream/packages/darklang/tests/scm/moduleNames.dark: 3
       upstream/packages/darklang/tests/scm/propagation.dark: 17
       upstream/packages/darklang/tests/scm/referenceNames.dark: 2
       upstream/packages/darklang/tests/scm/removalConflicts.dark: 5
-      upstream/packages/darklang/tests/stdlib/altJson.dark: 7
+      upstream/packages/darklang/tests/stdlib/altJson.dark: 8
+      upstream/packages/darklang/tests/stdlib/bits.dark: 19
       upstream/packages/darklang/tests/stdlib/bytes.dark: 19
       upstream/packages/darklang/tests/stdlib/char.dark: 1
       upstream/packages/darklang/tests/stdlib/cli/dir.dark: 1
       upstream/packages/darklang/tests/stdlib/cli/file.dark: 4
       upstream/packages/darklang/tests/stdlib/cli/posix.dark: 1
       upstream/packages/darklang/tests/stdlib/cli/process.dark: 9
-      upstream/packages/darklang/tests/stdlib/cli/widgets.dark: 6
-      upstream/packages/darklang/tests/stdlib/crypto.dark: 5
+      upstream/packages/darklang/tests/stdlib/cli/stdin.dark: 6
+      upstream/packages/darklang/tests/stdlib/cli/uiStyles.dark: 3
+      upstream/packages/darklang/tests/stdlib/cli/widgets.dark: 8
+      upstream/packages/darklang/tests/stdlib/compression.dark: 4
+      upstream/packages/darklang/tests/stdlib/crypto.dark: 6
       upstream/packages/darklang/tests/stdlib/dateTime.dark: 32
-      upstream/packages/darklang/tests/stdlib/decimal.dark: 3
+      upstream/packages/darklang/tests/stdlib/decimal.dark: 8
       upstream/packages/darklang/tests/stdlib/dict.dark: 32
-      upstream/packages/darklang/tests/stdlib/exec.dark: 6
-      upstream/packages/darklang/tests/stdlib/float32.dark: 5
-      upstream/packages/darklang/tests/stdlib/float64.dark: 13
-      upstream/packages/darklang/tests/stdlib/http.dark: 4
+      upstream/packages/darklang/tests/stdlib/exec.dark: 7
+      upstream/packages/darklang/tests/stdlib/float32.dark: 9
+      upstream/packages/darklang/tests/stdlib/float64.dark: 16
+      upstream/packages/darklang/tests/stdlib/http.dark: 5
       upstream/packages/darklang/tests/stdlib/httpclient.dark: 2
       upstream/packages/darklang/tests/stdlib/httpserver.dark: 1
-      upstream/packages/darklang/tests/stdlib/ints/bigInt.dark: 5
-      upstream/packages/darklang/tests/stdlib/ints/int128.dark: 1
+      upstream/packages/darklang/tests/stdlib/ints/bigInt.dark: 12
+      upstream/packages/darklang/tests/stdlib/ints/int128.dark: 4
       upstream/packages/darklang/tests/stdlib/ints/int64.dark: 2
-      upstream/packages/darklang/tests/stdlib/ints/uint128.dark: 1
+      upstream/packages/darklang/tests/stdlib/ints/uint128.dark: 4
+      upstream/packages/darklang/tests/stdlib/ints/uint64.dark: 2
       upstream/packages/darklang/tests/stdlib/ints/uint8.dark: 1
       upstream/packages/darklang/tests/stdlib/json.dark: 7
       upstream/packages/darklang/tests/stdlib/json/collections.dark: 3
-      upstream/packages/darklang/tests/stdlib/json/userTypes.dark: 12
-      upstream/packages/darklang/tests/stdlib/list.dark: 16
-      upstream/packages/darklang/tests/stdlib/math.dark: 3
+      upstream/packages/darklang/tests/stdlib/json/signedInts.dark: 10
+      upstream/packages/darklang/tests/stdlib/json/unsignedInts.dark: 9
+      upstream/packages/darklang/tests/stdlib/json/userTypes.dark: 13
+      upstream/packages/darklang/tests/stdlib/list.dark: 17
+      upstream/packages/darklang/tests/stdlib/math.dark: 6
       upstream/packages/darklang/tests/stdlib/net.dark: 2
-      upstream/packages/darklang/tests/stdlib/regex.dark: 6
+      upstream/packages/darklang/tests/stdlib/regex.dark: 7
       upstream/packages/darklang/tests/stdlib/result.dark: 1
       upstream/packages/darklang/tests/stdlib/sse.dark: 10
       upstream/packages/darklang/tests/stdlib/stream.dark: 7
       upstream/packages/darklang/tests/stdlib/string.dark: 2
       upstream/packages/darklang/tests/stdlib/test.dark: 6
       upstream/packages/darklang/tests/stdlib/url.dark: 13
-  upstream-bug:
-    phases:
-      runtime: 13
-    reasons:
-      upstream-bug: 13
-    sources:
-      upstream/packages/darklang/tests/language/operators.dark: 1
-      upstream/packages/darklang/tests/stdlib/decimal.dark: 1
-      upstream/packages/darklang/tests/stdlib/ints/bigInt.dark: 2
-      upstream/packages/darklang/tests/stdlib/ints/int128.dark: 2
-      upstream/packages/darklang/tests/stdlib/ints/int16.dark: 1
-      upstream/packages/darklang/tests/stdlib/ints/int32.dark: 2
-      upstream/packages/darklang/tests/stdlib/ints/int64.dark: 2
-      upstream/packages/darklang/tests/stdlib/ints/int8.dark: 2

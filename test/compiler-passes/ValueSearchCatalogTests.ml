@@ -29,7 +29,7 @@ let errorValue errno message =
     ( AST.unresolvedRecordReference "Darklang.Stdlib.Cli.ExecutionOutcome" [],
       [
         ( AST.unresolvedRecordFieldReference "exitCode",
-          AST.Int64Literal (Int64.of_int errno) );
+          AST.UInt8Literal errno );
         (AST.unresolvedRecordFieldReference "stdout", AST.StringLiteral message);
         (AST.unresolvedRecordFieldReference "stderr", AST.StringLiteral "");
       ] )
@@ -155,10 +155,10 @@ let paritySource =
         let allMatches =
             match all with
             | [first, second, multiple, alternate] ->
-                first.path == "Owner.Nested.first" && first.value.exitCode == 1L && first.value.stdout == "first" &&
-                second.path == "Owner.Nested.Deep.second" && second.value.exitCode == 2L && second.value.stdout == "second" &&
-                multiple.path == "Owner.Nested.short" && multiple.value.exitCode == 3L && multiple.value.stdout == "multiple" &&
-                alternate.path == "Owner.selected" && alternate.value.exitCode == 4L && alternate.value.stdout == "alternate"
+                first.path == "Owner.Nested.first" && first.value.exitCode == 1uy && first.value.stdout == "first" &&
+                second.path == "Owner.Nested.Deep.second" && second.value.exitCode == 2uy && second.value.stdout == "second" &&
+                multiple.path == "Owner.Nested.short" && multiple.value.exitCode == 3uy && multiple.value.stdout == "multiple" &&
+                alternate.path == "Owner.selected" && alternate.value.exitCode == 4uy && alternate.value.stdout == "alternate"
             | _ -> false in
         let nestedMatches =
             match nested with
@@ -169,15 +169,15 @@ let paritySource =
             | _ -> false in
         let deepMatches =
             match deep with
-            | [value] -> value.path == "Owner.Nested.Deep.second" && value.value.exitCode == 2L
+            | [value] -> value.path == "Owner.Nested.Deep.second" && value.value.exitCode == 2uy
             | _ -> false in
         let otherMatches =
             match other with
-            | [value] -> value.path == "Owner.other" && value.value.exitCode == 20L
+            | [value] -> value.path == "Owner.other" && value.value.exitCode == 20uy
             | _ -> false in
         let branchMatches =
             match branch with
-            | [value] -> value.path == "Other.Nested.branchValue" && value.value.exitCode == 8L
+            | [value] -> value.path == "Other.Nested.branchValue" && value.value.exitCode == 8uy
             | _ -> false in
         Builtin.printLine (Stdlib.Bool.toString (allMatches && nestedMatches && deepMatches && otherMatches && branchMatches))
         |}

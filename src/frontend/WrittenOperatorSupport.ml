@@ -37,7 +37,55 @@ let traitMethod = function
 let[@warning "-4"] check checkExpression checkedLiteral globals locals symbols
     expected infix left right =
   let check = checkExpression globals locals in
-  bind (check symbols None left) (fun (leftType, checkedLeft, afterLeft) ->
+  let bare = function
+    | WT.EInt64 (_, _, suffix) -> isBare suffix
+    | _ -> false
+  in
+  (* a fraction takes a Float32 side's type; any other mismatch stays an error *)
+  let fraction = function
+    | WT.EFloat _ -> true
+    | _ -> false
+  in
+  let arithmetic =
+    match infix with
+    | WT.InfixFnCall
+        ( WT.ArithmeticPlus | WT.ArithmeticMinus | WT.ArithmeticMultiply
+        | WT.ArithmeticDivide | WT.ArithmeticModulo | WT.ArithmeticPower
+        | WT.BitwiseAnd | WT.BitwiseOr | WT.BitwiseXor ) ->
+        true
+    | _ -> false
+  in
+  (* a bare number on the left takes the right side's type, or the result's *)
+  let leftExpected =
+    if not (bare left) || bare right then
+      if arithmetic && bare left then expected else None
+    else
+      match check symbols None right with
+      | Ok
+          ( (( AST.TInt8 | AST.TUInt8 | AST.TInt16 | AST.TUInt16 | AST.TInt32
+             | AST.TUInt32 | AST.TUInt64 | AST.TInt128 | AST.TUInt128
+             | AST.TInt ) as typ),
+            _,
+            _ ) ->
+          Some typ
+      | _ -> None
+  in
+  let float32 = AST.TSum ("Float32", []) in
+  let leftExpected =
+    if not (fraction left) then leftExpected
+    else if fraction right then
+      if
+        arithmetic
+        && Option.map (WrittenCheckingState.resolve symbols) expected
+           = Some float32
+      then Some float32
+      else leftExpected
+    else
+      match check symbols None right with
+      | Ok (typ, _, _) when typ = float32 -> Some float32
+      | _ -> leftExpected
+  in
+  bind (check symbols leftExpected left) (fun (leftType, checkedLeft, afterLeft) ->
       let rec needsEnumContext = function
         | WT.EEnum _ -> true
         | WT.ETuple (_, first, _, second, rest, _, _) ->
@@ -49,7 +97,11 @@ let[@warning "-4"] check checkExpression checkedLiteral globals locals symbols
       let rightExpected =
         match infix with
         | WT.InfixFnCall (WT.ComparisonEquals | WT.ComparisonNotEquals) ->
-            if needsEnumContext right then Some leftType else None
+            if
+              needsEnumContext right || bare right
+              || (fraction right && leftType = float32)
+            then Some leftType
+            else None
         | _ -> Some leftType
       in
       bind (check afterLeft rightExpected right)

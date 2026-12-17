@@ -18,7 +18,7 @@ let handler (req: Stdlib.Http.Request) : Stdlib.Http.Response =
 match Stdlib.Cli.__Args.int64 0z with
 | Ok port ->
     let config = Stdlib.HttpServer.Config.Config {
-        address = "127.0.0.1", port = Stdlib.Net.Port { __port = port }, maxBodyBytes = 4194304L, middleware = [] } in
+        address = "127.0.0.1", port = Stdlib.Net.Port { __port = port }, maxBodyBytes = 4194304L, requestTimeoutMs = None, middleware = [] } in
     (match Stdlib.HttpServer.serve config handler (fun _ -> Stdlib.printLine "LISTENING") with
      | Ok () -> Stdlib.printLine "STOPPED"
      | Error message -> Stdlib.printLine message)

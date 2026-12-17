@@ -40,7 +40,7 @@ let parsePrimary grammar state index =
   | TInt value ->
       (WT.EInt (rng state index, (rng state index, value)), index + 1)
   | TInt64 value ->
-      let digits, suffix = splitTrailingRange state index 1 in
+      let digits, suffix = int64Ranges state index in
       (WT.EInt64 (rng state index, (digits, value), suffix), index + 1)
   | TInt32 value ->
       let digits, suffix = splitTrailingRange state index 1 in
@@ -74,7 +74,7 @@ let parsePrimary grammar state index =
       match tok state (index + 1) with
       | TInt value -> (WT.EInt (range, (range, Z.neg value)), index + 2)
       | TInt64 value ->
-          let digits, suffix = splitTrailingRange state (index + 1) 1 in
+          let digits, suffix = int64Ranges state (index + 1) in
           ( WT.EInt64
               (range, (span (rng state index) digits, Int64.neg value), suffix),
             index + 2 )

@@ -177,8 +177,23 @@ let __httpDecoded(decompress: Bool, headers: List<(String * String)>): Stdlib.Re
     else Ok()
   | None -> Ok()
 
+// each send gets the origin headers whose origin is the hop's own, unless it has that header
+let __httpOriginHeaders(originHeaders: List<(String * String * String)>, hop: Builtin.__HttpHop): Builtin.__HttpHop =
+  match originHeaders with
+  | [] -> hop
+  | _ ->
+    let here = Stdlib.HttpClient.Middleware.__origin(hop.url) in
+    let has = fun name -> Stdlib.List.any(hop.headers, fun h -> Stdlib.String.toLowercase(Stdlib.Tuple2.first(h)) == Stdlib.String.toLowercase(name)) in
+    let added =
+      Stdlib.List.filterMap(originHeaders, fun h ->
+        let (origin, name, value) = h in
+        if Stdlib.Option.isSome(here) && Stdlib.HttpClient.Middleware.__origin(origin) == here && Stdlib.Bool.not(has(name)) then Some((name, value))
+        else None) in
+    { hop with headers = Stdlib.List.concat(hop.headers, added) }
+
 let __httpExchange(req: Stdlib.HttpClient.Request, send: Builtin.__HttpHop -> Stdlib.Result.Result<'r, Stdlib.HttpClient.RequestError>, head: 'r -> (Int64 * List<(String * String)>), drop: 'r -> Unit): Stdlib.Result.Result<(Builtin.__HttpHop * 'r), Stdlib.HttpClient.RequestError> =
-  let req = Stdlib.HttpClient.Request.__final(req) in
+  let originHeaders = req.originHeaders in
+  let send = fun hop -> send(Builtin.__httpOriginHeaders(originHeaders, hop)) in
   let policy = Builtin.__httpPolicy(req) in
   let first = Builtin.__httpHop(req) in
   Builtin.__httpSettle(policy, send, head, drop, first, policy.redirects, policy.retries, Builtin.__httpSend(policy, send, drop, first))

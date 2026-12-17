@@ -541,10 +541,15 @@ let search(vm: Stdlib.Regex.__Engine.Vm, keys: List<Int64>, cur: Stdlib.Regex.__
 let range(start: Int64, end_: Int64): Stdlib.Regex.Range =
     Stdlib.Regex.Range { start = start, end = end_ }
 
+// the same span counted in codepoints: matches start and end on characters
+let codepointRange(input: String, start: Int64, end_: Int64): Stdlib.Regex.Range =
+    let before = fun at -> Stdlib.List.length(Stdlib.String.toCodepoints(Stdlib.String.__sliceInt(input, Stdlib.Int.fromInt64(0), Stdlib.Int.fromInt64(at)))) in
+    Stdlib.Regex.Range { start = before(start), end = before(end_) }
+
 let capture(input: String, caps: Dict<Int64, (Int64 * Int64)>, key: Int64): Stdlib.Option.Option<Stdlib.Regex.Capture> =
     match Stdlib.Dict.get(caps, key) with
     | Some((start, end_)) ->
-        Stdlib.Option.Option.Some(Stdlib.Regex.Capture { text = Stdlib.String.__sliceInt(input, Stdlib.Int.fromInt64(start), Stdlib.Int.fromInt64(end_)), range = Stdlib.Regex.__Engine.range(start, end_) })
+        Stdlib.Option.Option.Some(Stdlib.Regex.Capture { text = Stdlib.String.__sliceInt(input, Stdlib.Int.fromInt64(start), Stdlib.Int.fromInt64(end_)), range = Stdlib.Regex.__Engine.range(start, end_), codepointRange = Stdlib.Regex.__Engine.codepointRange(input, start, end_) })
     | None -> Stdlib.Option.Option.None
 
 // Named groups are keyed -1, -2, ... in the order they open.
@@ -560,6 +565,7 @@ let found(input: String, parser: Stdlib.Regex.__Engine.Parser, m: (Int64 * Int64
     Stdlib.Regex.Match {
         text = Stdlib.String.__sliceInt(input, Stdlib.Int.fromInt64(start), Stdlib.Int.fromInt64(end_)),
         range = Stdlib.Regex.__Engine.range(start, end_),
+        codepointRange = Stdlib.Regex.__Engine.codepointRange(input, start, end_),
         captures = Stdlib.List.map(Stdlib.List.range(1, parser.unnamed), Stdlib.Regex.__Engine.capture(input, caps)),
         namedCaptures = Stdlib.Dict.fromListOverwritingDuplicates(Stdlib.List.map(Stdlib.List.range(1, Stdlib.List.length(names)), Stdlib.Regex.__Engine.namedEntry(input, caps, names)))
     }

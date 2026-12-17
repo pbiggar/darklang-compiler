@@ -502,7 +502,7 @@ let tryGetIntrinsicReturnType name =
   else if name = "Builtin.pmGetLocationsByValue" then
     Some
       (AST.TList
-         (AST.TRecord ("Darklang.LanguageTools.ProgramTypes.PackageLocation", [])))
+         (AST.TRecord ("Darklang.LanguageTools.ProgramTypes.ItemLocation", [])))
   else if String.starts_with ~prefix:"__raw_get_" name then
     Crash.crash
       ("ANF_to_MIR: monomorphized raw_get return type missing from registry: "
