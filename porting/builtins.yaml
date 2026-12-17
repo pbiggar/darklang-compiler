@@ -8,6 +8,7 @@ files:
     runtimeEnvironmentGetAll_v0: present
     runtimeEnvironmentGet_v0: present
   Builtins.Cli/Libs/Output.fs:
+    consoleWrite_v0: present
     printErrorLine_v0: missing
     printError_v0: missing
     printLine_v0: unassessed

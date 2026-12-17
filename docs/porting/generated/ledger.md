@@ -293,4 +293,4 @@ Tags are defined in [the glossary](../../../porting/compiler-reasons.json).
 | --- | --- |
 | features | 6 excluded, 9 missing, 1 partial, 199 supported |
 | parser | 1 partial, 30 supported |
-| builtins | 88 missing, 51 present, 233 unassessed |
+| builtins | 88 missing, 52 present, 233 unassessed |
