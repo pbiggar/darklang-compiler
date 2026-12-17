@@ -130,6 +130,11 @@ Stdlib.Float64.toString (1.7976931348623155e308) = "1.7976931348623155e+308"
 Stdlib.Float64.toString (-1.7976931348623157e308) = "-1.7976931348623157e+308"
 Stdlib.Float64.toBits (Stdlib.Result.withDefault (Stdlib.Float64.parse (Stdlib.Float64.toString (1.2676506002282294e30))) 0.0) = Stdlib.Float64.toBits (1.2676506002282294e30)
 Stdlib.Float64.toBits (Stdlib.Result.withDefault (Stdlib.Float64.parse (Stdlib.Float64.toString (5e-324))) 0.0) = Stdlib.Float64.toBits (5e-324)
+Stdlib.Float64.toString (2.2250738585072014e-308) = "2.2250738585072014e-308"
+Stdlib.Float64.toString (2.225073858507201e-308) = "2.225073858507201e-308"
+Stdlib.Float64.toString 9007199254740992.0 = "9007199254740992.0"
+Stdlib.Float64.toString 1e23 = "1e+23"
+Stdlib.Float64.toString (3.0 * 0.37) = "1.1099999999999999"
 [1.0000000000000002] = stdout="[1.0000000000000002]\n"
 (0.1, 1.0000000000000002) = stdout="(0.1, 1.0000000000000002)\n"
 

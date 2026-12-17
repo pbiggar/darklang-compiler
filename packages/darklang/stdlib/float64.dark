@@ -292,81 +292,94 @@ let __roundedSignificand(exactText: String, precision: Int64): String =
             Stdlib.Int.toString(Stdlib.Int.add(Stdlib.Int.__value(prefix), Stdlib.Int.fromInt64(1)))
         else prefix
 
-let __shortestCandidate(originalBits: UInt64, exactText: String, scale: Int64, halfUlp: Stdlib.Option.Option<Int>, negative: Bool, precision: Int64): String =
+// Compares two digit strings without leading zeros as numbers.
+let __compareDigits(left: String, right: String): Int64 =
+    let leftLength = Stdlib.String.__byteLength(left) in
+    let rightLength = Stdlib.String.__byteLength(right) in
+    if leftLength < rightLength then -1
+    else if leftLength > rightLength then 1
+    else Stdlib.Float64.__compareDigitsFrom(left, right, 0, leftLength)
+
+let __compareDigitsFrom(left: String, right: String, index: Int64, length: Int64): Int64 =
+    if index >= length then 0
+    else
+        let l = Stdlib.String.__byteAtUnchecked(left, index) in
+        let r = Stdlib.String.__byteAtUnchecked(right, index) in
+        if l < r then -1
+        else if l > r then 1
+        else Stdlib.Float64.__compareDigitsFrom(left, right, index + 1, length)
+
+// lowText and highText bound the decimals that read back as this float, in the
+// units of exactText; a decimal on a bound reads back as this float when
+// boundsInclusive (round half to even picks it).
+let __shortestCandidate(exactText: String, lowText: String, highText: String, boundsInclusive: Bool, scale: Int64, negative: Bool, precision: Int64): String =
     let exactLength = Stdlib.String.__byteLength(exactText) in
     let originalExponent = exactLength - scale - 1 in
     let roundedText = Stdlib.Float64.__roundedSignificand(exactText, precision) in
     let carried = Stdlib.String.__byteLength(roundedText) > precision in
     let exponent = if carried then originalExponent + 1 else originalExponent in
-    let digits = Stdlib.Float64.__stripDecimalTrailingZeros(roundedText) in
-    let decimalExponent = exponent - Stdlib.String.__byteLength(digits) + 1 in
     let roundTrips =
-        match halfUlp with
-        | Some(upperHalfUlp) when decimalExponent >= 0 ->
-            // For integral binary values, compare the decimal candidate with
-            // the exact value before invoking the general decimal parser.
-            // A distance strictly inside half an ULP has the same bits;
-            // a distance outside cannot. Ties still use the parser.
-            let candidateText =
-                digits + Stdlib.String.__repeatInt("0", Stdlib.Int.fromInt64(decimalExponent)) in
-            let candidate = Stdlib.Int.__value(candidateText) in
-            let exact = Stdlib.Int.__value(exactText) in
-            let distance =
-                Stdlib.Int.absoluteValue(
-                    Stdlib.Int.subtract(candidate, exact)) in
-            // The predecessor of an exact power of two is half as far away
-            // as its successor, so its lower rounding boundary is closer.
-            let lowerPowerOfTwoBoundary =
-                Stdlib.Int.lessThan(candidate, exact)
-                && Stdlib.UInt64.bitwiseAnd(originalBits, 4503599627370495u64) == 0u64 in
-            let roundingBoundary =
-                if lowerPowerOfTwoBoundary then
-                    Stdlib.Int.shiftRight(upperHalfUlp, Stdlib.Int.fromInt64(1))
-                else upperHalfUlp in
-            if Stdlib.Int.lessThan(distance, roundingBoundary) then true
-            else if Stdlib.Int.greaterThan(distance, roundingBoundary) then false
-            else
-                let parsed = Stdlib.Float64.__decimalToFloat(digits, decimalExponent, negative) in
-                Stdlib.Float64.__toBits(parsed) == originalBits
-        | _ ->
-            let parsed = Stdlib.Float64.__decimalToFloat(digits, decimalExponent, negative) in
-            Stdlib.Float64.__toBits(parsed) == originalBits in
+        if exactLength <= precision then true
+        else
+            let candidate = roundedText + Stdlib.String.__repeatInt("0", Stdlib.Int.fromInt64(exactLength - precision)) in
+            let low = Stdlib.Float64.__compareDigits(lowText, candidate) in
+            let high = Stdlib.Float64.__compareDigits(candidate, highText) in
+            (low < 0 || (low == 0 && boundsInclusive)) && (high < 0 || (high == 0 && boundsInclusive)) in
     if roundTrips then
-        Stdlib.Float64.__renderDecimalCandidate(digits, exponent, negative)
+        Stdlib.Float64.__renderDecimalCandidate(Stdlib.Float64.__stripDecimalTrailingZeros(roundedText), exponent, negative)
     else if precision >= 17 then Builtin.crash("Float64.toString failed to find a round-trip decimal")
-    else Stdlib.Float64.__shortestCandidate(originalBits, exactText, scale, halfUlp, negative, precision + 1)
+    else Stdlib.Float64.__shortestCandidate(exactText, lowText, highText, boundsInclusive, scale, negative, precision + 1)
 
-let __decimalProductCarry(value: String, index: Int64, digit: Int64, carry: Int64): Int64 =
+let __decimalProductCarry(value: String, index: Int64, multiplier: Int64, carry: Int64): Int64 =
     if index < 0 then carry
     else
-        let product = (Stdlib.String.__byteAtUnchecked(value, index) - (48)) * digit + carry in
-        Stdlib.Float64.__decimalProductCarry(value, index - 1, digit, product / 10)
+        let product = (Stdlib.String.__byteAtUnchecked(value, index) - (48)) * multiplier + carry in
+        Stdlib.Float64.__decimalProductCarry(value, index - 1, multiplier, product / 10)
 
-let __writeDecimalProduct(value: String, index: Int64, digit: Int64, carry: Int64, ptr: RawPtr, outputIndex: Int64): Unit =
+let __writeDecimalProduct(value: String, index: Int64, multiplier: Int64, carry: Int64, ptr: RawPtr, outputIndex: Int64): Unit =
     if index < 0 then
         if carry == 0 then ()
-        else __raw_write_byte(ptr, outputIndex + 16, carry + 48)
+        else
+            let _ = __raw_write_byte(ptr, outputIndex + 16, carry % 10 + 48) in
+            Stdlib.Float64.__writeDecimalProduct(value, index, multiplier, carry / 10, ptr, outputIndex - 1)
     else
-        let product = (Stdlib.String.__byteAtUnchecked(value, index) - (48)) * digit + carry in
+        let product = (Stdlib.String.__byteAtUnchecked(value, index) - (48)) * multiplier + carry in
         let _ = __raw_write_byte(ptr, outputIndex + 16, product % 10 + 48) in
-        Stdlib.Float64.__writeDecimalProduct(value, index - 1, digit, product / 10, ptr, outputIndex - 1)
+        Stdlib.Float64.__writeDecimalProduct(value, index - 1, multiplier, product / 10, ptr, outputIndex - 1)
 
-let __multiplyTextOnce(value: String, digit: Int64): String =
+let __digitCount(value: Int64, count: Int64): Int64 =
+    if value == 0 then count else Stdlib.Float64.__digitCount(value / 10, count + 1)
+
+// multiplier * 10 + carry must fit an Int64; callers keep it under 10^17
+let __multiplyTextOnce(value: String, multiplier: Int64): String =
     let inputLength = Stdlib.String.__byteLength(value) in
-    let finalCarry = Stdlib.Float64.__decimalProductCarry(value, inputLength - 1, digit, 0) in
-    let outputLength = inputLength + (if finalCarry == 0 then 0 else 1) in
+    let finalCarry = Stdlib.Float64.__decimalProductCarry(value, inputLength - 1, multiplier, 0) in
+    let outputLength = inputLength + Stdlib.Float64.__digitCount(finalCarry, 0) in
     let dataSize = Stdlib.String.__alignedDataSize(outputLength) in
     let ptr = __raw_alloc(dataSize + 16) in
     let _ = __raw_write_word(ptr, 0, 1) in
     let _ = __raw_write_word(ptr, 8, outputLength) in
-    let _ = Stdlib.Float64.__writeDecimalProduct(value, inputLength - 1, digit, 0, ptr, outputLength - 1) in
+    let _ = Stdlib.Float64.__writeDecimalProduct(value, inputLength - 1, multiplier, 0, ptr, outputLength - 1) in
     __rawptr_to_string(ptr)
 
+// The largest digit^n with n <= count that stays under 10^17, and n.
+let __multiplierChunk(digit: Int64, count: Int64, multiplier: Int64, n: Int64): (Int64 * Int64) =
+    if n >= count || multiplier > 100000000000000000 / digit then (multiplier, n)
+    else Stdlib.Float64.__multiplierChunk(digit, count, multiplier * digit, n + 1)
+
+// value * digit^count, several factors per pass over the text
 let __multiplyTextByDigit(value: String, digit: Int64, count: Int64): String =
     if count == 0 then value
     else
-        let product = Stdlib.Float64.__multiplyTextOnce(value, digit) in
-        Stdlib.Float64.__multiplyTextByDigit(product, digit, count - 1)
+        let (multiplier, n) = Stdlib.Float64.__multiplierChunk(digit, count, 1, 0) in
+        let product = Stdlib.Float64.__multiplyTextOnce(value, multiplier) in
+        Stdlib.Float64.__multiplyTextByDigit(product, digit, count - n)
+
+// n * 2^exponent as decimal digits, in units of 10^-max(0, -exponent)
+let __scaledText(n: UInt64, exponent: Int64): String =
+    let digits = Stdlib.UInt64.toString(n) in
+    if exponent >= 0 then Stdlib.Float64.__multiplyTextByDigit(digits, 2, exponent)
+    else Stdlib.Float64.__multiplyTextByDigit(digits, 5, 0 - exponent)
 
 let toString(value: Float): String =
     let bits = Stdlib.Float64.__toBits(value) in
@@ -378,20 +391,20 @@ let toString(value: Float): String =
     else if rawExponent == 0u64 && mantissa == 0u64 then
         if negative then "-0.0" else "0.0"
     else
-        let significand =
-            if rawExponent == 0u64 then Stdlib.UInt64.toString(mantissa)
-            else Stdlib.UInt64.toString(mantissa + 4503599627370496u64) in
+        let significand = if rawExponent == 0u64 then mantissa else mantissa + 4503599627370496u64 in
         let binaryExponent =
             if rawExponent == 0u64 then -1074
             else Stdlib.Float64.__smallUInt64ToInt64(rawExponent) - (1023) - 52 in
-        let exactText =
-            if binaryExponent >= 0 then Stdlib.Float64.__multiplyTextByDigit(significand, 2, binaryExponent)
-            else Stdlib.Float64.__multiplyTextByDigit(significand, 5, 0 - binaryExponent) in
-        let scale = if binaryExponent >= 0 then 0 else 0 - binaryExponent in
-        let halfUlp =
-            if binaryExponent > 1 then Some(Stdlib.Float64.__powerOfTwo(binaryExponent - 1))
-            else None in
-        Stdlib.Float64.__shortestCandidate(bits, exactText, scale, halfUlp, negative, 1)
+        // The value is 4 * significand quarter-ulps; the decimals that read
+        // back as it lie within half an ulp, or a quarter below a power of two.
+        let quarters = significand * 4u64 in
+        let lowQuarters = if mantissa == 0u64 && rawExponent > 1u64 then quarters - 1u64 else quarters - 2u64 in
+        let exactText = Stdlib.Float64.__scaledText(quarters, binaryExponent - 2) in
+        let lowText = Stdlib.Float64.__scaledText(lowQuarters, binaryExponent - 2) in
+        let highText = Stdlib.Float64.__scaledText(quarters + 2u64, binaryExponent - 2) in
+        let scale = if binaryExponent >= 2 then 0 else 2 - binaryExponent in
+        let evenSignificand = Stdlib.UInt64.bitwiseAnd(significand, 1u64) == 0u64 in
+        Stdlib.Float64.__shortestCandidate(exactText, lowText, highText, evenSignificand, scale, negative, 1)
 
 let __powInteger(base: Float, exponent: Int64, result: Float): Float =
     if exponent == 0 then result
