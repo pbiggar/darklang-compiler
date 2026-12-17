@@ -216,6 +216,19 @@ let memReclaimBurn (iters: Int64) (total: Int64) : Int64 =
 memReclaimBurn 10000L 0L = stdout="4000000\n" stderr=""
 
 // ===================================================================
+// Stdlib.List.append in a loop, on shared and dropped lists; long filters
+// ===================================================================
+
+let xs = Stdlib.List.fold (Stdlib.List.range 1L 5000L) [] (fun acc x -> Stdlib.List.append acc x) in Stdlib.List.length xs + Stdlib.List.fold xs 0L (fun a b -> a + b) = 12507500L
+let xs = Stdlib.List.fold (Stdlib.List.range 1L 5000L) [] (fun acc x -> Stdlib.List.append acc x) in Stdlib.List.getAt xs 4999L = Some 5000L
+let xs = Stdlib.List.fold (Stdlib.List.range 1L 1200L) [] (fun acc x -> Stdlib.List.append acc x) in xs = Stdlib.List.range 1L 1200L
+let base = Stdlib.List.range 1L 100L in let more = Stdlib.List.append base 101L in let other = Stdlib.List.append base 0L in Stdlib.List.length base * 10000L + Stdlib.List.length more * 100L + Stdlib.List.length other = 1010201L
+let base = Stdlib.List.range 1L 100L in let more = Stdlib.List.append base 101L in let other = Stdlib.List.append base 0L in (Stdlib.List.getAt more 100L, Stdlib.List.getAt other 100L, Stdlib.List.getAt base 99L) = (Some 101L, Some 0L, Some 100L)
+let xs = Stdlib.List.drop (Stdlib.List.range 1L 1100L) 1000L in Stdlib.List.append xs 7L = Stdlib.List.append (Stdlib.List.range 1001L 1100L) 7L
+Stdlib.List.filter (Stdlib.List.range 1L 1000L) (fun x -> x % 250L == 0L) = [250L, 500L, 750L, 1000L]
+Stdlib.List.length (Stdlib.List.filter (Stdlib.List.map (Stdlib.List.range 1L 1000L) (fun x -> Stdlib.Int64.toString x)) (fun s -> Stdlib.String.length s == 2L)) = 90L
+
+// ===================================================================
 // NOTE: Functions disabled due to compiler bugs
 // ===================================================================
 
