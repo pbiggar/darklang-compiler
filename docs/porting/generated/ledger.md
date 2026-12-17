@@ -10,9 +10,9 @@ A run disposition means selected, not a passing execution receipt. Replacement c
 
 | Area | Source dispositions |
 | --- | --- |
-| packages | 2,658 blocked, 5 excluded, 36 replace, 2,213 run |
-| stdlib | 674 blocked, 376 replace, 1,757 run |
-| tests | 28 blocked, 1,853 run, 1,680 xfail |
+| packages | 2,659 blocked, 5 excluded, 36 replace, 2,212 run |
+| stdlib | 679 blocked, 380 replace, 1,748 run |
+| tests | 28 blocked, 1,847 run, 1,686 xfail |
 
 ## Expected test failures
 
@@ -24,7 +24,7 @@ Upstream bugs record interpreter behavior or test expectations that the compiler
 | Class | Compile | Runtime | Total |
 | --- | ---: | ---: | ---: |
 | `aot-rejection` | 185 | 0 | 185 |
-| `missing-support` | 1,416 | 66 | 1,482 |
+| `missing-support` | 1,422 | 66 | 1,488 |
 | `upstream-bug` | 0 | 13 | 13 |
 
 | Class | Reason | Tests |
@@ -38,7 +38,7 @@ Upstream bugs record interpreter behavior or test expectations that the compiler
 | `missing-support` | `compiler-gap` | 182 |
 | `missing-support` | `interpreter-fixture` | 1 |
 | `missing-support` | `test-counter` | 7 |
-| `missing-support` | `upstream-dependency` | 1,292 |
+| `missing-support` | `upstream-dependency` | 1,298 |
 | `upstream-bug` | `upstream-bug` | 13 |
 
 ### Remaining support by source
@@ -201,7 +201,7 @@ A named test remains one case even when it contains several assertions.
 | [packages/darklang/tests/stdlib/cli/dir.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/stdlib/cli/dir.dark) | 1 |
 | [packages/darklang/tests/stdlib/cli/file.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/stdlib/cli/file.dark) | 4 |
 | [packages/darklang/tests/stdlib/cli/posix.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/stdlib/cli/posix.dark) | 1 |
-| [packages/darklang/tests/stdlib/cli/process.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/stdlib/cli/process.dark) | 3 |
+| [packages/darklang/tests/stdlib/cli/process.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/stdlib/cli/process.dark) | 9 |
 | [packages/darklang/tests/stdlib/cli/widgets.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/stdlib/cli/widgets.dark) | 6 |
 | [packages/darklang/tests/stdlib/crypto.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/stdlib/crypto.dark) | 5 |
 | [packages/darklang/tests/stdlib/dateTime.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/stdlib/dateTime.dark) | 32 |
@@ -257,8 +257,8 @@ Tags are defined in [the glossary](../../../porting/compiler-reasons.json).
 | packages | `runtime-reflection` | 5 |
 | packages | `test-counter` | 1 |
 | packages | `test-diagnostics` | 1 |
-| packages | `upstream-dependency` | 2,585 |
-| stdlib | `builtin` | 191 |
+| packages | `upstream-dependency` | 2,586 |
+| stdlib | `builtin` | 195 |
 | stdlib | `compiler-contract` | 10 |
 | stdlib | `compiler-gap` | 13 |
 | stdlib | `compiler-timeout` | 1 |
@@ -268,7 +268,7 @@ Tags are defined in [the glossary](../../../porting/compiler-reasons.json).
 | stdlib | `representation` | 25 |
 | stdlib | `test-counter` | 2 |
 | stdlib | `test-diagnostics` | 2 |
-| stdlib | `upstream-dependency` | 166 |
+| stdlib | `upstream-dependency` | 171 |
 | tests | `aot-arity-error` | 11 |
 | tests | `aot-invalid-field` | 5 |
 | tests | `aot-invalid-key` | 6 |
@@ -283,7 +283,7 @@ Tags are defined in [the glossary](../../../porting/compiler-reasons.json).
 | tests | `interpreter-fixture` | 3 |
 | tests | `test-counter` | 7 |
 | tests | `upstream-bug` | 22 |
-| tests | `upstream-dependency` | 1,298 |
+| tests | `upstream-dependency` | 1,304 |
 
 ## Separate capability assessments
 
@@ -291,4 +291,4 @@ Tags are defined in [the glossary](../../../porting/compiler-reasons.json).
 | --- | --- |
 | features | 6 excluded, 9 missing, 1 partial, 199 supported |
 | parser | 1 partial, 30 supported |
-| builtins | 87 missing, 52 present, 233 unassessed |
+| builtins | 88 missing, 51 present, 233 unassessed |

@@ -39,7 +39,7 @@ files:
     syscallUnlinkAt_v0: present
     syscallWrite_v0: present
   Builtins.Cli/Libs/RuntimeChild.fs:
-    runtimeChildBufferSet_v0: present
+    runtimeChildBufferSet_v0: missing
   Builtins.Cli/Libs/Stdin.fs:
     hostAwait_v0: missing
     stdinCheckedReadLine_v0: unassessed
