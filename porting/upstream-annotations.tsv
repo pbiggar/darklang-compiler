@@ -3073,17 +3073,13 @@ packages/darklang/stdlib/dict.dark	Darklang.Stdlib.Dict.intersectKeys	blocked: u
 packages/darklang/stdlib/dict.dark	Darklang.Stdlib.Dict.differenceKeys	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Dict.differenceKeys: Unknown function or value 'Stdlib.Dict.containsKey'"
 packages/darklang/stdlib/dict.dark	Darklang.Stdlib.Dict.keys	replace: packages/darklang/stdlib/dict.dark#Darklang.Stdlib.Dict.keys reason=builtin
 packages/darklang/stdlib/dict.dark	Darklang.Stdlib.Dict.values	replace: packages/darklang/stdlib/dict.dark#Darklang.Stdlib.Dict.values reason=builtin
-packages/darklang/stdlib/dict.dark	Darklang.Stdlib.Dict.toEntries	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Dict.toEntries: Unknown function or value 'Builtin.dictToEntries'"
 packages/darklang/stdlib/dict.dark	Darklang.Stdlib.Dict.toList	replace: packages/darklang/stdlib/dict.dark#Darklang.Stdlib.Dict.toList reason=perf
-packages/darklang/stdlib/dict.dark	Darklang.Stdlib.Dict.fromEntries	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Dict.fromEntries: Unknown function or value 'Builtin.dictFromEntries'"
 packages/darklang/stdlib/dict.dark	Darklang.Stdlib.Dict.fromList	replace: packages/darklang/stdlib/dict.dark#Darklang.Stdlib.Dict.fromList reason=perf
 packages/darklang/stdlib/dict.dark	Darklang.Stdlib.Dict.fromEntriesUnique	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Dict.fromEntriesUnique: Unknown function or value 'Stdlib.Dict.fromEntries'"
 packages/darklang/stdlib/dict.dark	Darklang.Stdlib.Dict.containsKey	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Dict.containsKey: Unknown function or value 'Builtin.dictContainsKey'"
 packages/darklang/stdlib/dict.dark	Darklang.Stdlib.Dict.map	replace: packages/darklang/stdlib/dict.dark#Darklang.Stdlib.Dict.map reason=builtin
-packages/darklang/stdlib/dict.dark	Darklang.Stdlib.Dict.iter	replace: packages/darklang/stdlib/dict.dark#Darklang.Stdlib.Dict.iter reason=compiler-gap
 packages/darklang/stdlib/dict.dark	Darklang.Stdlib.Dict.fold	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Dict.fold: Unknown function or value 'Stdlib.Dict.toEntries'"
 packages/darklang/stdlib/dict.dark	Darklang.Stdlib.Dict.filter	replace: packages/darklang/stdlib/dict.dark#Darklang.Stdlib.Dict.filter reason=builtin
-packages/darklang/stdlib/dict.dark	Darklang.Stdlib.Dict.filterMap	replace: packages/darklang/stdlib/dict.dark#Darklang.Stdlib.Dict.filterMap reason=compiler-gap
 packages/darklang/stdlib/env.dark	Darklang.Stdlib.Env.get	replace: packages/darklang/stdlib/env.dark#Darklang.Stdlib.Env.get reason=builtin
 packages/darklang/stdlib/env.dark	Darklang.Stdlib.Env.getAll	replace: packages/darklang/stdlib/env.dark#Darklang.Stdlib.Env.getAll reason=builtin
 packages/darklang/stdlib/exec.dark	Darklang.Stdlib.Exec.spawn	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Exec.spawn: Unknown function or value 'Builtin.execSpawn'"
@@ -4993,7 +4989,6 @@ packages/darklang/tests/language/traits.dark	Darklang.Language.Tests.Traits.Ambi
 packages/darklang/tests/language/traits.dark	Darklang.Language.Tests.Traits.Ambiguity.ambiguousReceiverRaises	xfail compile: "Field access requires a record value" class=missing-support reason=compiler-gap
 packages/darklang/tests/language/traits.dark	Darklang.Language.Tests.Traits.MethodBounds.methodBoundOnBoolRaises	xfail compile: "No implementation of trait 'Darklang.Stdlib.Compare'" class=aot-rejection reason=aot-type-error
 packages/darklang/tests/language/traits.dark	Darklang.Language.Tests.Traits.Equality.intVsStringEqualityRaises	xfail compile: "Operator is unavailable for this type" class=aot-rejection reason=aot-type-error
-packages/darklang/tests/language/traits.dark	Darklang.Language.Tests.Traits.Equality.nestedEquality	xfail compile: "Unknown function or value 'Dict.fromEntries'" class=missing-support reason=upstream-dependency
 packages/darklang/tests/language/traits.dark	Darklang.Language.Tests.Traits.Identities.zeroWithoutTypeRaises	xfail compile: "No implementation of trait 'Darklang.Stdlib.Zero'" class=aot-rejection reason=aot-type-error
 packages/darklang/tests/language/traits.dark	Darklang.Language.Tests.Traits.Rendering.minOnBoolRaises	xfail compile: "No implementation of trait 'Darklang.Stdlib.Compare'" class=aot-rejection reason=aot-type-error
 packages/darklang/tests/language/traits.dark	Darklang.Language.Tests.Traits.Rendering.absOfUnsignedRaises	xfail compile: "No implementation of trait 'Darklang.Stdlib.Negate'" class=aot-rejection reason=aot-type-error
@@ -6015,8 +6010,7 @@ packages/darklang/tests/stdlib/dict.dark	Darklang.Stdlib.Dict.Tests.literalRejec
 packages/darklang/tests/stdlib/dict.dark	Darklang.Stdlib.Dict.Tests.filterMap	xfail compile: "Expected TSum" class=aot-rejection reason=aot-type-error
 packages/darklang/tests/stdlib/dict.dark	Darklang.Stdlib.Dict.Tests.filter	xfail compile: "Expected TBool, got TInt64" class=aot-rejection reason=aot-type-error
 packages/darklang/tests/stdlib/dict.dark	Darklang.Stdlib.Dict.Tests.filterRejectsNonBoolPredicate	xfail compile: "Expected TBool, got TInt64" class=aot-rejection reason=aot-type-error
-packages/darklang/tests/stdlib/dict.dark	Darklang.Stdlib.Dict.Tests.fromEntries	xfail compile: "Unknown function or value 'Stdlib.Dict.fromEntries'" class=missing-support reason=upstream-dependency
-packages/darklang/tests/stdlib/dict.dark	Darklang.Stdlib.Dict.Tests.fromEntriesRejectsNonTuples	xfail compile: "Unknown function or value 'Stdlib.Dict.fromEntries'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/stdlib/dict.dark	Darklang.Stdlib.Dict.Tests.fromEntriesRejectsNonTuples	xfail compile: "got TList TInt64" class=aot-rejection reason=aot-type-error
 packages/darklang/tests/stdlib/dict.dark	Darklang.Stdlib.Dict.Tests.fromEntriesUnique	xfail compile: "Unknown function or value 'Stdlib.Dict.fromEntriesUnique'" class=missing-support reason=upstream-dependency
 packages/darklang/tests/stdlib/dict.dark	Darklang.Stdlib.Dict.Tests.containsKey	xfail compile: "Unknown function or value 'Stdlib.Dict.containsKey'" class=missing-support reason=upstream-dependency
 packages/darklang/tests/stdlib/dict.dark	Darklang.Stdlib.Dict.Tests.mergeUnique	xfail compile: "Unknown function or value 'Stdlib.Dict.mergeUnique'" class=missing-support reason=upstream-dependency
@@ -6029,13 +6023,11 @@ packages/darklang/tests/stdlib/dict.dark	Darklang.Stdlib.Dict.Tests.updateReject
 packages/darklang/tests/stdlib/dict.dark	Darklang.Stdlib.Dict.Tests.insert	xfail compile: "Unknown function or value 'Stdlib.Dict.insert'" class=missing-support reason=upstream-dependency
 packages/darklang/tests/stdlib/dict.dark	Darklang.Stdlib.Dict.Tests.literalRejectsValueOfAnotherType	xfail compile: "Expected TString, got TInt64" class=aot-rejection reason=aot-type-error
 packages/darklang/tests/stdlib/dict.dark	Darklang.Stdlib.Dict.Tests.setRejectsWrongValueType	xfail compile: "Expected TString, got TInt64" class=aot-rejection reason=aot-type-error
-packages/darklang/tests/stdlib/dict.dark	Darklang.Stdlib.Dict.Tests.toEntries	xfail compile: "Unknown function or value 'Stdlib.Dict.toEntries'" class=missing-support reason=upstream-dependency
 packages/darklang/tests/stdlib/dict.dark	Darklang.Stdlib.Dict.Tests.nonStringKeysInt	xfail compile: "Unknown function or value 'Stdlib.Dict.containsKey'" class=missing-support reason=upstream-dependency
 packages/darklang/tests/stdlib/dict.dark	Darklang.Stdlib.Dict.Tests.traversalsPastTwentyFourGoInKeyOrder	xfail compile: "Unknown function or value 'Stdlib.Dict.fold'" class=missing-support reason=upstream-dependency
-packages/darklang/tests/stdlib/dict.dark	Darklang.Stdlib.Dict.Tests.nanKeyInFromEntriesRaises	xfail compile: "Unknown function or value 'Stdlib.Dict.fromEntries'" class=missing-support reason=upstream-dependency
 packages/darklang/tests/stdlib/dict.dark	Darklang.Stdlib.Dict.Tests.nonStringKeysFromEntriesUniqueInfersTypes	xfail compile: "Unknown function or value 'Stdlib.Dict.fromEntriesUnique'" class=missing-support reason=upstream-dependency
 packages/darklang/tests/stdlib/dict.dark	Darklang.Stdlib.Dict.Tests.nonStringKeysFromEntriesUniqueInfersKeyType	xfail compile: "Unknown function or value 'Stdlib.Dict.fromEntriesUnique'" class=missing-support reason=upstream-dependency
-packages/darklang/tests/stdlib/dict.dark	Darklang.Stdlib.Dict.Tests.nonStringKeysFromEntriesInfersKeyType	xfail compile: "Unknown function or value 'Stdlib.Dict.fromEntries'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/stdlib/dict.dark	Darklang.Stdlib.Dict.Tests.nonStringKeysFromEntriesInfersKeyType	xfail compile: "Expected TInt64, got TString" class=aot-rejection reason=aot-type-error
 packages/darklang/tests/stdlib/dict.dark	Darklang.Stdlib.Dict.Tests.nonStringKeysFromEntriesUniqueInfersValueType	xfail compile: "Unknown function or value 'Stdlib.Dict.fromEntriesUnique'" class=missing-support reason=upstream-dependency
 packages/darklang/tests/stdlib/dict.dark	Darklang.Stdlib.Dict.Tests.nonStringKeysFromEntriesUniqueRejectsLambdaKey	xfail compile: "Unknown function or value 'Stdlib.Dict.fromEntriesUnique'" class=missing-support reason=upstream-dependency
 packages/darklang/tests/stdlib/dict.dark	Darklang.Stdlib.Dict.Tests.nonStringKeysIdentityMatchesEquality	xfail compile: "Unknown function or value 'Stdlib.Dict.containsKey'" class=missing-support reason=upstream-dependency
@@ -6054,7 +6046,7 @@ packages/darklang/tests/stdlib/dict.dark	Darklang.Stdlib.Dict.Tests.nonStringKey
 packages/darklang/tests/stdlib/dict.dark	Darklang.Stdlib.Dict.Tests.nonStringKeysContainsKeyRejectsLambdaKey	xfail compile: "Unknown function or value 'Stdlib.Dict.containsKey'" class=missing-support reason=upstream-dependency
 packages/darklang/tests/stdlib/dict.dark	Darklang.Stdlib.Dict.Tests.nonStringKeysRemoveRejectsLambdaKey	xfail compile: "ANF conversion error: Functions cannot be used as dictionary keys; function-bearing containers must be provably empty of functions" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/dict.dark	Darklang.Stdlib.Dict.Tests.filterMapRejectsNonOptionResult	xfail compile: "Expected TBool, got TSum (\"Darklang.Stdlib.Option.Option\", [TString])" class=aot-rejection reason=aot-type-error
-packages/darklang/tests/stdlib/dict.dark	Darklang.Stdlib.Dict.Tests.fromEntriesPropagatesElementError	xfail compile: "Unknown function or value 'Stdlib.Dict.fromEntries'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/stdlib/dict.dark	Darklang.Stdlib.Dict.Tests.fromEntriesPropagatesElementError	xfail compile: "got TList TInt64" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/dict.dark	Darklang.Stdlib.Dict.Tests.fromEntriesUniquePropagatesElementError	xfail compile: "Unknown function or value 'Stdlib.Dict.fromEntriesUnique'" class=missing-support reason=upstream-dependency
 packages/darklang/tests/stdlib/exec.dark	Darklang.Stdlib.Exec.Tests.selectAfterManyOthersFinish	xfail compile: "Unknown function or value 'Stdlib.Exec.spawn'" class=missing-support reason=upstream-dependency
 packages/darklang/tests/stdlib/exec.dark	Darklang.Stdlib.Exec.Tests.awaitTakesTheAnswer	xfail compile: "Unknown function or value 'Stdlib.Exec.spawn'" class=missing-support reason=upstream-dependency
@@ -6089,9 +6081,8 @@ packages/darklang/tests/stdlib/float64.dark	Darklang.Stdlib.Float64.Tests.roundT
 packages/darklang/tests/stdlib/float64.dark	Darklang.Stdlib.Float64.Tests.toStringFixed	xfail compile: "Unknown function or value 'Stdlib.Float64.toStringFixed'" class=missing-support reason=upstream-dependency
 packages/darklang/tests/stdlib/float64.dark	Darklang.Stdlib.Float64.Tests.nextUpAndDown	xfail compile: "Unknown function or value 'Stdlib.Float64.nextUp'" class=missing-support reason=upstream-dependency
 packages/darklang/tests/stdlib/float64.dark	Darklang.Stdlib.Float64.Tests.scaleByPowerOfTwo	xfail compile: "Unknown function or value 'Stdlib.Float64.scaleByPowerOfTwo'" class=missing-support reason=upstream-dependency
-packages/darklang/tests/stdlib/http.dark	Darklang.Stdlib.Http.Tests.parseQueryString	xfail compile: "Unknown function or value 'Stdlib.Dict.fromEntries'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/stdlib/http.dark	Darklang.Stdlib.Http.Tests.parseQueryString	xfail runtime: "false" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/http.dark	Darklang.Stdlib.Http.Tests.queryParams	xfail runtime: "false" class=missing-support reason=compiler-gap
-packages/darklang/tests/stdlib/http.dark	Darklang.Stdlib.Http.Tests.parseHeaders	xfail compile: "Unknown function or value 'Stdlib.Dict.fromEntries'" class=missing-support reason=upstream-dependency
 packages/darklang/tests/stdlib/http.dark	Darklang.Stdlib.Http.Tests.statusInspect	xfail runtime: "false" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/http.dark	Darklang.Stdlib.Http.Tests.formParams	xfail compile: "Unknown function or value 'Stdlib.Http.Request.formParams'" class=missing-support reason=upstream-dependency
 packages/darklang/tests/stdlib/httpclient.dark	Darklang.Stdlib.HttpClient.Tests.rejectsWrongHeaderType	xfail compile: "Expected TTuple [TString; TString], got TInt64" class=aot-rejection reason=aot-type-error

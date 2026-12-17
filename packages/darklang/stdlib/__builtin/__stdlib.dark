@@ -429,3 +429,11 @@ let uuidParse(value: String): Stdlib.Result.Result<Uuid, Stdlib.Uuid.ParseError>
 
 let x509PemCertificatePublicKey(pemCertificate: String): Stdlib.Result.Result<String, String> =
     Darklang.Stdlib.X509.__pemCertificatePublicKey(pemCertificate)
+
+
+let dictToEntries<'k, 'v>(dict: Dict<k, v>): List<(k * v)> =
+    Darklang.Stdlib.Dict.toList(dict)
+
+
+let dictFromEntries<'k, 'v>(entries: List<(k * v)>): Dict<k, v> =
+    Darklang.Stdlib.Dict.fromListOverwritingDuplicates(entries)
