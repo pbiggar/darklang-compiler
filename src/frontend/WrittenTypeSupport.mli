@@ -76,6 +76,11 @@ val resolveValue :
 val requireType :
   AST.semanticType option -> AST.semanticType -> (unit, string) result
 
+val bareIntegerType :
+  AST.semanticType option -> int64 -> (AST.semanticType, string) result
+
+val isBare : Tokenizer.tokenRange -> bool
+
 val checkedLiteral :
   AST.semanticType option ->
   WrittenCheckingState.t ->

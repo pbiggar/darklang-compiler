@@ -64,8 +64,8 @@ Stdlib.Cli.Dir.withTemp (fun dir -> let path = dir + "/sparse" in match Stdlib.C
 // owner
 Stdlib.Cli.Dir.withTemp (fun dir -> let path = dir + "/owned" in let wrote = Stdlib.Cli.File.writeText path "x" in let owner = match Stdlib.Cli.File.getOwner path with | Ok name -> name != "" | Error _ -> false in wrote == Ok () && owner) = Ok true isolated=true
 
-// recursive write
-Stdlib.Cli.Dir.withTemp (fun dir -> let path = dir + "/nested/second/file" in let wrote = Stdlib.Cli.FileSystem.writeFile path (Stdlib.Blob.fromString "contents") in (wrote, Stdlib.Cli.File.readText path) == (Ok (), Ok "contents")) = Ok true isolated=true
+// write under a created directory
+Stdlib.Cli.Dir.withTemp (fun dir -> let path = dir + "/nested/second/file" in let wrote = Stdlib.Cli.Dir.createRecursive (dir + "/nested/second") |> Stdlib.Result.andThen (fun _ -> Stdlib.Cli.File.writeBytes path (Stdlib.Blob.fromString "contents")) in (wrote, Stdlib.Cli.File.readText path) == (Ok (), Ok "contents")) = Ok true isolated=true
 
 Stdlib.Cli.File.withTemp (fun path -> Stdlib.Cli.File.exists path) = Ok true isolated=true
 

@@ -71,6 +71,25 @@ let rec checkExpression (globals : globals) locals symbols expected expression =
   | WT.EUnit _ -> literal AST.TUnit C.UnitLiteral
   | WT.EBool (_, value) -> literal AST.TBool (C.BoolLiteral value)
   | WT.EInt (_, (_, value)) -> literal AST.TInt (C.BigIntLiteral value)
+  | WT.EInt64 (_, (_, value), suffix) when WrittenTypeSupport.isBare suffix ->
+      let wanted =
+        Option.map (WrittenCheckingState.resolve symbols) expected
+      in
+      bind (WrittenTypeSupport.bareIntegerType wanted value) (fun typ ->
+          let big = Z.of_int64 value and small = Int64.to_int value in
+          literal typ
+            (match typ with
+            | AST.TInt8 -> C.Int8Literal small
+            | AST.TUInt8 -> C.UInt8Literal small
+            | AST.TInt16 -> C.Int16Literal small
+            | AST.TUInt16 -> C.UInt16Literal small
+            | AST.TInt32 -> C.Int32Literal (Int64.to_int32 value)
+            | AST.TUInt32 -> C.UInt32Literal value
+            | AST.TUInt64 -> C.UInt64Literal value
+            | AST.TInt128 -> C.Int128Literal big
+            | AST.TUInt128 -> C.UInt128Literal big
+            | AST.TInt -> C.BigIntLiteral big
+            | _ -> C.Int64Literal value))
   | WT.EInt64 (_, (_, value), _) -> literal AST.TInt64 (C.Int64Literal value)
   | WT.EInt8 (_, (_, value), _) -> literal AST.TInt8 (C.Int8Literal value)
   | WT.EUInt8 (_, (_, value), _) -> literal AST.TUInt8 (C.UInt8Literal value)
@@ -82,6 +101,22 @@ let rec checkExpression (globals : globals) locals symbols expected expression =
   | WT.EInt128 (_, (_, value), _) -> literal AST.TInt128 (C.Int128Literal value)
   | WT.EUInt128 (_, (_, value), _) ->
       literal AST.TUInt128 (C.UInt128Literal value)
+  | WT.EFloat (range, negative, whole, fraction)
+    when Option.map (WrittenCheckingState.resolve symbols) expected
+         = Some (AST.TSum ("Float32", [])) -> (
+      (* a bare fraction where a Float32 is wanted is that Float32 *)
+      match WrittenPatternSupport.floatLiteral negative whole fraction with
+      | Some value ->
+          let nearest = Int32.float_of_bits (Int32.bits_of_float value) in
+          let whole, fraction = ParserSupport.exactFloatParts (Float.abs nearest) in
+          check symbols expected
+            (ParserSupport.rootCase range "Float32" "FLOAT32"
+               [ WT.EFloat (range, negative, whole, fraction) ])
+      | None ->
+          Error
+            ("Invalid Float literal '"
+            ^ (if negative then "-" else "")
+            ^ whole ^ "." ^ fraction ^ "'"))
   | WT.EFloat (_, negative, whole, fraction) -> (
       match WrittenPatternSupport.floatLiteral negative whole fraction with
       | Some value -> literal AST.TFloat64 (C.FloatLiteral value)

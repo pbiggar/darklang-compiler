@@ -17,8 +17,7 @@ let resolveTrait (globals : globals) path name =
       Option.map
         (fun (signature : traitSignature) -> (signature.identity, signature))
         (M.find_opt candidate globals.traits))
-    (NameResolution.candidateSpellings NameResolution.Type path name
-    @ if String.contains name '.' then [] else [ "Darklang.Stdlib." ^ name ])
+    (NameResolution.candidateSpellings NameResolution.Type path name)
 
 let parameterTypes convert parameters =
   ResultList.traverse

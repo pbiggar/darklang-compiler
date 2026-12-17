@@ -3,10 +3,10 @@ module WriteReadRoundtrip =
 
   (let filename = (Stdlib.Cli.File.createTemp ()) |> Builtin.unwrap
    let blob = Stdlib.Blob.fromString (testContents ())
-   let _written = (Stdlib.Cli.FileSystem.writeFile filename blob) |> Builtin.unwrap
+   let _written = (Stdlib.Cli.File.writeBytes filename blob) |> Builtin.unwrap
 
    let readBack =
-     Stdlib.Cli.FileSystem.readFile filename |> Builtin.unwrap
+     Stdlib.Cli.File.readBytes filename |> Builtin.unwrap
    Stdlib.Blob.toString readBack) = Stdlib.Result.Result.Ok(testContents ())
 
 
@@ -15,5 +15,5 @@ module MissingFile =
   // trip through the host boundary.
   (let missing =
      (Stdlib.Cli.File.createTemp () |> Builtin.unwrap) + "-does-not-exist"
-   Stdlib.Cli.FileSystem.readFile missing |> Stdlib.Result.mapError Stdlib.display) = Stdlib.Result.Result.Error
+   Stdlib.Cli.File.readBytes missing |> Stdlib.Result.mapError Stdlib.display) = Stdlib.Result.Result.Error
     "No such file or directory"

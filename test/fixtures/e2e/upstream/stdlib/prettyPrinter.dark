@@ -21,8 +21,8 @@ let loc
   (owner: String)
   (modules: List<String>)
   (name: String)
-  : Darklang.LanguageTools.ProgramTypes.PackageLocation =
-  Darklang.LanguageTools.ProgramTypes.PackageLocation
+  : Darklang.LanguageTools.ProgramTypes.ItemLocation =
+  Darklang.LanguageTools.ProgramTypes.ItemLocation
     { owner = owner, modules = modules, name = name }
 
 
@@ -146,7 +146,7 @@ module Collections =
 // Records
 //
 // Fields print in the order the type declares them. They live in a Dict, which iterates
-// alphabetically, so without the reordering `PackageLocation` came out modules/name/owner.
+// alphabetically, so without the reordering `ItemLocation` came out modules/name/owner.
 // ========================================
 module Records =
   // Breaks, because the whole line is measured: the type name in front counts toward the fit. The
@@ -154,14 +154,14 @@ module Records =
   // printed as one 118-column line while reporting that it fitted in 80.
   // @compiler blocked: compiler-gap
   pp (loc "Darklang" [ "Stdlib", "List" ] "map") =
-    "Darklang.LanguageTools.ProgramTypes.PackageLocation {\n  owner: \"Darklang\",\n  modules: [\"Stdlib\", \"List\"],\n  name: \"map\"\n}"
+    "Darklang.LanguageTools.ProgramTypes.ItemLocation {\n  owner: \"Darklang\",\n  modules: [\"Stdlib\", \"List\"],\n  name: \"map\"\n}"
 
   // `List<_>`, not `List<String>`: an empty list carries no element type at runtime, and the printer
   // doesn't consult the field's declared type to recover one. Recorded as-is because it is what happens;
   // the `_` is the same gap that shows up as `Option<_>.None`, and belongs with the type-args work.
   // @compiler blocked: compiler-gap
   pp (loc "Darklang" [] "x") =
-    "Darklang.LanguageTools.ProgramTypes.PackageLocation {\n  owner: \"Darklang\",\n  modules: List<_> [],\n  name: \"x\"\n}"
+    "Darklang.LanguageTools.ProgramTypes.ItemLocation {\n  owner: \"Darklang\",\n  modules: List<_> [],\n  name: \"x\"\n}"
 
 
 // ========================================
@@ -280,4 +280,4 @@ module Options =
     Darklang.SCM.Branch.mainBranchId
     (Darklang.PrettyPrinter.DisplayOptions.atWidth 200)
     (Builtin.reflect (loc "Darklang" [ "Stdlib" ] "map")) =
-    "Darklang.LanguageTools.ProgramTypes.PackageLocation { owner: \"Darklang\", modules: [\"Stdlib\"], name: \"map\" }"
+    "Darklang.LanguageTools.ProgramTypes.ItemLocation { owner: \"Darklang\", modules: [\"Stdlib\"], name: \"map\" }"

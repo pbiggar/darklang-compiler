@@ -9,8 +9,8 @@
 // covered by `Tests.BranchOverlay`.
 
 module Helpers =
-  let loc (modules: List<String>) (name: String) : Darklang.LanguageTools.ProgramTypes.PackageLocation =
-    Darklang.LanguageTools.ProgramTypes.PackageLocation
+  let loc (modules: List<String>) (name: String) : Darklang.LanguageTools.ProgramTypes.ItemLocation =
+    Darklang.LanguageTools.ProgramTypes.ItemLocation
       { owner = "Zz", modules = modules, name = name }
 
   let choice

@@ -176,6 +176,26 @@ let[@warning "-4"] rec checkMatchPattern globals symbols prebound expected
   | WT.MPUnit _ -> literal AST.TUnit C.PUnit
   | WT.MPBool (_, value) -> literal AST.TBool (C.PBool value)
   | WT.MPInt (_, (_, value)) -> literal AST.TInt (C.PBigInt value)
+  | WT.MPInt64 (_, (_, value), suffix) when isBare suffix ->
+      bind
+        (bareIntegerType
+           (Some (WrittenCheckingState.resolve symbols expected))
+           value)
+        (fun typ ->
+          let big = Z.of_int64 value and small = Int64.to_int value in
+          literal typ
+            (match typ with
+            | AST.TInt8 -> C.PInt8Literal small
+            | AST.TUInt8 -> C.PUInt8Literal small
+            | AST.TInt16 -> C.PInt16Literal small
+            | AST.TUInt16 -> C.PUInt16Literal small
+            | AST.TInt32 -> C.PInt32Literal (Int64.to_int32 value)
+            | AST.TUInt32 -> C.PUInt32Literal value
+            | AST.TUInt64 -> C.PUInt64Literal value
+            | AST.TInt128 -> C.PInt128Literal big
+            | AST.TUInt128 -> C.PUInt128Literal big
+            | AST.TInt -> C.PBigInt big
+            | _ -> C.PInt64 value))
   | WT.MPInt64 (_, (_, value), _) -> literal AST.TInt64 (C.PInt64 value)
   | WT.MPInt8 (_, (_, value), _) -> literal AST.TInt8 (C.PInt8Literal value)
   | WT.MPUInt8 (_, (_, value), _) -> literal AST.TUInt8 (C.PUInt8Literal value)

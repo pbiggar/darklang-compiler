@@ -331,7 +331,7 @@ let __stdinKeyRead(state: RawPtr): Stdlib.Cli.Stdin.KeyRead.KeyRead =
     let text = if scalar > 0 then [scalar] else if ready && (key == 10 || key == 13) then [10] else if ready && key == 9 then [9] else [] in
     let (key, mods, text, repeat) = if ready then Stdlib.Cli.__Stdin.__stdinBurst(state, key, scalar, mods, text, 1, 4096, Stdlib.Cli.__Stdin.__stdinMillis() + 40) else (key, mods, text, 1) in
     let repeat = if Stdlib.List.isEmpty(text) then repeat else 1 in
-    Stdlib.Cli.Stdin.KeyRead.KeyRead { key = Stdlib.Cli.__Stdin.__stdinKey(key), modifiers = Stdlib.Cli.Stdin.Modifiers.Modifiers { alt = Stdlib.Int64.bitwiseAnd(mods, 2) != 0, ctrl = Stdlib.Int64.bitwiseAnd(mods, 4) != 0, shift = Stdlib.Int64.bitwiseAnd(mods, 1) != 0 }, keyChar = Stdlib.Cli.__Stdin.__stdinText(text), repeat = repeat }
+    Stdlib.Cli.Stdin.KeyRead.KeyRead { key = Stdlib.Cli.__Stdin.__stdinKey(key), modifiers = Stdlib.Cli.Stdin.Modifiers.Modifiers { alt = Stdlib.Int64.bitwiseAnd(mods, 2) != 0, ctrl = Stdlib.Int64.bitwiseAnd(mods, 4) != 0, shift = Stdlib.Int64.bitwiseAnd(mods, 1) != 0 }, keyChar = Stdlib.Cli.__Stdin.__stdinText(text), repeat = repeat, mouse = Stdlib.Option.Option.None }
 
 // Terminal read mode around `read`: no echo or line editing, Ctrl+C as a byte,
 // SIGWINCH held so __stdinAwait can take it. Both are restored before returning.
@@ -372,7 +372,7 @@ let __stdinRaw<'a>(read: (RawPtr) -> a): a =
 
 let __readKey(): Stdlib.Cli.Stdin.KeyRead.KeyRead =
     if Stdlib.Bool.not(Builtin.__isTerminal(0)) then
-        Stdlib.Cli.Stdin.KeyRead.KeyRead { key = Stdlib.Cli.Stdin.Key.Key.Escape, modifiers = Stdlib.Cli.Stdin.Modifiers.Modifiers { alt = false, ctrl = false, shift = false }, keyChar = "", repeat = 1 }
+        Stdlib.Cli.Stdin.KeyRead.KeyRead { key = Stdlib.Cli.Stdin.Key.Key.Escape, modifiers = Stdlib.Cli.Stdin.Modifiers.Modifiers { alt = false, ctrl = false, shift = false }, keyChar = "", repeat = 1, mouse = Stdlib.Option.Option.None }
     else Stdlib.Cli.__Stdin.__stdinRaw(fun state -> Stdlib.Cli.__Stdin.__stdinKeyRead(state))
 
 // buffered bytes go out first without a syscall; None means the terminal closed.

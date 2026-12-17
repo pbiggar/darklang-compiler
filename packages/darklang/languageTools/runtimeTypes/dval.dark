@@ -51,3 +51,4 @@ type Dval =
   | DApplicable of Applicable
   | DBytes of Bytes
   | DStreamStub of ValueType
+  | DSecret of name: String * key: Uuid

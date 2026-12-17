@@ -1445,8 +1445,8 @@ module Package =
   Stdlib.Json.parse<Result<Int64, String>> "{\"Error\":[\"err message\"]}" = Result
     .Ok(Result.Error "err message")
 
-  Stdlib.Json.serialize<Darklang.LanguageTools.ID> 42L = "42"
-  Stdlib.Json.parse<Darklang.LanguageTools.ID> "42" = Result.Ok 42L
+  Stdlib.Json.serialize<Darklang.LanguageTools.ID> 42UL = "42"
+  Stdlib.Json.parse<Darklang.LanguageTools.ID> "42" = Result.Ok 42UL
 
   Stdlib.Json.serialize<Darklang.LanguageTools.Sign>
     Darklang.LanguageTools.Sign.Positive = "{\"Positive\":[]}"

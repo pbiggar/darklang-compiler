@@ -293,11 +293,11 @@ let nameservers(contents: String): List<String> =
     Stdlib.__DnsWire.__nameserverLines(Stdlib.String.splitOnNewline(contents), [])
 
 let systemHosts(host: String, kind: Int64): Stdlib.Result.Result<List<List<Int64>>, Stdlib.Cli.Posix.Error> =
-    Stdlib.Cli.FileSystem.readFileAsString("/etc/hosts")
+    Stdlib.Cli.File.readText("/etc/hosts")
     |> Stdlib.Result.map(fun contents -> Stdlib.__DnsWire.hosts(contents, host, kind))
 
 let systemNameservers(): Stdlib.Result.Result<List<String>, Stdlib.Cli.Posix.Error> =
-    Stdlib.Cli.FileSystem.readFileAsString("/etc/resolv.conf")
+    Stdlib.Cli.File.readText("/etc/resolv.conf")
     |> Stdlib.Result.map(Stdlib.__DnsWire.nameservers)
 
 type ResolveError =

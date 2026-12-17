@@ -5,8 +5,8 @@ let loc
   (owner: String)
   (modules: List<String>)
   (name: String)
-  : Darklang.LanguageTools.ProgramTypes.PackageLocation =
-  Darklang.LanguageTools.ProgramTypes.PackageLocation
+  : Darklang.LanguageTools.ProgramTypes.ItemLocation =
+  Darklang.LanguageTools.ProgramTypes.ItemLocation
     { owner = owner, modules = modules, name = name }
 
 let ctx
@@ -17,7 +17,7 @@ let ctx
 
 let preferCtx
   (currentModule: List<String>)
-  (preferredLocation: Darklang.LanguageTools.ProgramTypes.PackageLocation)
+  (preferredLocation: Darklang.LanguageTools.ProgramTypes.ItemLocation)
   : Darklang.LanguageTools.PackageManager.PickContext =
   Darklang.LanguageTools.PackageManager.PickContext
     { currentModule = currentModule
@@ -25,8 +25,8 @@ let preferCtx
 
 let pick
   (ctx: Darklang.LanguageTools.PackageManager.PickContext)
-  (locations: List<Darklang.LanguageTools.ProgramTypes.PackageLocation>)
-  : Stdlib.Option.Option<Darklang.LanguageTools.ProgramTypes.PackageLocation> =
+  (locations: List<Darklang.LanguageTools.ProgramTypes.ItemLocation>)
+  : Stdlib.Option.Option<Darklang.LanguageTools.ProgramTypes.ItemLocation> =
   Darklang.LanguageTools.PackageManager.pickLocation ctx locations
 
 let emptyCtx () : Darklang.LanguageTools.PackageManager.PickContext =

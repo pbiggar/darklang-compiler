@@ -4,7 +4,7 @@ module Darklang.Stdlib.Cli.PackageResolutionProbe =
   let renderNotFound () : String = Stdlib.display (Posix.Error.Os (Posix.Errno { os = Posix.Os.Linux, code = 2L }))
   let renderOther () : String = Stdlib.display Posix.Error.InvalidUtf8
   let overwriteBashrc (content: String) : Result.Result<Unit, String> =
-    FileSystem.overwriteFile "$HOME/.bashrc" (Stdlib.String.toBlob content)
+    File.writeText "$HOME/.bashrc" content
     |> Result.mapError (fun e -> Stdlib.display e)
 
 module Darklang.Stdlib.PackageResolutionProbe =

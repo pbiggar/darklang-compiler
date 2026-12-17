@@ -22,17 +22,17 @@ match Stdlib.Cli.Process.run "/definitely/missing/cli-parity" [] with | Error (O
 
 // Argv execution is a process primitive, not shell evaluation. A broken
 // configured shell must not affect an absolute executable.
-match Stdlib.Cli.Process.run "/usr/bin/printf" (["%s", "native argv"]) with | Ok output -> (output.exitCode, output.stdout, output.stderr) | Error error -> (-1L, "", Stdlib.display error) = (0L, "native argv", "") env="SHELL=/definitely/missing"
+match Stdlib.Cli.Process.run "/usr/bin/printf" (["%s", "native argv"]) with | Ok output -> (output.exitCode, output.stdout, output.stderr) | Error error -> (255uy, "", Stdlib.display error) = (0uy, "native argv", "") env="SHELL=/definitely/missing"
 
-let outcome = Stdlib.Cli.execute "printf 'stdout'; printf 'stderr' >&2; exit 7" in (outcome.exitCode, outcome.stdout, outcome.stderr) = (7L, "stdout", "stderr")
+let outcome = Stdlib.Cli.execute "printf 'stdout'; printf 'stderr' >&2; exit 7" in (outcome.exitCode, outcome.stdout, outcome.stderr) = (7uy, "stdout", "stderr")
 
 let outcome = Stdlib.Cli.execute "printf 'x\\n\\n'" in outcome.stdout = "x\n\n"
 
 let outcome = Stdlib.Cli.execute "head -c 100000 /dev/zero; head -c 100000 /dev/zero >&2" in (Stdlib.String.length outcome.stdout, Stdlib.String.length outcome.stderr) = (100000L, 100000L)
 
-let key = Stdlib.Cli.Stdin.KeyRead.KeyRead { key = Stdlib.Cli.Stdin.Key.Key.A, modifiers = Stdlib.Cli.Stdin.Modifiers.Modifiers { alt = true, ctrl = true, shift = true }, keyChar = "A", repeat = 2L } in Stdlib.Cli.Stdin.KeyRead.toString key = stdout="ALT+CTRL+SHIFT+A\n" stderr=""
+let key = Stdlib.Cli.Stdin.KeyRead.KeyRead { key = Stdlib.Cli.Stdin.Key.Key.A, modifiers = Stdlib.Cli.Stdin.Modifiers.Modifiers { alt = true, ctrl = true, shift = true }, keyChar = "A", repeat = 2L, mouse = Stdlib.Option.Option.None } in Stdlib.Cli.Stdin.KeyRead.toString key = stdout="ALT+CTRL+SHIFT+A\n" stderr=""
 
-let key = Stdlib.Cli.Stdin.readKey () in (Stdlib.Cli.Stdin.Key.toString key.key, key.keyChar, key.repeat) = ("Escape", "", 1L)
+let (key, _) = Stdlib.Cli.Stdin.readKey (Stdlib.Cli.Stdin.Input.nothing ()) in (Stdlib.Cli.Stdin.Key.toString key.key, key.keyChar, key.repeat) = ("Escape", "", 1L)
 
 match Stdlib.Cli.Env.get "PATH" with | Some path -> Stdlib.String.length path > 0L | None -> false = true
 
@@ -65,7 +65,7 @@ match Stdlib.Cli.Process.runWithTimeout 0L "true" [] with | Error error -> error
 match Stdlib.Cli.Process.runWithTimeout 5L "/bin/sh" (["-c", "sleep 1"]) with | Error error -> error | Ok _ -> "unexpected" = "Process timed out"
 
 // @compiler xfail compile: "Stdlib.Cli.Process.communicate" class=missing-support reason=upstream-dependency
-let handle = Stdlib.Cli.Process.spawn "read line; printf 'reply:%s\\n' \"$line\"" in let result = Stdlib.Cli.Process.communicate handle "hello" in (result.exitCode, result.stdout, result.stderr) = (0L, "reply:hello\n", "")
+let handle = Stdlib.Cli.Process.spawn "read line; printf 'reply:%s\\n' \"$line\"" in let result = Stdlib.Cli.Process.communicate handle "hello" in (result.exitCode, result.stdout, result.stderr) = (0uy, "reply:hello\n", "")
 
 // communicate waits in bounded polling intervals for an input-driven child,
 // and terminate returns all output accumulated over the handle's lifetime.

@@ -73,6 +73,9 @@ val advancePos : Tokenizer.pos -> string -> int -> Tokenizer.pos
 val splitTrailingRange :
   parserState -> int -> int -> Tokenizer.tokenRange * Tokenizer.tokenRange
 
+val int64Ranges :
+  parserState -> int -> Tokenizer.tokenRange * Tokenizer.tokenRange
+
 val literalTextRanges :
   parserState ->
   int ->
@@ -100,6 +103,9 @@ val tooDeep : parserState -> int -> bool
 val checkBareMinMagnitude : parserState -> int -> unit
 val floatParts : parserState -> int -> float -> string * string
 val exactFloatParts : float -> string * string
+
+val rootCase :
+  WrittenTypes.range -> string -> string -> WrittenTypes.expr list -> WrittenTypes.expr
 
 val float32Literal :
   parserState -> int -> bool -> Tokenizer.tokenRange -> string -> WrittenTypes.expr

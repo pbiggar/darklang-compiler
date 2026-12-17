@@ -1,35 +1,35 @@
 // Filesystem and environment behavior copied from darklang/dark v0.0.35.
 
-let cwd = Stdlib.Cli.FileSystem.currentDirectory () in Stdlib.String.startsWith cwd "/" && Stdlib.Cli.FileSystem.isDirectory cwd = true
+let cwd = (Stdlib.Cli.Dir.current () |> Builtin.unwrap) in Stdlib.String.startsWith cwd "/" && Stdlib.Cli.Dir.exists cwd = true
 
-Stdlib.Cli.FileSystem.pathExists "/definitely/missing/dark-file" = false
+Stdlib.Cli.File.exists "/definitely/missing/dark-file" = false
 
-Stdlib.Cli.FileSystem.isDirectory "." = true
+Stdlib.Cli.Dir.exists "." = true
 
-match Stdlib.Cli.FileSystem.readFile "README.md" with | Ok blob -> (match Stdlib.Blob.toString blob with | Ok text -> Stdlib.String.length text > 0L | Error _ -> false) | Error _ -> false = stdout="true\n" stderr="" isolated=true
+match Stdlib.Cli.File.readBytes "README.md" with | Ok blob -> (match Stdlib.Blob.toString blob with | Ok text -> Stdlib.String.length text > 0L | Error _ -> false) | Error _ -> false = stdout="true\n" stderr="" isolated=true
 
-Stdlib.List.length (Stdlib.Result.withDefault (Stdlib.Cli.FileSystem.listDirectory ".") []) > 0L = true isolated=true
+Stdlib.List.length (Stdlib.Result.withDefault (Stdlib.Cli.Dir.list ".") []) > 0L = true isolated=true
 
-Stdlib.Cli.FileSystem.listDirectory "/definitely/missing/dark-directory" |> Stdlib.Result.mapError Stdlib.display = Error "No such file or directory"
+Stdlib.Cli.Dir.list "/definitely/missing/dark-directory" |> Stdlib.Result.mapError Stdlib.display = Error "No such file or directory"
 
-Stdlib.Cli.FileSystem.readFile "/definitely/missing/dark-file" |> Stdlib.Result.mapError Stdlib.display = Error "No such file or directory"
+Stdlib.Cli.File.readBytes "/definitely/missing/dark-file" |> Stdlib.Result.mapError Stdlib.display = Error "No such file or directory"
 
 // Deleting a directory as a file deterministically fails with the kernel's
 // error, including on root hosts and VMs without /etc/shadow.
-Stdlib.Cli.FileSystem.deleteFile "." |> Stdlib.Result.mapError Stdlib.display = Error "Is a directory"
+Stdlib.Cli.File.delete "." |> Stdlib.Result.mapError Stdlib.display = Error "Is a directory"
 
-Stdlib.Cli.FileSystem.deleteFile "/definitely/missing/dark-file" |> Stdlib.Result.mapError Stdlib.display = Error "No such file or directory"
+Stdlib.Cli.File.delete "/definitely/missing/dark-file" |> Stdlib.Result.mapError Stdlib.display = Error "No such file or directory"
 
 
-let root = Stdlib.Cli.Env.getOr "TMPDIR" "." in let path = $"{root}/dark-filesystem-roundtrip-{Stdlib.Int64.toString (Stdlib.Cli.Sys.currentPid ())}" in let written = Stdlib.Cli.FileSystem.overwriteFile path (Stdlib.Blob.fromString "one") in let appended = Stdlib.Cli.FileSystem.appendToFile path "-two" in let read = Stdlib.Cli.FileSystem.readFile path in let content = match (written, appended, read) with | (Ok (()), Ok (()), Ok blob) -> Stdlib.Blob.toString blob | _ -> Error "file operation failed" in let deleted = Stdlib.Cli.FileSystem.deleteFile path in if Stdlib.Cli.FileSystem.pathExists path then Error "delete failed" else content = Ok "one-two" isolated=true
+let root = Stdlib.Cli.Env.getOr "TMPDIR" "." in let path = $"{root}/dark-filesystem-roundtrip-{Stdlib.Int64.toString (Stdlib.Cli.Sys.currentPid ())}" in let written = Stdlib.Cli.File.writeBytes path (Stdlib.Blob.fromString "one") in let appended = Stdlib.Cli.File.appendText path "-two" in let read = Stdlib.Cli.File.readBytes path in let content = match (written, appended, read) with | (Ok (()), Ok (()), Ok blob) -> Stdlib.Blob.toString blob | _ -> Error "file operation failed" in let deleted = Stdlib.Cli.File.delete path in if Stdlib.Cli.File.exists path then Error "delete failed" else content = Ok "one-two" isolated=true
 
-Stdlib.Cli.Dir.withTemp (fun root -> Stdlib.Cli.FileSystem.writeFile $"{root}/recursive/nested/value" (Stdlib.Blob.fromString "recursive") == Ok (())) = Ok true isolated=true
+Stdlib.Cli.Dir.withTemp (fun root -> Stdlib.Cli.File.writeBytes $"{root}/missing/value" (Stdlib.Blob.fromString "recursive") |> Stdlib.Result.mapError Stdlib.display) = Ok (Error "No such file or directory") isolated=true
 
-Stdlib.Cli.Dir.withTemp (fun root -> let segment = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" in Stdlib.Cli.FileSystem.writeFile $"{root}/long/{segment}/{segment}/{segment}/value" (Stdlib.Blob.fromString "long") == Ok (())) = Ok true isolated=true
+Stdlib.Cli.Dir.withTemp (fun root -> let segment = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" in let dir = $"{root}/long/{segment}/{segment}/{segment}" in (Stdlib.Cli.Dir.createRecursive dir, Stdlib.Cli.File.writeBytes $"{dir}/value" (Stdlib.Blob.fromString "long")) == (Ok (), Ok ())) = Ok true isolated=true
 
-Stdlib.Cli.FileSystem.isDirectoryAtPath "." "src" = true
+Stdlib.Cli.Dir.exists "./src" = true
 
-Stdlib.List.contains (Stdlib.Cli.FileSystem.getDirectoryContents ".") "src" = true
+Stdlib.List.contains ((Stdlib.Result.withDefault (Stdlib.Cli.Dir.list ".") [])) "src" = true
 
 Stdlib.Cli.Env.getOr "DARK_ENV_MISSING_VALUE" "fallback" = "fallback"
 
