@@ -22,23 +22,23 @@ parser:
   partial: 1
   supported: 30
 builtins:
-  missing: 87
-  present: 52
+  missing: 88
+  present: 51
   unassessed: 233
 dispositions:
   packages:
-    blocked: 2658
+    blocked: 2659
     excluded: 5
     replace: 36
-    run: 2213
+    run: 2212
   stdlib:
-    blocked: 674
-    replace: 376
-    run: 1757
+    blocked: 679
+    replace: 380
+    run: 1748
   tests:
     blocked: 28
-    run: 1853
-    xfail: 1680
+    run: 1847
+    xfail: 1686
 reasons:
   packages:
     aot-type-error: 10
@@ -50,9 +50,9 @@ reasons:
     runtime-reflection: 5
     test-counter: 1
     test-diagnostics: 1
-    upstream-dependency: 2585
+    upstream-dependency: 2586
   stdlib:
-    builtin: 191
+    builtin: 195
     compiler-contract: 10
     compiler-gap: 13
     compiler-timeout: 1
@@ -62,7 +62,7 @@ reasons:
     representation: 25
     test-counter: 2
     test-diagnostics: 2
-    upstream-dependency: 166
+    upstream-dependency: 171
   tests:
     aot-arity-error: 11
     aot-invalid-field: 5
@@ -78,7 +78,7 @@ reasons:
     interpreter-fixture: 3
     test-counter: 7
     upstream-bug: 22
-    upstream-dependency: 1298
+    upstream-dependency: 1304
 expected_failures:
   aot-rejection:
     phases:
@@ -119,13 +119,13 @@ expected_failures:
       upstream/packages/darklang/tests/stdlib/string.dark: 3
   missing-support:
     phases:
-      compile: 1416
+      compile: 1422
       runtime: 66
     reasons:
       compiler-gap: 182
       interpreter-fixture: 1
       test-counter: 7
-      upstream-dependency: 1292
+      upstream-dependency: 1298
     sources:
       upstream/packages/darklang/tests/cli/authoring.dark: 2
       upstream/packages/darklang/tests/cli/bashrc.dark: 2
@@ -281,7 +281,7 @@ expected_failures:
       upstream/packages/darklang/tests/stdlib/cli/dir.dark: 1
       upstream/packages/darklang/tests/stdlib/cli/file.dark: 4
       upstream/packages/darklang/tests/stdlib/cli/posix.dark: 1
-      upstream/packages/darklang/tests/stdlib/cli/process.dark: 3
+      upstream/packages/darklang/tests/stdlib/cli/process.dark: 9
       upstream/packages/darklang/tests/stdlib/cli/widgets.dark: 6
       upstream/packages/darklang/tests/stdlib/crypto.dark: 5
       upstream/packages/darklang/tests/stdlib/dateTime.dark: 32

@@ -273,6 +273,7 @@ packages/darklang/stdlib/cli/stdin/keyRead.dark
 packages/darklang/stdlib/cli/stdin/reader.dark
 packages/darklang/stdlib/cli/__stdin.dark
 packages/darklang/stdlib/cli/stdin.dark
+packages/darklang/stdlib/cli/process.dark
 packages/darklang/stdlib/altJson.dark
 packages/darklang/languageTools/common.dark
 packages/darklang/stdlib/json/parseError/jsonPath/part.dark

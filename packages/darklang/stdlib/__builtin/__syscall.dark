@@ -50,8 +50,9 @@ let stdoutWriteBytes(bytes: Blob): Unit =
         | Error(errno) -> if errno == 4 then Builtin.stdoutWriteBytes(bytes) else ()
 
 let syscallClose(fd: Int): Stdlib.Result.Result<Unit, Int64> =
-    Builtin.__syscallUnitResult(
-        Stdlib.Cli.__Posix.__close(Builtin.__posixInt32(fd)))
+    let fd = Builtin.__posixInt32(fd) in
+    let _ = Builtin.__childForget(fd, 1) in
+    Builtin.__syscallUnitResult(Stdlib.Cli.__Posix.__close(fd))
 
 let syscallLseek(fd: Int, offset: Int64, whence: Int64): Stdlib.Result.Result<Int64, Int64> =
     Builtin.__syscallInt64Result(

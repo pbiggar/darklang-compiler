@@ -48,17 +48,19 @@ Darwin host; cross-compilation alone does not validate it.
 
 Process capture, partial writes, simultaneous stdout/stderr draining, output
 limits, deadlines, UTF-8 conversion, and interactive history now live in shared
-private `Cli.Process.__child*` helpers. The runtime leaves launch argv directly, expose
-owned pipe descriptors, supervise only their own child, and own two opaque byte
-cells. They do not implement capture loops or text decoding. Closing resources
-is always permitted for cleanup; other uses recheck retained process authority.
-Child waiting releases the ownership lease before blocking so cleanup can kill
-and unblock it. Execution teardown disposes unreleased handles and byte cells.
+private `Cli.Process.__child*` helpers. The runtime leaves are four: `runtimeChildStart`
+launches argv directly and returns the child with its pipe descriptors,
+`runtimeChildWait` reports the exit (blocking or not), `runtimeChildKill` and
+`runtimeChildClose`. A pipe is closed with `syscallClose`; the child record then
+forgets it, so `runtimeChildClose` never closes a reused number. They do not
+implement capture loops or text decoding. Closing resources is always permitted
+for cleanup; other uses recheck retained process authority. Child waiting releases
+the ownership lease before blocking so cleanup can kill and unblock it. Execution
+teardown disposes unreleased handles.
 
-The two history cells remain necessary for the existing opaque integer
-ProcessHandle API: communicate returns each new response, while terminate returns
-the accumulated history across earlier calls. An immutable local accumulator
-cannot persist between those calls without changing the public handle contract.
+Interactive history lives in the Dark `ProcessHandle`: `communicate` returns the
+next handle with its response. The pinned `communicate`/`terminate` still use the
+opaque integer handle and history cells, so they are blocked until the next re-pin.
 Builtin names stay `syscallX`/`runtimeX`; Builtins are already private.
 
 The interpreter uses .NET's process supervisor, never raw waitpid on its children.

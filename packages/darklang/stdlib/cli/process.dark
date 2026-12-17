@@ -1,0 +1,70 @@
+// The pinned child helpers over runtimeChildStart's pipes and runtimeChildWait.
+module Darklang.Stdlib.Cli.Process
+
+let __childStart(
+  program: String,
+  args: List<String>,
+  stdio: Stdlib.Cli.Process.Stdio)
+  : Stdlib.Result.Result<BigInt, Stdlib.Cli.Posix.Error> =
+  let inheritTerminal =
+    match stdio with
+    | Capture -> false
+    | Inherit -> true
+
+  match Builtin.runtimeChildStart(program, args, inheritTerminal) with
+  | Ok((child, _)) -> Ok(child)
+  | Error(e) -> Error(Stdlib.Cli.Posix.__fromErrno(e))
+
+
+let __childPollChild(child: BigInt): Stdlib.Result.Result<Stdlib.Option.Option<Int64>, Stdlib.Cli.Posix.Error> =
+  match Builtin.runtimeChildWait(child, false) with
+  | Error(4) -> Stdlib.Cli.Process.__childPollChild(child)
+  | Error(e) -> Error(Stdlib.Cli.Posix.__fromErrno(e))
+  | Ok(status) -> Ok(status)
+
+
+let __childWaitChild(child: BigInt): Stdlib.Result.Result<Int64, Stdlib.Cli.Posix.Error> =
+  match Builtin.runtimeChildWait(child, true) with
+  | Error(4) -> Stdlib.Cli.Process.__childWaitChild(child)
+  | Error(e) -> Error(Stdlib.Cli.Posix.__fromErrno(e))
+  | Ok(Some(code)) -> Ok(code)
+  | Ok(None) -> Error(Stdlib.Cli.Posix.Error.BadKernelReply)
+
+
+let __childRun(
+  program: String,
+  args: List<String>,
+  timeoutMs: Stdlib.Option.Option<Int64>)
+  : Stdlib.Result.Result<(Int64 * Bytes * Bytes), Stdlib.Cli.Posix.Error> =
+  match Builtin.runtimeChildStart(program, args, false) with
+  | Error(e) -> Error(Stdlib.Cli.Posix.__fromErrno(e))
+  | Ok((child, ports)) ->
+    let result =
+      match ports with
+      | [ stdin, stdout, stderr ] ->
+        let closed =
+          match Builtin.syscallClose(stdin) with
+          | Error(4) -> Ok(())
+          | Error(e) -> Error(Stdlib.Cli.Posix.__fromErrno(e))
+          | Ok(_) -> Ok(())
+
+        match closed with
+        | Error(e) -> Error(e)
+        | Ok(_) ->
+          let deadline =
+            match timeoutMs with
+            | None -> None
+            | Some(ms) -> Some(Stdlib.DateTime.__monotonicMilliseconds() + ms)
+
+          Stdlib.Cli.Process.__childCapture(
+            child,
+            Stdlib.Cli.Posix.Fd { __fd = stdout },
+            Stdlib.Cli.Posix.Fd { __fd = stderr },
+            deadline,
+            Stdlib.Cli.Process.__childEmpty(),
+            Stdlib.Cli.Process.__childEmpty(),
+            false,
+            false)
+      | _ -> Error(Stdlib.Cli.Posix.Error.BadKernelReply)
+
+    Stdlib.Cli.Process.__childFinish(child, result)
