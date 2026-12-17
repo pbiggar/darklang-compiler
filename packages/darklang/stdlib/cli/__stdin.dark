@@ -432,6 +432,9 @@ let __secretLoop(chunks: List<String>): String =
 // syscallPoll and ioTerminalMode: one wait on a descriptor, and the terminal's mode.
 // State words 88..120 hold what raw mode changed: 88 set once saved, 96 the input flags, 104 the
 // local flags, 112 VMIN and VTIME, 120 the signal mask from before SIGWINCH was held.
+// The terminal block at 512 (TerminalState) is what the runtime puts back when the program ends:
+// the whole mode from before raw at 0 and its descriptor at 128; the exit bytes' descriptor at
+// 136, their length at 144 and the bytes from 512.
 
 // >0 ready, 0 timed out, <0 errno
 let __ioReady(fd: Int64, milliseconds: Int64): Int64 =
@@ -491,7 +494,20 @@ let __ioFlags(termios: RawPtr, before: RawPtr, mac: Bool, input: Int64, local: I
     let _ = __raw_write_byte(termios, vmin, Stdlib.Int64.bitwiseAnd(cc, 255)) in
     __raw_write_byte(termios, vtime, cc / 256)
 
-let __ioTerminalMode(fd: Int64, raw: Bool): Stdlib.Result.Result<Unit, Int64> =
+// The bytes to write to <fd> when the program ends, in place of any before; empty for none.
+// The length goes last, so a signal on the way writes nothing rather than half.
+let __ioAtExit(fd: Int64, bytes: Blob): Stdlib.Result.Result<Unit, Int64> =
+    let length = Stdlib.Blob.__byteLength(bytes) in
+    if length > 512 then Error(7)
+    else
+        let terminal = Builtin.__stdinState(512) in
+        let _ = __raw_write_word(terminal, 144, 0) in
+        let _ = Stdlib.Blob.__copyRange(__blob_to_rawptr(bytes), 16, terminal, 512, length) in
+        let _ = __raw_write_word(terminal, 136, fd) in
+        let _ = __raw_write_word(terminal, 144, length) in
+        Ok()
+
+let __ioSetMode(fd: Int64, raw: Bool): Stdlib.Result.Result<Unit, Int64> =
     let fd = Builtin.__posixWidth32(fd) in
     let mac = Stdlib.Cli.__Posix.__mac() in
     let state = Builtin.__stdinState(0) in
@@ -519,6 +535,9 @@ let __ioTerminalMode(fd: Int64, raw: Bool): Stdlib.Result.Result<Unit, Int64> =
                     let _ = __raw_write_word(previous, 0, 0) in
                     let _ = Stdlib.__Network.__signalBlock(mask, previous) in
                     let _ = __raw_write_word(state, 120, Stdlib.Cli.__Stdin.__stdinWord(previous, 0)) in
+                    let terminal = Builtin.__stdinState(512) in
+                    let _ = Stdlib.Blob.__copyBytes(before, terminal, 0, 128) in
+                    let _ = __raw_write_word(terminal, 128, fd) in
                     let _ = __mapped_free(mask) in
                     let _ = __mapped_free(previous) in
                     __raw_write_word(state, 88, 1) in
@@ -537,3 +556,12 @@ let __ioTerminalMode(fd: Int64, raw: Bool): Stdlib.Result.Result<Unit, Int64> =
     let _ = __mapped_free(termios) in
     let _ = __mapped_free(before) in
     result
+
+let __ioTerminalMode(fd: Int64, raw: Bool, atExit: Stdlib.Option.Option<Blob>): Stdlib.Result.Result<Unit, Int64> =
+    let stored =
+        match atExit with
+        | Some(bytes) -> Stdlib.Cli.__Stdin.__ioAtExit(fd, bytes)
+        | None -> Ok() in
+    match stored with
+    | Ok(_) -> Stdlib.Cli.__Stdin.__ioSetMode(fd, raw)
+    | Error(errno) -> Error(errno)

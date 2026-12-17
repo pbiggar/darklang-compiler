@@ -59,6 +59,7 @@ val maxBufferBytes : int64
 val freeListSlot : Symbolic.reg -> int -> Symbolic.instr list
 val heapOverflowLabelPrefix : string
 val runtimeErrorHelperLabel : string
+val terminalRestoreLabel : string
 val listRefCountIncHelperLabel : string
 val listRefCountDecHelperLabel : string
 val plannedGenericRefCountDecHelperLabelPrefix : string

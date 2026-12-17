@@ -15,6 +15,8 @@ val freeListSize : int
 val largeBufferHeadOffset : int
 val processTableOffset : int
 val processTableSize : int
+val stdinStateOffset : int
+val stdinStateSize : int
 val maxFreeListPayload : int
 val emitStringLiteral : X86_64.reg -> string -> X86_64.instr list
 val emitStringLiteralNoRefCount : X86_64.reg -> string -> X86_64.instr list
@@ -31,6 +33,7 @@ val genPrintChars : char list -> X86_64.instr list
 val genExitSyscall : X86_64.instr list
 val oomHandlerLabel : string
 val runtimeErrorHandlerLabel : string
+val terminalRestoreLabel : string
 val genOomJump : unit -> X86_64.instr list
 val genOomHandler : unit -> X86_64.instr list
 

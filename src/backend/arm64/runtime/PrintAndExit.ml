@@ -468,6 +468,7 @@ let generatePrintFloat (target : ARM64.targetConfig) =
 let generateExit (target : ARM64.targetConfig) =
   let syscalls = ARM64.targetSyscalls target in
   [
+    ARM64.BL ARM64CodeGenTypes.terminalRestoreLabel;
     ARM64.MOVZ (ARM64.X0, 0, 0);
     ARM64.MOVZ
       (syscalls.ARM64.syscallRegister, syscalls.ARM64.numbers.Platform.exit, 0);

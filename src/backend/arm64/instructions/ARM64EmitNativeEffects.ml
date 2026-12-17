@@ -680,6 +680,7 @@ let emitCliNative (ctx : codeGenContext) (dest : LIR.reg)
                   loads
                   @ (if profiling ctx then ARM64Profile.finishHook else [])
                   @ [
+                      Symbolic.BL terminalRestoreLabel;
                       Symbolic.MOVZ
                         ( syscalls.ARM64.syscallRegister,
                           syscalls.ARM64.numbers.Platform.exit,
@@ -1383,12 +1384,17 @@ let emitCliNative (ctx : codeGenContext) (dest : LIR.reg)
           | _ -> Error "CLI getenv expects exactly one name")
       | LIR.StdinState -> (
           match args with
-          | [ LIR.Imm offset ] when offset = 0L || offset = 128L ->
+          | [ LIR.Imm offset ]
+            when offset = 0L || offset = 128L
+                 || offset = Int64.of_int TerminalState.offset ->
               Ok
                 (loadImmediate destReg
                    (Int64.of_int (stdinStateOffset + Int64.to_int offset))
                 @ [ Symbolic.ADD_reg (destReg, Symbolic.X27, destReg) ])
-          | _ -> Error "StdinState expects a fixed state or input-buffer offset"
+          | _ ->
+              Error
+                "StdinState expects a fixed state, input-buffer or terminal \
+                 offset"
           )
       | LIR.GetEnvironmentPacked -> Ok (emitEnvironmentPacked ctx destReg)
       | LIR.Kill -> (

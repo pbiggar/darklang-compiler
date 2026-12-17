@@ -257,6 +257,10 @@ let largeBufferHeadOffset = freeListSize
 let processTableOffset = add largeBufferHeadOffset 8
 let processTableSize = 4096
 
+(* Stdin state: the reader's, then the terminal's (TerminalState). *)
+let stdinStateOffset = processTableOffset + processTableSize
+let stdinStateSize = TerminalState.offset + TerminalState.size
+
 (*
    Max payload size class for free list reuse (freeListSize - 8)
 *)
@@ -307,7 +311,7 @@ let heapReserveBytes = Int64.shift_left 1L 32
 let maxBufferBytes = 0x7FFF0000L
 
 (* The runtime table keeps the end of the granted reservation. *)
-let heapEndOffset = processTableOffset + processTableSize + 512 + 8192
+let heapEndOffset = stdinStateOffset + stdinStateSize + 8192
 let heapStartOffset = heapEndOffset + 8
 let loadHeapEnd reg = X86_64.MOV_load (reg, freeListBase, Int32.of_int heapEndOffset)
 
@@ -376,6 +380,10 @@ let genExitSyscall =
 let oomHandlerLabel = "__heap_oom"
 let runtimeErrorHandlerLabel = "__dark_runtime_error"
 
+(* X64Process.generateTerminalRuntime: the terminal back as the program found
+   it, before an exit or an error message. Preserves every register. *)
+let terminalRestoreLabel = "__dark_terminal_restore"
+
 (*
    Generate a jump to the shared OOM handler
 *)
@@ -396,6 +404,7 @@ let genOomHandler () =
 let genRuntimeErrorHandler ?(first = []) () =
   [ X86_64.Label runtimeErrorHandlerLabel ]
   @ first
+  @ [ X86_64.CALL terminalRestoreLabel ]
   @ [
     X86_64.MOV_load (X86_64.RDX, X86_64.R8, 8l);
     X86_64.LEA (X86_64.RSI, X86_64.R8, 16l);
