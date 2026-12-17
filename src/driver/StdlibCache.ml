@@ -10,9 +10,44 @@ let targetName = function
   | Platform.ARM64Backend Platform.LinuxARM64 -> "linux-arm64"
   | Platform.ARM64Backend Platform.MacOSARM64 -> "macos-arm64"
 
-let executableDigest () =
-  try Some (Digest.to_hex (Digest.file Sys.executable_name))
-  with Sys_error _ -> None
+(* Hashing the executable costs more than the rest of a small compile, so
+   the digest is kept next to the cache under the executable's identity
+   (inode, size, modification time); any rebuild changes that. *)
+let executableDigest directory =
+  try
+    let stat = Unix.stat Sys.executable_name in
+    let identity =
+      Printf.sprintf "%d %d %d %.9f" stat.Unix.st_dev stat.Unix.st_ino
+        stat.Unix.st_size stat.Unix.st_mtime
+    in
+    let memo = Filename.concat directory "executable.digest" in
+    let remembered =
+      try
+        match
+          In_channel.with_open_bin memo In_channel.input_all
+          |> String.split_on_char '\n'
+        with
+        | [ known; digest; "" ]
+          when known = identity && String.length digest = 32 ->
+            Some digest
+        | _ -> None
+      with Sys_error _ -> None
+    in
+    match remembered with
+    | Some digest -> Some digest
+    | None ->
+        let digest = Digest.to_hex (Digest.file Sys.executable_name) in
+        (try
+           let temporary, channel =
+             Filename.open_temp_file ~mode:[ Open_binary ] ~temp_dir:directory
+               "digest-" ".partial"
+           in
+           output_string channel (identity ^ "\n" ^ digest ^ "\n");
+           close_out channel;
+           Sys.rename temporary memo
+         with Sys_error _ -> ());
+        Some digest
+  with Sys_error _ | Unix.Unix_error _ -> None
 
 let cachePath directory target digest =
   Filename.concat directory
@@ -180,20 +215,25 @@ let buildStdlib ~directory ?(progress = fun _ -> ()) target =
     if Result.is_ok built then progress (Ready { cached = false });
     built
   in
-  match (directory, executableDigest ()) with
-  | None, _ | _, None -> build ()
-  | Some directory, Some digest -> (
-      let path = cachePath directory target digest in
-      let underLock lock =
-        match read path with
-        | Some stdlib -> cached stdlib
-        | None ->
-            removePartials directory;
-            build ~lock ~path ()
-      in
-      match read path with
-      | Some stdlib -> cached stdlib
-      | None -> (
-          match withLock directory progress underLock with
-          | Some built -> built
-          | None -> build ()))
+  match directory with
+  | None -> build ()
+  | Some directory -> (
+      (try createDirectory directory
+       with Unix.Unix_error _ | Sys_error _ -> ());
+      match executableDigest directory with
+      | None -> build ()
+      | Some digest -> (
+          let path = cachePath directory target digest in
+          let underLock lock =
+            match read path with
+            | Some stdlib -> cached stdlib
+            | None ->
+                removePartials directory;
+                build ~lock ~path ()
+          in
+          match read path with
+          | Some stdlib -> cached stdlib
+          | None -> (
+              match withLock directory progress underLock with
+              | Some built -> built
+              | None -> build ())))
