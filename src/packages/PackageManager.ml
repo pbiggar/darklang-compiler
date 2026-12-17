@@ -304,46 +304,7 @@ let locationName element =
       String.concat "." ((owner :: modules) @ [ leaf ])
   | _ -> Error ("Invalid package location: " ^ Yojson.Raw.to_string element)
 
-(* The interpreter's own `__` helpers (`Darklang.Stdlib.Url.__escapesOk`)
-   arrive with the hosted code that calls them, but `__` names are refused
-   in user code here, to keep it off the compiler's internal helpers. A
-   hosted name's `__` segments are rendered as `pkg'__…` (or `Pkg'__…` for a
-   type), which no written
-   name can collide with, both where it is declared and where it is called. *)
-let publicName name =
-  String.split_on_char '.' name
-  |> List.map (fun segment ->
-      if String.length segment >= 2 && String.sub segment 0 2 = "__" then
-        (* A type or module keeps its capital (`Pkg'__ChildBuffer`), so it
-           still reads as one. *)
-        let capital =
-          String.length segment > 2
-          && Char.uppercase_ascii segment.[2] = segment.[2]
-          && Char.lowercase_ascii segment.[2] <> segment.[2]
-        in
-        (if capital then "Pkg'" else "pkg'") ^ segment
-      else segment)
-  |> String.concat "."
-
-let hasInternalSegment name = publicName name <> name
-
-(* The interpreter's name for a hosted `pkg'__` name. *)
-let interpreterName name =
-  String.split_on_char '.' name
-  |> List.map (fun segment ->
-      match String.index_opt segment '\'' with
-      | Some index
-        when (String.sub segment 0 index = "pkg" || String.sub segment 0 index = "Pkg")
-             && String.length segment > index + 2
-             && String.sub segment (index + 1) 2 = "__" ->
-          String.sub segment (index + 1) (String.length segment - index - 1)
-      | _ -> segment)
-  |> String.concat "."
-
-let rec resolvedName element =
-  Result.map publicName (resolvedNameAsWritten element)
-
-and resolvedNameAsWritten element =
+let resolvedName element =
   let writtenBuiltin =
     match Option.map arrayItems (tryField "originalName" element) with
     | Some [ owner; name ] -> (
@@ -908,7 +869,7 @@ let rec renderExpr parameters selfName element =
             Ok (List.nth parameters index)
           else Error ("Invalid package argument index " ^ string_of_int index)
       | None -> Error "Invalid package argument index")
-  | "ESelf", [ _ ] -> Ok (publicName selfName)
+  | "ESelf", [ _ ] -> Ok selfName
   | "EFnName", [ _; name ] | "EFnName", [ _; name; _ ] | "EValue", [ _; name ]
     ->
       uncalled name
@@ -1332,8 +1293,7 @@ let renderEntity entity =
         match List.rev parts with
         | [] | [ _ ] -> Error ("Invalid package location " ^ entity.location)
         | leaf :: reversedModule -> (
-            let leaf = publicName leaf in
-            let moduleName = publicName (String.concat "." (List.rev reversedModule)) in
+            let moduleName = String.concat "." (List.rev reversedModule) in
             let prefix body =
               {
                 name = "package:" ^ entity.location ^ "@" ^ entity.hash;
@@ -1697,13 +1657,6 @@ let resolveNames config resolutionEnv knownTraits names =
             if String.starts_with ~prefix:"Stdlib." name then
               Some ("Darklang." ^ name)
             else None)
-          names
-      (* A `pkg'__` name (a --check of an interpreter helper) is fetched
-         under the interpreter's `__` name. *)
-      @ List.filter_map
-          (fun name ->
-            let original = interpreterName name in
-            if original <> name then Some original else None)
           names)
   in
   let client = PackageIO.create () in
@@ -1898,10 +1851,11 @@ let resolveNames config resolutionEnv knownTraits names =
                 let next =
                   List.filter_map
                     (fun (hash, name) ->
-                      (* A hosted `__` helper is fetched even when the
-                         compiler has one of the same name: it is rendered
-                         under its `pkg'` name. *)
-                      if isKnownName name && not (hasInternalSegment name) then None
+                      (* A name the compiler defines is left to it, `__`
+                         helpers included: one only darkc declares is then
+                         a compile error in the hosted code, not a silent
+                         stand-in. *)
+                      if isKnownName name then None
                       else Some (None, hash, Some name))
                     dependencies
                 in
@@ -2119,9 +2073,9 @@ let resolveNames config resolutionEnv knownTraits names =
         ResultList.mapResults
           (fun (name, target) ->
             let parts = String.split_on_char '.' name in
-            let leaf = publicName (List.hd (List.rev parts)) in
+            let leaf = List.hd (List.rev parts) in
             let moduleName =
-              publicName (String.concat "." (List.rev (List.tl (List.rev parts))))
+              String.concat "." (List.rev (List.tl (List.rev parts)))
             in
             if target.kind = PackageFunction then
               renderEntity { target with location = name }
@@ -2131,7 +2085,7 @@ let resolveNames config resolutionEnv knownTraits names =
                   name = "package:" ^ name ^ "@" ^ target.hash;
                   source =
                     "module " ^ moduleName ^ "\nval " ^ leaf ^ " = "
-                    ^ publicName target.location;
+                    ^ target.location;
                 }
             else
             let* types =
@@ -2150,7 +2104,7 @@ let resolveNames config resolutionEnv knownTraits names =
                 name = "package:" ^ name ^ "@" ^ target.hash;
                 source =
                   "module " ^ moduleName ^ "\ntype " ^ leaf ^ types ^ " = "
-                  ^ publicName target.location ^ types;
+                  ^ target.location ^ types;
               })
           aliases
       in
@@ -2198,14 +2152,13 @@ let entryFunction config hash =
                   | Some typ -> renderType typ
                   | None -> Error ("Invalid fn return type for " ^ hash)
                 in
-                Ok (Some (publicName entity.location, parameters, returnType))
+                Ok (Some (entity.location, parameters, returnType))
           with ex -> Error ("Invalid package fn " ^ hash ^ ": " ^ message ex)))
 
 type root = Hash of string | Name of string
 
 (* Spelled as the checker spells an item, with `Stdlib.` under its owner. *)
 let canonicalName name =
-  let name = publicName name in
   if String.starts_with ~prefix:"Stdlib." name then "Darklang." ^ name
   else name
 
@@ -2214,8 +2167,7 @@ let canonicalName name =
    reads only answers the compile already fetched. *)
 let callPath config resolutionEnv root target =
   let known name =
-    (not (hasInternalSegment name))
-    && List.exists
+    List.exists
          (fun context ->
            Result.is_ok (NameResolution.resolve context name resolutionEnv))
          [ NameResolution.Type; NameResolution.Callable; NameResolution.Value ]
@@ -2243,7 +2195,7 @@ let callPath config resolutionEnv root target =
                 | Ok (Found json) -> Result.to_option (parseHashJson json)
                 | _ -> None)
               (List.concat_map
-                 (fun kind -> [ (kind, interpreterName name); (kind, canonicalName (interpreterName name)) ])
+                 (fun kind -> [ (kind, name); (kind, canonicalName name) ])
                  [ PackageFunction; PackageValue ])
       in
       let rec walk budget visited = function
@@ -2256,7 +2208,7 @@ let callPath config resolutionEnv root target =
             match located hash with
             | None -> walk (budget - 1) visited rest
             | Some entity ->
-                let reversed = (publicName entity.location, hash) :: reversed in
+                let reversed = (entity.location, hash) :: reversed in
                 if canonicalName entity.location = target then
                   Some (List.rev reversed)
                 else

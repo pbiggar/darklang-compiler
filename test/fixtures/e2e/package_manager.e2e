@@ -1,3 +1,4 @@
 // Hosted package declarations are resolved and compiled with the requesting program.
 
 Darklang.Test.returnsInt () = stdout="5z\n" stderr=""
+Darklang.Test.__returnsSix () = stdout="6z\n" stderr=""
