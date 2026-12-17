@@ -249,15 +249,15 @@ let emitCliNative (ctx : codeGenContext) (dest : LIR.reg)
       | LIR.PosixSetAttributesAt | LIR.PosixSymlinkAt | LIR.PosixReadlinkAt
       | LIR.PosixAccessAt | LIR.PosixFlock | LIR.PosixGetDents | LIR.PosixIoctl
       | LIR.PosixProcInfo | LIR.PosixCopyFileRange | LIR.PosixFtruncate
-      | LIR.PosixFchmod | LIR.PosixFstat | LIR.PosixPread | LIR.PosixPwrite
-      | LIR.PosixFclonefileat | LIR.PosixGetentropy | LIR.PosixUname
-      | LIR.PosixSysctl | LIR.PosixSchedGetaffinity | LIR.PosixFcntlGetPath
-      | LIR.PosixClockGettime | LIR.PosixGettimeofday | LIR.PosixNanosleep
-      | LIR.PosixMachTimebaseInfo | LIR.PosixInotifyInit1
+      | LIR.PosixFsync | LIR.PosixFchmod | LIR.PosixFstat | LIR.PosixPread
+      | LIR.PosixPwrite | LIR.PosixFclonefileat | LIR.PosixGetentropy
+      | LIR.PosixUname | LIR.PosixSysctl | LIR.PosixSchedGetaffinity
+      | LIR.PosixFcntlGetPath | LIR.PosixClockGettime | LIR.PosixGettimeofday
+      | LIR.PosixNanosleep | LIR.PosixMachTimebaseInfo | LIR.PosixInotifyInit1
       | LIR.PosixInotifyAddWatch | LIR.PosixPpoll | LIR.PosixPollDarwin
       | LIR.PosixKqueue | LIR.PosixKeventVnode | LIR.PosixWait4 | LIR.PosixClone
-      | LIR.PosixPipe2 | LIR.PosixPrctl | LIR.PosixGetppid
-      | LIR.ChildLaunch -> (
+      | LIR.PosixPipe2 | LIR.PosixPrctl | LIR.PosixGetppid | LIR.ChildLaunch
+        -> (
           let number, arity =
             match operation with
             | LIR.ChildLaunch -> (Some 0, 4)
@@ -386,6 +386,11 @@ let emitCliNative (ctx : codeGenContext) (dest : LIR.reg)
                   | Platform.Linux -> Some 46
                   | Platform.MacOS -> Some 153),
                   2 )
+            | LIR.PosixFsync ->
+                ( (match ARM64.targetOS ctx.target with
+                  | Platform.Linux -> Some 82
+                  | Platform.MacOS -> Some 95),
+                  1 )
             | LIR.PosixFchmod ->
                 ( (match ARM64.targetOS ctx.target with
                   | Platform.Linux -> Some 52

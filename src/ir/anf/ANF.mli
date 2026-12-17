@@ -113,6 +113,7 @@ type cliOperation =
   | PosixProcInfo
   | PosixCopyFileRange
   | PosixFtruncate
+  | PosixFsync
   | PosixFchmod
   | PosixFstat
   | PosixPread

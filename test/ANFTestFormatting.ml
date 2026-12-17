@@ -374,6 +374,7 @@ and aNF_cliOperation (value : ANF.cliOperation) =
   | ANF.PosixProcInfo -> union "CliOperation" "PosixProcInfo" []
   | ANF.PosixCopyFileRange -> union "CliOperation" "PosixCopyFileRange" []
   | ANF.PosixFtruncate -> union "CliOperation" "PosixFtruncate" []
+  | ANF.PosixFsync -> union "CliOperation" "PosixFsync" []
   | ANF.PosixFchmod -> union "CliOperation" "PosixFchmod" []
   | ANF.PosixFstat -> union "CliOperation" "PosixFstat" []
   | ANF.PosixPread -> union "CliOperation" "PosixPread" []

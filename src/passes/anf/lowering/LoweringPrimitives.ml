@@ -471,6 +471,7 @@ let tryCliIntrinsic name args =
         | "Darklang.Stdlib.Cli.__Posix.__copyFileRange" ->
             Some ANF.PosixCopyFileRange
         | "Darklang.Stdlib.Cli.__Posix.__ftruncate" -> Some ANF.PosixFtruncate
+        | "Darklang.Stdlib.Cli.__Posix.__fsync" -> Some ANF.PosixFsync
         | "Darklang.Stdlib.Cli.__Posix.__fchmod" -> Some ANF.PosixFchmod
         | "Darklang.Stdlib.Cli.__Posix.__fstat" -> Some ANF.PosixFstat
         | "Darklang.Stdlib.Cli.__Posix.__pread" -> Some ANF.PosixPread

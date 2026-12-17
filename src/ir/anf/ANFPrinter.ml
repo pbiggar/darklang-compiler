@@ -145,6 +145,7 @@ let cliOperation = function
   | ANF.PosixProcInfo -> "PosixProcInfo"
   | ANF.PosixCopyFileRange -> "PosixCopyFileRange"
   | ANF.PosixFtruncate -> "PosixFtruncate"
+  | ANF.PosixFsync -> "PosixFsync"
   | ANF.PosixFchmod -> "PosixFchmod"
   | ANF.PosixFstat -> "PosixFstat"
   | ANF.PosixPread -> "PosixPread"

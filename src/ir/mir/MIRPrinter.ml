@@ -143,6 +143,7 @@ let cliOperation = function
   | MIR.PosixProcInfo -> "PosixProcInfo"
   | MIR.PosixCopyFileRange -> "PosixCopyFileRange"
   | MIR.PosixFtruncate -> "PosixFtruncate"
+  | MIR.PosixFsync -> "PosixFsync"
   | MIR.PosixFchmod -> "PosixFchmod"
   | MIR.PosixFstat -> "PosixFstat"
   | MIR.PosixPread -> "PosixPread"
