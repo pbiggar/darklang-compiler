@@ -977,7 +977,7 @@ module List =
   Stdlib.Json.serialize<List<Person>>
     [ Person { Name = "Alice", Age = 42L }
       Person { Name = "Bob", Age = 27L }
-      Person { Name = "Charlie", Age = 99L } ] = """[{"Age":42,"Name":"Alice"},{"Age":27,"Name":"Bob"},{"Age":99,"Name":"Charlie"}]"""
+      Person { Name = "Charlie", Age = 99L } ] = """[{"Name":"Alice","Age":42},{"Name":"Bob","Age":27},{"Name":"Charlie","Age":99}]"""
 
   Stdlib.Json.parse<List<Dict<String, MyString>>>
     """[{"name": "Alice", "role": "admin"}, {"name": "Bob", "role": "user"}, {"name": "Charlie", "role": "user"}]""" = Result.Ok
@@ -1017,10 +1017,10 @@ module Tuples =
   Stdlib.Json.serialize<List<Int64> * List<Person>> (
     [ 1L, 2L, 3L ],
     [ Person { Name = "Alice", Age = 42L } ]
-  ) = "[[1,2,3],[{\"Age\":42,\"Name\":\"Alice\"}]]"
+  ) = "[[1,2,3],[{\"Name\":\"Alice\",\"Age\":42}]]"
 
   Stdlib.Json.parse<List<Int64> * List<Person>>
-    "[[1,2,3],[{\"Age\":42,\"Name\":\"Alice\"}]]" = Result.Ok(
+    "[[1,2,3],[{\"Name\":\"Alice\",\"Age\":42}]]" = Result.Ok(
     ([ 1L, 2L, 3L ], [ Person { Name = "Alice", Age = 42L } ])
   )
 
@@ -1028,10 +1028,10 @@ module Tuples =
   Stdlib.Json.serialize<(Int64 * String) * (Person * Dict<String, String>)> (
     (1L, "two"),
     (Person { Name = "Alice", Age = 42L }, Stdlib.Dict.singleton "a" "b")
-  ) = "[[1,\"two\"],[{\"Age\":42,\"Name\":\"Alice\"},{\"a\":\"b\"}]]"
+  ) = "[[1,\"two\"],[{\"Name\":\"Alice\",\"Age\":42},{\"a\":\"b\"}]]"
 
   Stdlib.Json.parse<(Int64 * String) * (Person * Dict<String, String>)>
-    "[[1,\"two\"],[{\"Age\":42,\"Name\":\"Alice\"},{\"a\":\"b\"}]]" = Result.Ok(
+    "[[1,\"two\"],[{\"Name\":\"Alice\",\"Age\":42},{\"a\":\"b\"}]]" = Result.Ok(
     ((1L, "two"),
      (Person { Name = "Alice", Age = 42L }, Stdlib.Dict.singleton "a" "b"))
   )
@@ -1041,10 +1041,10 @@ module Tuples =
   (Person * Dict<String, String>)> (
     ([ (1L, "two"), (3L, "four") ], []),
     (Person { Name = "Alice", Age = 42L }, Stdlib.Dict.singleton "a" "b")
-  ) = "[[[[1,\"two\"],[3,\"four\"]],[]],[{\"Age\":42,\"Name\":\"Alice\"},{\"a\":\"b\"}]]"
+  ) = "[[[[1,\"two\"],[3,\"four\"]],[]],[{\"Name\":\"Alice\",\"Age\":42},{\"a\":\"b\"}]]"
 
   Stdlib.Json.parse<(List<Int64 * String> * List<UInt8>) * (Person * Dict<String, String>)>
-    "[[[[1,\"two\"],[3,\"four\"]],[]],[{\"Age\":42,\"Name\":\"Alice\"},{\"a\":\"b\"}]]" = Result
+    "[[[[1,\"two\"],[3,\"four\"]],[]],[{\"Name\":\"Alice\",\"Age\":42},{\"a\":\"b\"}]]" = Result
     .Ok(
       (([ (1L, "two"), (3L, "four") ], []),
        (Person { Name = "Alice", Age = 42L }, Stdlib.Dict.singleton "a" "b"))
@@ -1054,10 +1054,10 @@ module Tuples =
   Stdlib.Json.serialize<Person * Option<Int64>> (
     Person { Name = "Alice", Age = 42L },
     Option.Some 1L
-  ) = "[{\"Age\":42,\"Name\":\"Alice\"},1]"
+  ) = "[{\"Name\":\"Alice\",\"Age\":42},1]"
 
   Stdlib.Json.parse<Person * Option<Int64>>
-    "[{\"Age\":42,\"Name\":\"Alice\"},{\"Some\":[1]}]" = Result.Ok(
+    "[{\"Name\":\"Alice\",\"Age\":42},{\"Some\":[1]}]" = Result.Ok(
     (Person { Name = "Alice", Age = 42L }, Option.Some 1L)
   )
 
@@ -1100,7 +1100,7 @@ module Tuples =
       "Can't parse JSON `[1, \"two\", 3]` as type `(Int64 * String)` at path: `root`"
 
     (Stdlib.Json.parse<List<String * String> * (Person * Dict<String, String>)>
-      "[[[2,\"two\"],[3,\"four\"]],[{\"Age\":42,\"Name\":\"Alice\"},{\"a\":1}]]")
+      "[[[2,\"two\"],[3,\"four\"]],[{\"Name\":\"Alice\",\"Age\":42},{\"a\":1}]]")
     |> err = Result.Error
       "Can't parse JSON `2` as type `String` at path: `root[0][0][0]`"
 
@@ -1110,7 +1110,7 @@ module Tuples =
       "Can't parse JSON `\"two\"` as type `List<String>` at path: `root[0][0][1]`"
 
     (Stdlib.Json.parse<Person * Option<Int64>>
-      "[{\"Age\":42,\"Name\":\"Alice\"},{\"Some\":[\"one\"]}]")
+      "[{\"Name\":\"Alice\",\"Age\":42},{\"Some\":[\"one\"]}]")
     |> err = Result.Error
       "Can't parse JSON `\"one\"` as type `Int64` at path: `root[1].Some[0]`"
 
@@ -1269,7 +1269,7 @@ module UserDefinedEnums =
 
 module UserDefinedRecords =
 
-  Stdlib.Json.serialize<Person> (Person { Name = "Bob", Age = 42L }) = """{"Age":42,"Name":"Bob"}"""
+  Stdlib.Json.serialize<Person> (Person { Name = "Bob", Age = 42L }) = """{"Name":"Bob","Age":42}"""
 
   Stdlib.Json.parse<Person> """{ "Name": "Bob", "Age": 42 }""" = Result.Ok(
     Person { Name = "Bob", Age = 42L }
@@ -1297,10 +1297,10 @@ module UserDefinedRecords =
         People =
           [ Person { Name = "George A", Age = 27L }
             Person { Name = "George B", Age = 42L } ] }
-  ) = """{"GroupName":"Two Georges","People":[{"Age":27,"Name":"George A"},{"Age":42,"Name":"George B"}]}"""
+  ) = """{"GroupName":"Two Georges","People":[{"Name":"George A","Age":27},{"Name":"George B","Age":42}]}"""
 
   Stdlib.Json.parse<People>
-    """{"GroupName":"Two Georges","People":[{"Age":27,"Name":"George A"},{"Age":42,"Name":"George B"}]}""" = Result
+    """{"GroupName":"Two Georges","People":[{"Name":"George A","Age":27},{"Name":"George B","Age":42}]}""" = Result
     .Ok(
       People
         { GroupName = "Two Georges"
@@ -1324,10 +1324,10 @@ module UserDefinedRecords =
                       [ Person { Name = "George A", Age = 27L }
                         Person { Name = "George B", Age = 42L } ] }
               e2 = 5L } }
-  ) = """{"e1":{"Age":42,"Name":"Bob"},"e2":{"e1":{"GroupName":"Two Georges","People":[{"Age":27,"Name":"George A"},{"Age":42,"Name":"George B"}]},"e2":5}}"""
+  ) = """{"e1":{"Name":"Bob","Age":42},"e2":{"e1":{"GroupName":"Two Georges","People":[{"Name":"George A","Age":27},{"Name":"George B","Age":42}]},"e2":5}}"""
 
   Stdlib.Json.parse<Combo<Person, Combo<People, Int64>>>
-    """{"e1":{"Age":42,"Name":"Bob"},"e2":{"e1":{"GroupName":"Two Georges","People":[{"Age":27,"Name":"George A"},{"Age":42,"Name":"George B"}]},"e2":5}}""" = Result
+    """{"e1":{"Name":"Bob","Age":42},"e2":{"e1":{"GroupName":"Two Georges","People":[{"Name":"George A","Age":27},{"Name":"George B","Age":42}]},"e2":5}}""" = Result
     .Ok(
       Combo
         { e1 = Person { Name = "Bob", Age = 42L }
@@ -1393,7 +1393,7 @@ module UserDefinedAliases =
 
   type MyPerson = Person
 
-  Stdlib.Json.serialize<MyPerson> (Person { Name = "Bob", Age = 42L }) = """{"Age":42,"Name":"Bob"}"""
+  Stdlib.Json.serialize<MyPerson> (Person { Name = "Bob", Age = 42L }) = """{"Name":"Bob","Age":42}"""
 
   Stdlib.Json.parse<MyPerson> """{ "Name": "Bob", "Age": 42 }""" = Result.Ok(
     Person { Name = "Bob", Age = 42L }
@@ -1418,7 +1418,7 @@ module UserDefinedAliases =
   // With content-addressed hashing, Person1 and Person2 are structurally
   // identical and share the same Hash, so they're the same type.
   // @compiler blocked: compiler-gap
-  Stdlib.Json.serialize<Person2> (Person1 { Name = "Bob", Age = 42L }) = """{"Age":42,"Name":"Bob"}"""
+  Stdlib.Json.serialize<Person2> (Person1 { Name = "Bob", Age = 42L }) = """{"Name":"Bob","Age":42}"""
 
   type StringResult<'a> = Result<'a, String>
 

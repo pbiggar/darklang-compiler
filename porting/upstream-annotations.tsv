@@ -6326,10 +6326,7 @@ packages/darklang/tests/stdlib/json.dark	Darklang.Stdlib.Json.Tests.BadTypes.che
 packages/darklang/tests/stdlib/json.dark	Darklang.Stdlib.Json.Tests.BadTypes.checkedRejectsIntKeys	xfail compile: "No implementation of trait 'Darklang.Stdlib.Display'" class=missing-support reason=upstream-dependency
 packages/darklang/tests/stdlib/json.dark	Darklang.Stdlib.Json.Tests.ParseErrorToString.interpolates	xfail runtime: "expected Error(\"Can't parse JSON `\\\"x\\\"` as type `Int64` at path: `root.Age`\"), got Error(\"Stdlib.Json.ParseError.ParseE" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/json.dark	Darklang.Stdlib.Json.Tests.ParseErrorToString.toStringNeedsNoBranch	xfail compile: "No implementation of trait 'Darklang.Stdlib.Display'" class=missing-support reason=compiler-gap
-packages/darklang/tests/stdlib/json/collections.dark	Darklang.Stdlib.Json.Tests.List.serialize	xfail runtime: "false" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/json/collections.dark	Darklang.Stdlib.Json.Tests.List.Errors.rejects1	xfail compile: "Expected TList TInt64, got TTuple [TInt64; TInt64; TString]" class=aot-rejection reason=aot-type-error
-packages/darklang/tests/stdlib/json/collections.dark	Darklang.Stdlib.Json.Tests.Tuples.serialize	xfail runtime: "false" class=missing-support reason=compiler-gap
-packages/darklang/tests/stdlib/json/collections.dark	Darklang.Stdlib.Json.Tests.Option.serializeFields	xfail runtime: "false" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/json/collections.dark	Darklang.Stdlib.Json.Tests.Dict.rejects1	error-message runtime: "Cannot serialize dictionary into JSON: keys must be String, but this dictionary has Int64 keys" reason=diagnostic-difference
 packages/darklang/tests/stdlib/json/collections.dark	Darklang.Stdlib.Json.Tests.Dict.rejectsNested	error-message runtime: "Cannot serialize dictionary into JSON: keys must be String, but this dictionary has Int64 keys" reason=diagnostic-difference
 packages/darklang/tests/stdlib/json/signedInts.dark	Darklang.Stdlib.Json.Tests.BigInt.Basic.parse	xfail compile: "Expected TSum" class=missing-support reason=compiler-gap
@@ -6351,7 +6348,6 @@ packages/darklang/tests/stdlib/json/unsignedInts.dark	Darklang.Stdlib.Json.Tests
 packages/darklang/tests/stdlib/json/unsignedInts.dark	Darklang.Stdlib.Json.Tests.UInt32.Basic.parse	xfail compile: "Expected TSum" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/json/unsignedInts.dark	Darklang.Stdlib.Json.Tests.UInt32.UInt32Limits.parse	xfail compile: "Expected TSum" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/json/unsignedInts.dark	Darklang.Stdlib.Json.Tests.UInt128.Basic.parse	xfail compile: "Expected TSum" class=missing-support reason=compiler-gap
-packages/darklang/tests/stdlib/json/userTypes.dark	Darklang.Stdlib.Json.Tests.UserDefinedRecords.serialize	xfail runtime: "false" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/json/userTypes.dark	Darklang.Stdlib.Json.Tests.UserDefinedAliases.serialize	xfail compile: "Expected TRecord (\"Darklang.Stdlib.Json.Tests.UserDefinedAliases.Person2\", []), got TRecord (\"Darklang.Stdlib.Json.Tests.UserDefinedAliases.Person1\", [])" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/json/userTypes.dark	Darklang.Stdlib.Json.Tests.UserDefinedAliases.rejects1	xfail compile: "Expected TSum (\"Darklang.Stdlib.Result.Result\", [TInt64; TString]), got TSum" class=aot-rejection reason=aot-type-error
 packages/darklang/tests/stdlib/json/userTypes.dark	Darklang.Stdlib.Json.Tests.Package.parse	xfail compile: "Expected TSum" class=missing-support reason=compiler-gap
@@ -6361,7 +6357,6 @@ packages/darklang/tests/stdlib/json/userTypes.dark	Darklang.Stdlib.Json.Tests.Ra
 packages/darklang/tests/stdlib/json/userTypes.dark	Darklang.Stdlib.Json.Tests.RangedInts.rangesMatchFromInt64	xfail runtime: "false" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/json/userTypes.dark	Darklang.Stdlib.Json.Tests.RangedInts.Errors.parseErrors	xfail runtime: "false" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/json/userTypes.dark	Darklang.Stdlib.Json.Tests.Tree.toTree	xfail compile: "No implementation of trait 'Darklang.Stdlib.Display' for Darklang.Stdlib.Json.SerializeError.SerializeError" class=missing-support reason=compiler-gap
-packages/darklang/tests/stdlib/json/userTypes.dark	Darklang.Stdlib.Json.Tests.Tree.editTheTree	xfail runtime: "Imported test failed" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/json/userTypes.dark	Darklang.Stdlib.Json.Tests.Traits.serialize	xfail runtime: "Imported test failed" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/json/userTypes.dark	Darklang.Stdlib.Json.Tests.Traits.parse	xfail runtime: "Imported test failed" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/json/userTypes.dark	Darklang.Stdlib.Json.Tests.Traits.parseErrors	xfail runtime: "Imported test failed" class=missing-support reason=compiler-gap

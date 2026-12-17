@@ -26,7 +26,7 @@ Stdlib.Json.serialize<Dict<String, String>> (Dict { "b": "two", "a": "one" }) = 
 Stdlib.Json.parse<Dict<String, String>> "{\"a\":\"one\",\"b\":\"two\"}" = Ok (Dict { "a": "one", "b": "two" })
 Stdlib.Json.serialize<List<(Dict<String, String> * Option<Int64>)>> ([(Stdlib.Dict.singleton "a" "b", Some 1L)]) = "[[{\"a\":\"b\"},1]]"
 Stdlib.Json.serialize<Result<List<(Dict<String, String> * Option<Int64>)>, String>> (Ok ([(Stdlib.Dict.singleton "a" "b", Some 1L), (Stdlib.Dict.singleton "c" "d", None)])) = "{\"Ok\":[[[{\"a\":\"b\"},1],[{\"c\":\"d\"},null]]]}"
-Stdlib.Json.serialize<JsonParityPerson> (JsonParityPerson { Name = "Ada", Age = 36L }) = "{\"Age\":36,\"Name\":\"Ada\"}"
+Stdlib.Json.serialize<JsonParityPerson> (JsonParityPerson { Name = "Ada", Age = 36L }) = "{\"Name\":\"Ada\",\"Age\":36}"
 Stdlib.Json.parse<JsonParityPerson> "{\"Name\":\"Ada\",\"Age\":36,\"extra\":true}" = Ok (JsonParityPerson { Name = "Ada", Age = 36L })
 Stdlib.Json.parse<JsonParityAlias> "{\"Name\":\"Ada\",\"Age\":36}" = Ok (JsonParityPerson { Name = "Ada", Age = 36L })
 Stdlib.Json.parse<List<JsonParityPerson>> "[{\"Name\":\"Ada\",\"Age\":36},{\"Name\":\"Grace\",\"Age\":37}]" = Ok ([JsonParityPerson { Name = "Ada", Age = 36L }, JsonParityPerson { Name = "Grace", Age = 37L }])
