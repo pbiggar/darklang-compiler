@@ -9,9 +9,6 @@ let __toFloat64(value: BigInt): Float = Stdlib.Int.toFloat64(value)
 let __fromFloat64(value: Float): BigInt = Stdlib.Int.fromFloat64(value)
 let __random(start: BigInt, end_: BigInt): BigInt = Stdlib.Int.random(start, end_)
 let mod(a: BigInt, b: BigInt): BigInt = Stdlib.Int.mod(a, b)
-let checkedMod(a: BigInt, b: BigInt): Stdlib.Result.Result<BigInt, Stdlib.Math.ModulusError> =
-    if b == 0z then Error(Stdlib.Math.ModulusError.ZeroModulus) else Ok(Stdlib.BigInt.mod(a, b))
-
 let __parse(value: String): Stdlib.Result.Result<BigInt, Stdlib.BigInt.ParseError> =
     match Stdlib.Int.parse(value) with
     | Ok(parsed) -> Ok(parsed)

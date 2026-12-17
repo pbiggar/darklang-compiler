@@ -186,19 +186,8 @@ fragments use `__` even where the interpreter also has private helpers.
 | `packages/darklang/stdlib/dict/__hamt.dark` | `Darklang.Stdlib.Dict`  | Compiler dictionary representation; package defined in `packages/darklang/stdlib/dict.dark` |
 | `packages/darklang/stdlib/uuid.dark` | `Darklang.Stdlib.Uuid`  | `packages/darklang/stdlib/uuid.dark` |
 | `packages/darklang/stdlib/diff.dark` | `Darklang.Stdlib.Diff`  | `packages/darklang/stdlib/diff.dark` |
-| `packages/darklang/languageTools/programTypes.dark` | `Darklang.LanguageTools.ProgramTypes`  | `packages/darklang/languageTools/programTypes.dark` |
-| `packages/darklang/languageTools/runtimeTypes.dark` | `Darklang.LanguageTools.RuntimeTypes`  | `packages/darklang/languageTools/runtimeTypes.dark` |
-| `packages/darklang/languageTools/runtimeTypes/base.dark` | `Darklang.LanguageTools.RuntimeTypes`  | `packages/darklang/languageTools/runtimeTypes.dark` |
-| `packages/darklang/languageTools/runtimeTypes/fqTypeName.dark` | `Darklang.LanguageTools.RuntimeTypes.FQTypeName`  | `packages/darklang/languageTools/runtimeTypes.dark` |
-| `packages/darklang/languageTools/runtimeTypes/fqFnName.dark` | `Darklang.LanguageTools.RuntimeTypes.FQFnName`  | `packages/darklang/languageTools/runtimeTypes.dark` |
-| `packages/darklang/languageTools/runtimeTypes/fqValueName.dark` | `Darklang.LanguageTools.RuntimeTypes.FQValueName`  | `packages/darklang/languageTools/runtimeTypes.dark` |
-| `packages/darklang/languageTools/runtimeTypes/fqTraitName.dark` | `Darklang.LanguageTools.RuntimeTypes.FQTraitName`  | `packages/darklang/languageTools/runtimeTypes.dark` |
-| `packages/darklang/languageTools/runtimeTypes/typeReference.dark` | `Darklang.LanguageTools.RuntimeTypes`  | `packages/darklang/languageTools/runtimeTypes.dark` |
 | `packages/darklang/prettyPrinter/runtimeTypes.dark` | `Darklang.PrettyPrinter.RuntimeTypes`, `Dval`  | `packages/darklang/prettyPrinter/runtimeError.dark`, `packages/darklang/prettyPrinter/runtimeTypes.dark` |
-| `packages/darklang/languageTools/runtimeTypes/valueType.dark` | `Darklang.LanguageTools.RuntimeTypes`  | `packages/darklang/languageTools/runtimeTypes.dark` |
-| `packages/darklang/languageTools/runtimeTypes/dval.dark` | `Darklang.LanguageTools.RuntimeTypes`  | `packages/darklang/languageTools/runtimeTypes.dark` |
 | `packages/darklang/prettyPrinter/runtimeTypes/runtimeError.dark` | `Darklang.PrettyPrinter.RuntimeTypes.RuntimeError`  | `packages/darklang/prettyPrinter/runtimeError.dark` |
-| `packages/darklang/languageTools/runtimeTypes/__valueTypeSupport.dark` | `Darklang.LanguageTools.RuntimeTypes`  | Compiler custom-type catalog matching helper; package defined in `packages/darklang/languageTools/runtimeTypes.dark` |
 | `packages/darklang/languageTools/packageManager.dark` | `Darklang.LanguageTools.PackageManager`  | `packages/darklang/languageTools/packageManager.dark` |
 | `packages/darklang/languageTools/packageManager/pickContext.dark` | `Darklang.LanguageTools.PackageManager.PickContext`  | `packages/darklang/languageTools/packageManager.dark` |
 | `packages/darklang/scm/branch.dark` | `Darklang.SCM.Branch`  | `packages/darklang/scm/branch.dark` |
@@ -323,18 +312,12 @@ fragments use `__` even where the interpreter also has private helpers.
 | `packages/darklang/stdlib/cli/architecture.dark` | `Darklang.Stdlib.Cli.Architecture`  | `packages/darklang/stdlib/cli/host.dark` |
 | `packages/darklang/stdlib/cli/__args.dark` | `Darklang.Stdlib.Cli.__Args`  | Compiler positional CLI argument helpers |
 | `packages/darklang/stdlib/cli/__nativeRuntime.dark` | `Darklang.Stdlib.Cli` | Private native startup/environment/kernel prototypes |
-| `packages/darklang/stdlib/cli/process/__poll.dark` | `Darklang.Stdlib.Cli.Process` | darklang/dark's newer `__childPoll` over `syscallPoll`; tagged upstream-newer |
-| `packages/darklang/stdlib/cli/file/__watchPoll.dark` | `Darklang.Stdlib.Cli.File` | darklang/dark's newer `__watchLoop` over `syscallPoll`; tagged upstream-newer |
-| `packages/darklang/stdlib/cli/posix/__utimes.dark` | `Darklang.Stdlib.Cli.Posix` | darklang/dark's newer `utimesNow` over `syscallUtimensAt`; tagged upstream-newer |
-| `packages/darklang/stdlib/cli/stdin/keyRead.dark` | `Darklang.Stdlib.Cli.Stdin.KeyRead`  | `packages/darklang/stdlib/cli/stdin.dark` |
 | `packages/darklang/stdlib/cli/stdin/reader.dark` | `Darklang.Stdlib.Cli.Stdin.Reader`  | `packages/darklang/stdlib/cli/stdin.dark` |
 | `packages/darklang/stdlib/cli/__stdin.dark` | `Darklang.Stdlib.Cli.__Stdin` | Native shared stdin decoding and terminal key events (`backend/src/Builtins/Builtins.Cli/Libs/Stdin.fs`) |
 | `packages/darklang/stdlib/cli/stdin.dark` | `Darklang.Stdlib.Cli.Stdin`  | `packages/darklang/stdlib/cli/stdin.dark` |
 | `packages/darklang/stdlib/altJson.dark` | `Darklang.Stdlib.AltJson`  | `packages/darklang/stdlib/alt-json.dark` |
-| `packages/darklang/languageTools/common.dark` | `Darklang.LanguageTools`  | `packages/darklang/languageTools/common.dark` |
 | `packages/darklang/stdlib/json/parseError/jsonPath/part.dark` | `Darklang.Stdlib.Json.ParseError.JsonPath.Part`  | `packages/darklang/stdlib/json.dark` |
 | `packages/darklang/stdlib/json/parseError.dark` | `Darklang.Stdlib.Json.ParseError`  | `packages/darklang/stdlib/json.dark` |
 | `packages/darklang/stdlib/json.dark` | `Darklang.Stdlib.Json`  | `packages/darklang/stdlib/json.dark` |
 | `packages/darklang/stdlib/test.dark` | `Darklang.Stdlib.Test` | Native runtime-error and equality assertions with statically generated value diagnostics; original Result, pass, fail, expect and all come from the imported source |
-| `packages/darklang/stdlib/__testAssertions.dark` | `Darklang.Stdlib.Test.Tests` | Replacement for the upstream assertion-result comparison helper; tagged test-diagnostics |
 | `packages/darklang/stdlib/__builtin/__stdlib.dark` | `Builtin` | Builtins behind upstream Stdlib wrappers, bound to the private `__` implementations in the Stdlib files |

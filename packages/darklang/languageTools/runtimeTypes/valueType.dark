@@ -33,7 +33,3 @@ type KnownType =
   | KTCustomType of
     Darklang.LanguageTools.RuntimeTypes.FQTypeName.FQTypeName *
     typeArgs: List<Darklang.LanguageTools.RuntimeTypes.ValueType>
-
-type ValueType =
-  | Unknown
-  | Known of Darklang.LanguageTools.RuntimeTypes.KnownType

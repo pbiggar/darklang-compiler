@@ -2,9 +2,6 @@
 
 module Darklang.Stdlib.Cli.Stdin.Reader
 
-/// `held` from `at` on is read but not handed out yet; `ended` once stdin has no more.
-type Reader = { held: Blob, at: Int64, ended: Bool }
-
 /// A reader with nothing read yet.
 let start(): Stdlib.Cli.Stdin.Reader.Reader =
     Stdlib.Cli.Stdin.Reader.Reader { held = Stdlib.Blob.empty, at = 0, ended = false }

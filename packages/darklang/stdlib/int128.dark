@@ -58,8 +58,6 @@ let remainder(value: Int128, divisor: Int128): Stdlib.Result.Result<Int128, Stri
     | Ok(result) -> Ok(Stdlib.Int128.__fromInt(result))
 let modulo(a: Int128, b: Int128): Int128 = Stdlib.Int128.__fromInt(Stdlib.Int.__modulo(Stdlib.Int128.__toInt(a), Stdlib.Int128.__toInt(b)))
 let mod(value: Int128, modulus: Int128): Int128 = Stdlib.Int128.__fromInt(Stdlib.Int.__mod(Stdlib.Int128.__toInt(value), Stdlib.Int128.__toInt(modulus)))
-let checkedMod(a: Int128, b: Int128): Stdlib.Result.Result<Int128, Stdlib.Math.ModulusError> =
-    if b == 0s128 then Error(Stdlib.Math.ModulusError.ZeroModulus) else Ok(Stdlib.Int128.mod(a, b))
 let negate(value: Int128): Int128 = Stdlib.Int128.subtract(Stdlib.Int128.__fromWords(0u64, 0u64), value)
 let absoluteValue(value: Int128): Int128 = if Stdlib.UInt64.shiftRight(Stdlib.Int128.__high(value), 63u64) == 1u64 then Stdlib.Int128.negate(value) else value
 
