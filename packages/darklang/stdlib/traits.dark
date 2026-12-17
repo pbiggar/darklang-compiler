@@ -111,7 +111,7 @@ trait Display<'a> =
 
 /// <param value> for a developer: its structure, with quotes on strings, as `dark eval`
 /// prints it. Each use is specialized to the value renderer for its type.
-let inspect<'a>(value: 'a): String =
+let __inspect<'a>(value: 'a): String =
   Builtin.crash("Stdlib.inspect was not specialized")
 
 

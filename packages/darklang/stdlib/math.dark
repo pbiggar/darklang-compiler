@@ -1754,7 +1754,7 @@ let cos(value: Float): Float =
         let (n, a, da) = Stdlib.Math.__branred(value) in
         Stdlib.Math.__doSinCos(a, da, n + 1)
 
-let tan(value: Float): Float = Stdlib.Math.sin(value) / Stdlib.Math.cos(value)
+let __tan(value: Float): Float = Stdlib.Math.sin(value) / Stdlib.Math.cos(value)
 
 let __atanSeries(value: Float, squared: Float, term: Float, index: Int64, remaining: Int64, total: Float): Float =
     if remaining == 0 then total
@@ -1768,7 +1768,7 @@ let __atanPositive(value: Float): Float =
         Stdlib.Math.pi / 4.0 + Stdlib.Math.__atanPositive((value - 1.0) / (value + 1.0))
     else Stdlib.Math.__atanSeries(value, value * value, value, 1, 28, value)
 
-let atan(value: Float): Float =
+let __atan(value: Float): Float =
     if Stdlib.Float64.isNaN(value) then value
     else if value == 0.0 then value
     else if Stdlib.Float64.__isInfinite(value) then
@@ -1776,7 +1776,7 @@ let atan(value: Float): Float =
     else if value < 0.0 then 0.0 - Stdlib.Math.__atanPositive(0.0 - value)
     else Stdlib.Math.__atanPositive(value)
 
-let atan2(y: Float, x: Float): Float =
+let __atan2(y: Float, x: Float): Float =
     if Stdlib.Float64.isNaN(x) || Stdlib.Float64.isNaN(y) then Stdlib.Float64.__nan()
     else if Stdlib.Float64.__isInfinite(y) && Stdlib.Float64.__isInfinite(x) then
         if y > 0.0 then
@@ -1798,27 +1798,27 @@ let atan2(y: Float, x: Float): Float =
         if Stdlib.Float64.__isNegative(y) then 0.0 - Stdlib.Math.pi else Stdlib.Math.pi
     else y
 
-let asin(value: Float): Stdlib.Option.Option<Float> =
+let __asin(value: Float): Stdlib.Option.Option<Float> =
     if Stdlib.Float64.isNaN(value) || value < -1.0 || value > 1.0 then None
     else if value == 1.0 then Some(Stdlib.Math.pi / 2.0)
     else if value == -1.0 then Some(0.0 - Stdlib.Math.pi / 2.0)
     else if value == 0.0 then Some(value)
     else Some(Stdlib.Math.atan2(value, Stdlib.Float64.sqrt(1.0 - value * value)))
 
-let acos(value: Float): Stdlib.Option.Option<Float> =
+let __acos(value: Float): Stdlib.Option.Option<Float> =
     if Stdlib.Float64.isNaN(value) || value < -1.0 || value > 1.0 then None
     else if value == 1.0 then Some(0.0)
     else if value == -1.0 then Some(Stdlib.Math.pi)
     else Some(Stdlib.Math.atan2(Stdlib.Float64.sqrt(1.0 - value * value), value))
 
-let cosh(value: Float): Float =
+let __cosh(value: Float): Float =
     if Stdlib.Float64.isNaN(value) then value
     else
         let magnitude = Stdlib.Float64.absoluteValue(value) in
         let positive = Stdlib.Float64.__exp(magnitude) in
         (positive + 1.0 / positive) / 2.0
 
-let sinh(value: Float): Float =
+let __sinh(value: Float): Float =
     if value == 0.0 || Stdlib.Float64.isNaN(value) then value
     else
         let magnitude = Stdlib.Float64.absoluteValue(value) in
@@ -1827,7 +1827,7 @@ let sinh(value: Float): Float =
         if value < 0.0 then 0.0 - result else result
 
 // Saturation avoids overflow; the small-input series avoids cancellation.
-let tanh(value: Float): Float =
+let __tanh(value: Float): Float =
     if value == 0.0 || Stdlib.Float64.isNaN(value) then value
     else
         let magnitude = Stdlib.Float64.absoluteValue(value) in

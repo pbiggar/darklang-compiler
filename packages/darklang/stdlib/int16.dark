@@ -29,9 +29,6 @@ let mod(a: Int16, b: Int16): Int16 =
     let r = a % b in
     if r != 0s16 && (r < 0s16) != (b < 0s16) then r + b else r
 
-let checkedMod(a: Int16, b: Int16): Stdlib.Result.Result<Int16, Stdlib.Math.ModulusError> =
-    if b == 0s16 then Error(Stdlib.Math.ModulusError.ZeroModulus) else Ok(Stdlib.Int16.mod(a, b))
-
 let remainder(a: Int16, b: Int16): Stdlib.Result.Result<Int16, String> =
     if b == 0s16 then Error("Cannot divide by 0")
     else if b == -1s16 then Ok(0s16)
@@ -111,7 +108,7 @@ let __fromIntUnchecked(value: Int): Int16 =
     | Some(result) -> result
     | None -> Builtin.crash("Internal Int16 conversion invariant failed")
 let random(start: Int16, finish: Int16): Int16 = Stdlib.Int16.__fromIntUnchecked(Stdlib.Int.random(Stdlib.Int.fromInt16(start), Stdlib.Int.fromInt16(finish)))
-let toFloat64(value: Int16): Float = Stdlib.Int.toFloat64(Stdlib.Int.fromInt16(value))
+let __toFloat64(value: Int16): Float = Stdlib.Int.toFloat64(Stdlib.Int.fromInt16(value))
 let parse(value: String): Stdlib.Result.Result<Int16, Stdlib.Int16.ParseError> =
     match Stdlib.Int.parse(value) with
     | Error(_) -> Error(Stdlib.Int16.ParseError.BadFormat)

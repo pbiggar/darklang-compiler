@@ -29,9 +29,6 @@ let mod(a: Int8, b: Int8): Int8 =
     let r = a % b in
     if r != 0s8 && (r < 0s8) != (b < 0s8) then r + b else r
 
-let checkedMod(a: Int8, b: Int8): Stdlib.Result.Result<Int8, Stdlib.Math.ModulusError> =
-    if b == 0s8 then Error(Stdlib.Math.ModulusError.ZeroModulus) else Ok(Stdlib.Int8.mod(a, b))
-
 let remainder(a: Int8, b: Int8): Stdlib.Result.Result<Int8, String> =
     if b == 0s8 then Error("Cannot divide by 0")
     else if b == -1s8 then Ok(0s8)
@@ -110,7 +107,7 @@ let __fromIntUnchecked(value: Int): Int8 =
 
 let random(start: Int8, finish: Int8): Int8 =
     Stdlib.Int8.__fromIntUnchecked(Stdlib.Int.random(Stdlib.Int.fromInt8(start), Stdlib.Int.fromInt8(finish)))
-let toFloat64(value: Int8): Float = Stdlib.Int.toFloat64(Stdlib.Int.fromInt8(value))
+let __toFloat64(value: Int8): Float = Stdlib.Int.toFloat64(Stdlib.Int.fromInt8(value))
 let parse(value: String): Stdlib.Result.Result<Int8, Stdlib.Int8.ParseError> =
     match Stdlib.Int.parse(value) with
     | Error(_) -> Error(Stdlib.Int8.ParseError.BadFormat)

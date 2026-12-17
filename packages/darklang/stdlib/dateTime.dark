@@ -132,18 +132,6 @@ let __subtractMillisecondsInt(date: DateTime, milliseconds: Int): DateTime =
     else
         Stdlib.DateTime.__subtractTicks(date, milliseconds * Stdlib.DateTime.__ticksPerMillisecond())
 
-let lessThan(left: DateTime, right: DateTime): Bool =
-    Stdlib.DateTime.__ticks(left) < Stdlib.DateTime.__ticks(right)
-
-let lessThanOrEqualTo(left: DateTime, right: DateTime): Bool =
-    Stdlib.DateTime.__ticks(left) <= Stdlib.DateTime.__ticks(right)
-
-let greaterThan(left: DateTime, right: DateTime): Bool =
-    Stdlib.DateTime.__ticks(left) > Stdlib.DateTime.__ticks(right)
-
-let greaterThanOrEqualTo(left: DateTime, right: DateTime): Bool =
-    Stdlib.DateTime.__ticks(left) >= Stdlib.DateTime.__ticks(right)
-
 let __roundToNearestEven(value: Int64, divisor: Int64): Int64 =
     let quotient = value / divisor in
     let remainder = value % divisor in
@@ -255,10 +243,6 @@ let millisecond(date: DateTime): UInt16 = Builtin.unwrap(Stdlib.Int.toUInt16(Std
 let subtract(endDate: DateTime, startDate: DateTime): Stdlib.Duration.Duration =
     Stdlib.Duration.fromSeconds(Stdlib.DateTime.__toInt64(Stdlib.DateTime.__subtractInt(endDate, startDate)))
 let subtractMs(endDate: DateTime, startDate: DateTime): Int64 = Stdlib.DateTime.__toInt64(Stdlib.DateTime.__subtractMsInt(endDate, startDate))
-
-let now(): DateTime = Stdlib.DateTime.__now()
-
-let today(): DateTime = Stdlib.DateTime.__today()
 
 let __padZero2(value: Int64): String =
     if value < 10 then "0" + Stdlib.Int64.toString(value)

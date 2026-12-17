@@ -30,8 +30,6 @@ let mod(a: Int64, b: Int64): Int64 =
     let r = a % b in
     if r != 0 && (r < 0) != (b < 0) then r + b else r
 
-let checkedMod(a: Int64, b: Int64): Stdlib.Result.Result<Int64, Stdlib.Math.ModulusError> =
-    if b == 0 then Error(Stdlib.Math.ModulusError.ZeroModulus) else Ok(Stdlib.Int64.mod(a, b))
 let remainder(a: Int64, b: Int64): Stdlib.Result.Result<Int64, String> =
     if b == 0 then Error("Cannot divide by 0")
     else if b == -1 then Ok(0)

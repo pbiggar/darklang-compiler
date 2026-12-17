@@ -58,8 +58,6 @@ let remainder(value: Int128, divisor: Int128): Stdlib.Result.Result<Int128, Stri
     | Ok(result) -> Ok(Stdlib.Int128.__fromInt(result))
 let modulo(a: Int128, b: Int128): Int128 = Stdlib.Int128.__fromInt(Stdlib.Int.__modulo(Stdlib.Int128.__toInt(a), Stdlib.Int128.__toInt(b)))
 let mod(value: Int128, modulus: Int128): Int128 = Stdlib.Int128.__fromInt(Stdlib.Int.__mod(Stdlib.Int128.__toInt(value), Stdlib.Int128.__toInt(modulus)))
-let checkedMod(a: Int128, b: Int128): Stdlib.Result.Result<Int128, Stdlib.Math.ModulusError> =
-    if b == 0s128 then Error(Stdlib.Math.ModulusError.ZeroModulus) else Ok(Stdlib.Int128.mod(a, b))
 let negate(value: Int128): Int128 = Stdlib.Int128.subtract(Stdlib.Int128.__fromWords(0u64, 0u64), value)
 let absoluteValue(value: Int128): Int128 = if Stdlib.UInt64.shiftRight(Stdlib.Int128.__high(value), 63u64) == 1u64 then Stdlib.Int128.negate(value) else value
 
@@ -76,7 +74,7 @@ let greaterThan(a: Int128, b: Int128): Bool = Stdlib.Int128.lessThan(b, a)
 let greaterThanOrEqualTo(a: Int128, b: Int128): Bool = Stdlib.Int128.lessThanOrEqualTo(b, a)
 
 let sqrt(value: Int128): Float = Stdlib.Int.__sqrt(Stdlib.Int128.__toInt(value))
-let toFloat64(value: Int128): Float = Stdlib.Int.__toFloat(Stdlib.Int128.__toInt(value))
+let __toFloat64(value: Int128): Float = Stdlib.Int.__toFloat(Stdlib.Int128.__toInt(value))
 let sum(values: List<Int128>): Int128 = Stdlib.List.fold(values, 0s128, fun(acc, value) -> Stdlib.Int128.add(acc, value))
 let max(a: Int128, b: Int128): Int128 = if Stdlib.Int128.greaterThan(a, b) then a else b
 let min(a: Int128, b: Int128): Int128 = if Stdlib.Int128.lessThan(a, b) then a else b

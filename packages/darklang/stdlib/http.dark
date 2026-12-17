@@ -94,26 +94,3 @@ let __responseWithTextInt(text: String, statusCode: Int): Stdlib.Http.Response =
 
 let __responseWithJsonInt(json: String, statusCode: Int): Stdlib.Http.Response =
     Stdlib.Http.__responseWithHeadersInt(Stdlib.String.toBlob(json), [("Content-Type", "application/json")], statusCode)
-
-
-let success(body: Blob): Stdlib.Http.Response =
-    Stdlib.Http.__responseInt(body, 200z)
-
-
-let redirectTo(url: String): Stdlib.Http.Response =
-    Stdlib.Http.__responseWithHeadersInt(Stdlib.Blob.empty, [("Location", url)], 302z)
-
-let badRequest(error: String): Stdlib.Http.Response =
-    Stdlib.Http.__responseInt(Stdlib.String.toBlob(error), 400z)
-
-let notFound(): Stdlib.Http.Response =
-    Stdlib.Http.__responseInt(Stdlib.Blob.empty, 404z)
-
-let unauthorized(): Stdlib.Http.Response =
-    Stdlib.Http.__responseInt(Stdlib.Blob.empty, 401z)
-
-let forbidden(): Stdlib.Http.Response =
-    Stdlib.Http.__responseInt(Stdlib.Blob.empty, 403z)
-
-let serverError(error: String): Stdlib.Http.Response =
-    Stdlib.Http.__responseInt(Stdlib.String.toBlob(error), 500z)

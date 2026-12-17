@@ -8,19 +8,10 @@ type LetPattern =
   | LPUnit
   | LPTuple of LetPattern * LetPattern * List<LetPattern>
 
-type ApplicableNamedFn =
-  { name: Darklang.LanguageTools.RuntimeTypes.FQFnName.FQFnName,
-    typeArgs: List<Darklang.LanguageTools.RuntimeTypes.TypeReference>,
-    argsSoFar: List<Darklang.LanguageTools.RuntimeTypes.Dval> }
-
 type ApplicableLambda =
   { exprId: UInt64,
     closedRegisters: List<(Int32 * Darklang.LanguageTools.RuntimeTypes.Dval)>,
     typeSymbolTable: Dict<String, Darklang.LanguageTools.RuntimeTypes.TypeReference> }
-
-type Applicable =
-  | AppLambda of ApplicableLambda
-  | AppNamedFn of ApplicableNamedFn
 
 type Dval =
   | DUnit

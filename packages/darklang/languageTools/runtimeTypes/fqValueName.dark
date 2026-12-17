@@ -2,5 +2,4 @@
 
 module Darklang.LanguageTools.RuntimeTypes.FQValueName
 
-type Builtin = { name: String, version: Int32 }
 type FQValueName = Builtin of Builtin | Package of Darklang.LanguageTools.RuntimeTypes.Hash | Secret of Darklang.LanguageTools.RuntimeTypes.Hash

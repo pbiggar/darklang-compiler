@@ -61,8 +61,6 @@ let __encode(bytes: Blob, urlSafe: Bool): String =
 // Encode bytes to standard base64 string
 let encode(bytes: Blob): String = Stdlib.Base64.__encode(bytes, false)
 
-// Encode bytes to URL-safe base64 string
-let urlEncode(bytes: Blob): String = Stdlib.Base64.__encode(bytes, true)
 
 // Writes the bytes of each 4-character group at `out`; answers the end, or -1 if a group is not
 // base64. Padding only ends the text.
@@ -110,7 +108,7 @@ let __decodeBlob(text: String): Stdlib.Option.Option<Blob> =
             Some(__rawptr_to_blob(ptr))
 
 // Decode base64 string to bytes
-let decode(s: String): Stdlib.Result.Result<Blob, String> =
+let __decode(s: String): Stdlib.Result.Result<Blob, String> =
     let len = Stdlib.String.__byteLength(s) in
     let remainder = len % 4 in
     if len == 0 then

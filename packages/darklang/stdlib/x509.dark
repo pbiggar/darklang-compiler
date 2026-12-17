@@ -89,7 +89,7 @@ let __publicKeyPem(spki: Blob): String =
     Stdlib.X509.__pemLines(Stdlib.Base64.encode(spki), 0, "") +
     "-----END PUBLIC KEY-----\n"
 
-let pemCertificatePublicKey(pemCertificate: String): Stdlib.Result.Result<String, String> =
+let __pemCertificatePublicKey(pemCertificate: String): Stdlib.Result.Result<String, String> =
     let beginMarker = "-----BEGIN CERTIFICATE-----" in
     let endMarker = "-----END CERTIFICATE-----" in
     match Stdlib.String.__byteIndexOf(pemCertificate, beginMarker) with

@@ -28,7 +28,7 @@ let __toBits(f: Float): UInt64 = 0u64
 let toBits(value: Float): UInt64 = Stdlib.Float64.__toBits(value)
 
 // The bits go through memory unchanged, so a NaN keeps its sign and payload.
-let fromBits(bits: UInt64): Float =
+let __fromBits(bits: UInt64): Float =
     let cell = __raw_alloc(8) in
     let _ = __raw_slot_init<UInt64>(cell, 0, bits) in
     let value = __raw_get<Float>(cell, 0) in
@@ -78,15 +78,12 @@ let __ceilingInt(value: Float): Int =
 let __roundUpInt(value: Float): Int = Stdlib.Float64.__ceilingInt(value)
 
 // The public rounding functions answer an Int64, as in the interpreter.
-let truncate(value: Float): Int64 =
+let __truncate(value: Float): Int64 =
     if value >= -9223372036854775808.0 && value < 9223372036854775808.0 then Stdlib.Float64.__toInt64Unchecked(value)
     else Builtin.unwrap(Stdlib.Int.toInt64(Stdlib.Float64.__truncateInt(value)))
-let roundTowardsZero(value: Float): Int64 = Builtin.unwrap(Stdlib.Int.toInt64(Stdlib.Float64.__roundTowardsZeroInt(value)))
-let floor(value: Float): Int64 = Builtin.unwrap(Stdlib.Int.toInt64(Stdlib.Float64.__floorInt(value)))
-let roundDown(value: Float): Int64 = Builtin.unwrap(Stdlib.Int.toInt64(Stdlib.Float64.__roundDownInt(value)))
-let ceiling(value: Float): Int64 = Builtin.unwrap(Stdlib.Int.toInt64(Stdlib.Float64.__ceilingInt(value)))
-let roundUp(value: Float): Int64 = Builtin.unwrap(Stdlib.Int.toInt64(Stdlib.Float64.__roundUpInt(value)))
-let round(value: Float): Int64 = Builtin.unwrap(Stdlib.Int.toInt64(Stdlib.Float64.__roundInt(value)))
+let __floor(value: Float): Int64 = Builtin.unwrap(Stdlib.Int.toInt64(Stdlib.Float64.__floorInt(value)))
+let __ceiling(value: Float): Int64 = Builtin.unwrap(Stdlib.Int.toInt64(Stdlib.Float64.__ceilingInt(value)))
+let __round(value: Float): Int64 = Builtin.unwrap(Stdlib.Int.toInt64(Stdlib.Float64.__roundInt(value)))
 
 let mod(value: Float, modulus: Float): Float =
     value - Stdlib.Int.toFloat64(Stdlib.Float64.__floorInt(value / modulus)) * modulus
@@ -232,7 +229,7 @@ let __decimalToFloat(digits: String, decimalExponent: Int64, negative: Bool): Fl
                 Stdlib.Float64.__ratioToFloat(numerator, denominator) in
         if negative then 0.0 - magnitude else magnitude
 
-let parse(input: String): Stdlib.Result.Result<Float, Stdlib.Float64.ParseError> =
+let __parse(input: String): Stdlib.Result.Result<Float, Stdlib.Float64.ParseError> =
     let value = Stdlib.String.trim(input) in
     // NaN and Infinity in any case, as dark's parser takes them
     let special = if Stdlib.String.__byteLength(value) <= 9 then Stdlib.String.toLowercase(value) else "" in

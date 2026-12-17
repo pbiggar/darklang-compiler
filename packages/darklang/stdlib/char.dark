@@ -6,10 +6,10 @@ let toString(char: Char): String = __char_to_string(char)
 
 let __asChar(value: String): Char = __string_to_char_unchecked(value)
 
-let toUppercase(char: Char): Char =
+let __toUppercase(char: Char): Char =
     Stdlib.Char.__asChar(Stdlib.String.__Unicode.uppercase(Stdlib.Char.toString(char)))
 
-let toLowercase(char: Char): Char =
+let __toLowercase(char: Char): Char =
     Stdlib.Char.__asChar(Stdlib.String.__Unicode.lowercase(Stdlib.Char.toString(char)))
 
 // The byte of a one-byte (ASCII) char, else -1: case tests answer those
@@ -18,34 +18,10 @@ let __asciiByte(c: Char): Int64 =
     let s = Stdlib.Char.toString(c) in
     if Stdlib.String.__byteLength(s) == 1 then Stdlib.String.__byteAtUnchecked(s, 0) else -1
 
-let isLowercase(c: Char): Bool =
-  let b = Stdlib.Char.__asciiByte(c) in
-  if b >= 0 then b >= 97 && b <= 122
-  else Stdlib.Char.toLowercase(c) == c && Stdlib.Char.toUppercase(c) != c
-
-let isUppercase(c: Char): Bool =
-  let b = Stdlib.Char.__asciiByte(c) in
-  if b >= 0 then b >= 65 && b <= 90
-  else Stdlib.Char.toLowercase(c) != c && Stdlib.Char.toUppercase(c) == c
 
 let __firstCodepoint(char: Char): Stdlib.Option.Option<Int64> =
     Stdlib.List.head(Stdlib.String.__toCodepoints(Stdlib.Char.toString(char)))
 
-
-let isLetter(char: Char): Bool =
-    match Stdlib.Char.__firstCodepoint(char) with
-    | Some(codepoint) -> Stdlib.String.__Unicode.isLetter(codepoint)
-    | None -> false
-
-let isAlphanumeric(char: Char): Bool =
-    match Stdlib.Char.__firstCodepoint(char) with
-    | Some(codepoint) -> Stdlib.String.__Unicode.isLetter(codepoint) || Stdlib.String.__Unicode.generalCategory(codepoint) == Stdlib.String.__Unicode.__Data.GeneralCategory.Nd
-    | None -> false
-
-let isWhitespace(char: Char): Bool =
-    match Stdlib.Char.__firstCodepoint(char) with
-    | Some(codepoint) -> Stdlib.String.__Unicode.isWhitespace(codepoint)
-    | None -> false
 
 let __toCodepointInt(char: Char): Stdlib.Option.Option<Int> =
     match Stdlib.String.__toCodepoints(Stdlib.Char.toString(char)) with
@@ -58,12 +34,6 @@ let __toAsciiCodeInt(char: Char): Stdlib.Option.Option<Int> =
         if codepoint >= 0 && codepoint < 128 then Some(Stdlib.Int.fromInt64(codepoint)) else None
     | _ -> None
 
-let isASCII(c: Char): Bool =
-  let asciiCode = Stdlib.Char.__toAsciiCodeInt(c)
-
-  match asciiCode with
-  | Some(ascii) -> (ascii >= 0z) && (ascii <= 127z)
-  | None -> false
 
 let __utf16Units(codepoints: List<Int64>, acc: List<Int64>): List<Int64> =
     match codepoints with
@@ -89,25 +59,16 @@ let __compareUnits(left: List<Int64>, right: List<Int64>): Int64 =
 let __compare(left: Char, right: Char): Int64 =
     Stdlib.Char.__compareUnits(Stdlib.Char.__utf16Units(Stdlib.String.__toCodepoints(Stdlib.Char.toString(left)), []), Stdlib.Char.__utf16Units(Stdlib.String.__toCodepoints(Stdlib.Char.toString(right)), []))
 
-let isLessThan(left: Char, right: Char): Bool = Stdlib.Char.__compare(left, right) < 0
-let isLessThanOrEqualTo(left: Char, right: Char): Bool = Stdlib.Char.__compare(left, right) <= 0
-let isGreaterThan(left: Char, right: Char): Bool = Stdlib.Char.__compare(left, right) > 0
-let isGreaterThanOrEqualTo(left: Char, right: Char): Bool = Stdlib.Char.__compare(left, right) >= 0
+let __isLessThan(left: Char, right: Char): Bool = Stdlib.Char.__compare(left, right) < 0
+let __isLessThanOrEqualTo(left: Char, right: Char): Bool = Stdlib.Char.__compare(left, right) <= 0
+let __isGreaterThan(left: Char, right: Char): Bool = Stdlib.Char.__compare(left, right) > 0
+let __isGreaterThanOrEqualTo(left: Char, right: Char): Bool = Stdlib.Char.__compare(left, right) >= 0
 
 let fromCodepoint(codepoint: UInt32): Stdlib.Option.Option<Char> =
     let value = Builtin.unwrap(Stdlib.Int.toInt64(Stdlib.Int.fromUInt32(codepoint))) in
     if Stdlib.String.__Unicode.isScalar(value) then Some(Stdlib.Char.__asChar(Stdlib.String.__fromCodepoints([value])))
     else None
 
-let toCodepoint(char: Char): Stdlib.Option.Option<UInt32> =
-    match Stdlib.String.__toCodepoints(Stdlib.Char.toString(char)) with
-    | [codepoint] -> Stdlib.UInt32.fromInt64(codepoint)
-    | _ -> None
-
-let toAsciiCode(char: Char): Stdlib.Option.Option<UInt8> =
-    match Stdlib.String.__toCodepoints(Stdlib.Char.toString(char)) with
-    | [codepoint] -> if codepoint < 128 then Stdlib.UInt8.fromInt64(codepoint) else None
-    | _ -> None
 
 impl Stdlib.Display for Char =
   let display = Stdlib.Char.toString
