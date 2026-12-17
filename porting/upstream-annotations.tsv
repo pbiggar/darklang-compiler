@@ -3512,7 +3512,6 @@ packages/darklang/stdlib/string.dark	Darklang.Stdlib.String.impl Zero for String
 packages/darklang/stdlib/string.dark	Darklang.Stdlib.String.fromList	replace: packages/darklang/stdlib/string.dark#Darklang.Stdlib.String.fromList reason=perf
 packages/darklang/stdlib/string.dark	Darklang.Stdlib.String.slice	replace: packages/darklang/stdlib/string.dark#Darklang.Stdlib.String.slice reason=builtin
 packages/darklang/stdlib/string.dark	Darklang.Stdlib.String.indexOf	replace: packages/darklang/stdlib/string.dark#Darklang.Stdlib.String.indexOf reason=builtin
-packages/darklang/stdlib/string.dark	Darklang.Stdlib.String.__indexOf	blocked: upstream-dependency diagnostic="Darklang.Stdlib.String.__indexOf: Unknown function or value 'Builtin.stringIndexOf'"
 packages/darklang/stdlib/string.dark	Darklang.Stdlib.String.lastIndexOf	replace: packages/darklang/stdlib/string.dark#Darklang.Stdlib.String.lastIndexOf reason=builtin
 packages/darklang/stdlib/string.dark	Darklang.Stdlib.String.repeat	replace: packages/darklang/stdlib/string.dark#Darklang.Stdlib.String.repeat reason=builtin
 packages/darklang/stdlib/string.dark	Darklang.Stdlib.String.compare	replace: packages/darklang/stdlib/string.dark#Darklang.Stdlib.String.compare reason=builtin

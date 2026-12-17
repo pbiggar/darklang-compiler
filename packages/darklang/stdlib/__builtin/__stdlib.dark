@@ -349,6 +349,12 @@ let stringContains(value: String, search: String): Bool =
     Darklang.Stdlib.String.__contains(value, search)
 
 
+let stringIndexOf(value: String, search: String): Int64 =
+    match Darklang.Stdlib.String.indexOf(value, search) with
+    | Some(index) -> index
+    | None -> -1
+
+
 let stringDropFirst(value: String, characterCount: Int64): String =
     Darklang.Stdlib.String.__dropFirst(value, characterCount)
 

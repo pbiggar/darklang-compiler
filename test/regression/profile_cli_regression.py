@@ -65,10 +65,11 @@ def main():
         assert [s["index"] for s in slices] == [0, 1, 2, 3], slices
         assert [s["input"] for s in slices] == ["", "line", "line", "line"], slices
         for s in slices:
-            assert s["instructions"] == 0 and s["builtinCalls"] == 0, s
+            assert s["instructions"] == 0, s
             assert s["wallMs"] >= 0 and s["allocBytes"] >= 0, s
             assert s["frames"] >= s["packageCalls"] > 0 or s["index"] == 0, s
             assert sum(f["calls"] for f in s["fns"] if f["kind"] == "package") == s["packageCalls"], s
+            assert sum(f["calls"] for f in s["fns"] if f["kind"] == "builtin") == s["builtinCalls"], s
 
         def calls(name):
             return [sum(f["calls"] for f in s["fns"] if f["fn"] == name) for s in slices]
