@@ -32,6 +32,7 @@ packages/darklang/stdlib/__builtin/__childRuntime.dark
 packages/darklang/stdlib/__builtin/__forkRuntime.dark
 packages/darklang/stdlib/__builtin/__pathSyscall.dark
 packages/darklang/stdlib/__builtin/__terminal.dark
+packages/darklang/stdlib/__builtin/__console.dark
 packages/darklang/stdlib/__builtin/__stdin.dark
 packages/darklang/stdlib/__builtin/__buildInfo.dark
 packages/darklang/stdlib/__builtin/__executable.dark

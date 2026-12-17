@@ -89,6 +89,7 @@ fragments use `__` even where the interpreter also has private helpers.
 | `packages/darklang/stdlib/__builtin.dark` | `Builtin`  | Portable interpreter builtin bridges plus native adapter helpers (`backend/src/Builtins/Builtins.Pure/Libs/{UInt64,String}.fs` and `backend/src/Builtins/Builtins.Cli/Libs/{Directory,File,Environment}.fs`) |
 | `packages/darklang/stdlib/__builtin/__posix.dark` | `Builtin` | Interpreter POSIX builtin bridge (`backend/src/Builtins/Builtins.Cli/Libs/Posix.fs`) |
 | `packages/darklang/stdlib/__builtin/__terminal.dark` | `Builtin` | Native terminal facts, size, color policy, text inspection and stdin interactivity (`backend/src/Builtins/Builtins.Cli/Libs/{Terminal,Stdin}.fs`) |
+| `packages/darklang/stdlib/__builtin/__console.dark` | `Builtin` | Interpreter console write for stdout and stderr (`backend/src/Builtins/Builtins.Cli/Libs/Output.fs`) |
 | `packages/darklang/stdlib/__builtin/__stdin.dark` | `Builtin` | Interpreter stdin builtin wrappers (`backend/src/Builtins/Builtins.Cli/Libs/Stdin.fs`) |
 | `packages/darklang/stdlib/__builtin/__clockSyscall.dark` | `Builtin` | One-shot clock/sleep kernel adapters and raw event-loop runtime inputs |
 | `packages/darklang/stdlib/__builtin/__watchSyscall.dark` | `Builtin` | Single-call event queue registration and pollfd ABI adaptation |

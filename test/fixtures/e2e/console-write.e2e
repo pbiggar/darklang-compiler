@@ -1,0 +1,8 @@
+// console-write.e2e - Builtin.consoleWrite: one write for stdout and stderr, in order with print.
+
+(let _ = Builtin.consoleWrite 1L (Stdlib.String.toBlob "out\n") false in ()) = stdout="out\n" stderr=""
+(let _ = Builtin.consoleWrite 2L (Stdlib.String.toBlob "err\n") false in ()) = stdout="" stderr="err\n"
+Builtin.consoleWrite 3L (Stdlib.String.toBlob "x") false = Error(9L)
+(let _ = Builtin.consoleWrite 1L (Stdlib.String.toBlob "\u001b[31mred\u001b[0m\n") false in ()) = stdout="red\n" stderr=""
+(let _ = Builtin.consoleWrite 1L (Stdlib.String.toBlob "\u001b[31mred\n") true in ()) = stdout="\u001b[31mred\n" stderr="" exact_bytes=true
+(let _ = Stdlib.print "a" in let _ = Builtin.consoleWrite 1L (Stdlib.String.toBlob "b") true in let _ = Builtin.consoleWrite 2L (Stdlib.String.toBlob "e") false in Stdlib.printLine "c") = stdout="abc\n" stderr="e"
