@@ -389,7 +389,7 @@ let __fold<'a, 'b>(list: List<a>, init: b, fn: b -> a -> b): b =
         | None -> init
         | Some(h) ->
             let newInit = fn(init, h) in
-            Stdlib.List.fold<a, b>(Stdlib.List.__tail<a>(list), newInit, fn)
+            Stdlib.List.__fold<a, b>(Stdlib.List.__tail<a>(list), newInit, fn)
 
 
 // Internal: get head without option wrapper (caller must ensure non-empty)
@@ -421,7 +421,7 @@ let __findFirst<'a>(list: List<a>, fn: (a) -> Bool): Stdlib.Option.Option<a> =
         | None -> None
         | Some(h) ->
             if fn(h) then Some(h)
-            else Stdlib.List.findFirst<a>(Stdlib.List.__tail<a>(list), fn)
+            else Stdlib.List.__findFirst<a>(Stdlib.List.__tail<a>(list), fn)
 
 // Take first n elements - O(n)
 let __take<'a>(list: List<a>, n: Int64): List<a> =
@@ -449,7 +449,7 @@ let __any<'a>(list: List<a>, fn: (a) -> Bool): Bool =
         | None -> false
         | Some(h) ->
             if fn(h) then true
-            else Stdlib.List.any<a>(Stdlib.List.__tail<a>(list), fn)
+            else Stdlib.List.__any<a>(Stdlib.List.__tail<a>(list), fn)
 
 
 // Generate every Int64 from the lower through the upper bound, inclusively.
@@ -518,7 +518,7 @@ let __findFirstIndexHelper<'a>(list: List<a>, fn: (a) -> Bool, index: Int64): St
 let __contains<'a>(list: List<a>, value: a): Bool =
     match list with
     | [] -> false
-    | head :: tail -> if head == value then true else Stdlib.List.contains<a>(tail, value)
+    | head :: tail -> if head == value then true else Stdlib.List.__contains<a>(tail, value)
 
 
 let __filterMap<'a, 'b>(list: List<a>, fn: a -> Stdlib.Option.Option<b>): List<b> =
@@ -526,8 +526,8 @@ let __filterMap<'a, 'b>(list: List<a>, fn: a -> Stdlib.Option.Option<b>): List<b
     | [] -> []
     | head :: tail ->
         match fn(head) with
-        | Some(value) -> Stdlib.List.push<b>(Stdlib.List.filterMap<a, b>(tail, fn), value)
-        | None -> Stdlib.List.filterMap<a, b>(tail, fn)
+        | Some(value) -> Stdlib.List.push<b>(Stdlib.List.__filterMap<a, b>(tail, fn), value)
+        | None -> Stdlib.List.__filterMap<a, b>(tail, fn)
 
 
 let __map2Shortest<'a, 'b, 'c>(listA: List<a>, listB: List<b>, fn: a -> b -> c): List<c> =
@@ -535,7 +535,7 @@ let __map2Shortest<'a, 'b, 'c>(listA: List<a>, listB: List<b>, fn: a -> b -> c):
     | ([], _) -> []
     | (_, []) -> []
     | (headA :: tailA, headB :: tailB) ->
-        Stdlib.List.push(Stdlib.List.map2Shortest(tailA, tailB, fn), fn(headA, headB))
+        Stdlib.List.push(Stdlib.List.__map2Shortest(tailA, tailB, fn), fn(headA, headB))
 
 // An Error with both lengths when the lists differ in length.
 let __lengthMismatch<'a, 'b>(listA: List<a>, listB: List<b>): Stdlib.Option.Option<Stdlib.List.LengthMismatch> =
@@ -549,7 +549,7 @@ let __zipShortest<'a, 'b>(listA: List<a>, listB: List<b>): List<(a * b)> =
     match (listA, listB) with
     | ([], _) -> []
     | (_, []) -> []
-    | (headA :: tailA, headB :: tailB) -> Stdlib.List.push<(a * b)>(Stdlib.List.zipShortest<a, b>(tailA, tailB), (headA, headB))
+    | (headA :: tailA, headB :: tailB) -> Stdlib.List.push<(a * b)>(Stdlib.List.__zipShortest<a, b>(tailA, tailB), (headA, headB))
 
 
 let groupByWithKey<'a, 'b>(list: List<a>, fn: a -> b): List<(b * List<a>)> =
