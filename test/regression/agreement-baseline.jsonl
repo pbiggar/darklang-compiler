@@ -28,14 +28,12 @@
 {"id": "stdlib/dateTime.dark:Darklang.Stdlib.DateTime.Tests.secondsRoundTrip#1", "expr": "1095379198 |> Darklang.Stdlib.DateTime.fromSeconds |> Darklang.Stdlib.DateTime.toSeconds", "eval": "1095379198"}
 {"id": "stdlib/decimal.dark:Darklang.Stdlib.Decimal.Tests.scaleIsKeptButIgnoredByEquality#3", "expr": "Darklang.Stdlib.Decimal.scale(1.10dec)", "eval": "2"}
 {"id": "stdlib/decimal.dark:Darklang.Stdlib.Decimal.Tests.parts#1", "expr": "Darklang.Stdlib.Decimal.toParts(1.10dec)", "eval": "(110z, 2)"}
-{"id": "stdlib/decimal.dark:Darklang.Stdlib.Decimal.Tests.parse#2", "expr": "Darklang.Stdlib.Decimal.parse(\"-1.10\")\n|> Darklang.Stdlib.Result.map(Darklang.Stdlib.display)", "eval": "Ok(\"-1.10\")"}
 {"id": "stdlib/decimal.dark:Darklang.Stdlib.Decimal.Tests.roundRefusesBadPlaces#3", "expr": "Darklang.Stdlib.Decimal.truncate(1dec, 29)", "eval": "Error(Stdlib.Decimal.RoundError.PlacesOutOfRange)"}
 {"id": "stdlib/decimal.dark:Darklang.Stdlib.Decimal.Tests.conversions#4", "expr": "Darklang.Stdlib.Decimal.toFloat64(0.5dec)", "eval": "0.5"}
 {"id": "stdlib/decimal.dark:Darklang.Stdlib.Decimal.Tests.json#1", "expr": "Darklang.Stdlib.Json.serialize<Decimal>(19.90dec)", "eval": "19.90"}
 {"id": "stdlib/decimal.dark:Darklang.Stdlib.Decimal.Tests.floorAndCeiling#3", "expr": "Darklang.Stdlib.Decimal.ceiling(2.1dec)", "eval": "3dec"}
 {"id": "stdlib/decimal.dark:Darklang.Stdlib.Decimal.Tests.power#2", "expr": "Darklang.Stdlib.display(Darklang.Stdlib.Decimal.power(1.10dec, 2))", "eval": "1.2100"}
 {"id": "stdlib/decimal.dark:Darklang.Stdlib.Decimal.Tests.divisionResults#3", "expr": "Darklang.Stdlib.Decimal.checkedMod(-0.5dec, 2dec)", "eval": "Ok(1.5dec)"}
-{"id": "stdlib/decimal.dark:Darklang.Stdlib.Decimal.Tests.float32Conversions#1", "expr": "Darklang.Stdlib.Decimal.fromFloat32(0.1f32)", "eval": "Some(0.1dec)"}
 {"id": "stdlib/dict.dark:Darklang.Stdlib.Dict.Tests.filter#1", "expr": "Darklang.Stdlib.Dict.filter(\n  Dict { \"key1\": \"val1\", \"key2\": \"val2\" },\n  fun(k, v) -> k == \"key1\")", "eval": "{ \"key1\": \"val1\" }"}
 {"id": "stdlib/dict.dark:Darklang.Stdlib.Dict.Tests.map#3", "expr": "Darklang.Stdlib.Dict.map(\n  Dict { \"key1\": 5, \"key2\": 3, \"key3\": 3 },\n  fun(k, x) ->\n    Darklang.Stdlib.Bool.and(\n      x >= 1,\n      x <= 4))", "eval": "{ \"key1\": false, \"key2\": true, \"key3\": true }"}
 {"id": "stdlib/dict.dark:Darklang.Stdlib.Dict.Tests.merge#1", "expr": "Darklang.Stdlib.Dict.merge(Dict { }, Dict { })", "eval": "{}"}

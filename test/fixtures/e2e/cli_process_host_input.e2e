@@ -64,22 +64,22 @@ match Stdlib.Cli.Process.runWithTimeout 0L "true" [] with | Error error -> error
 
 match Stdlib.Cli.Process.runWithTimeout 5L "/bin/sh" (["-c", "sleep 1"]) with | Error error -> error | Ok _ -> "unexpected" = "Process timed out"
 
-// @compiler xfail compile: "Stdlib.Cli.Process.communicate" class=missing-support reason=upstream-dependency
+// @compiler xfail compile: "Stdlib.Cli.Process.spawn" class=missing-support reason=upstream-dependency
 let handle = Stdlib.Cli.Process.spawn "read line; printf 'reply:%s\\n' \"$line\"" in let result = Stdlib.Cli.Process.communicate handle "hello" in (result.exitCode, result.stdout, result.stderr) = (0uy, "reply:hello\n", "")
 
 // communicate waits in bounded polling intervals for an input-driven child,
 // and terminate returns all output accumulated over the handle's lifetime.
-// @compiler xfail compile: "Stdlib.Cli.Process.communicate" class=missing-support reason=upstream-dependency
+// @compiler xfail compile: "Stdlib.Cli.Process.spawn" class=missing-support reason=upstream-dependency
 let handle = Stdlib.Cli.Process.spawn "read line; sleep 0.3; printf 'later:%s\\n' \"$line\"" in let response = Stdlib.Cli.Process.communicate handle "hello" in let final = Stdlib.Cli.Process.terminate handle in (response.stdout, final.stdout, final.stderr) = ("later:hello\n", "later:hello\n", "")
 
-// @compiler xfail compile: "Stdlib.Cli.Process.communicate" class=missing-support reason=upstream-dependency
+// @compiler xfail compile: "Stdlib.Cli.Process.spawn" class=missing-support reason=upstream-dependency
 let handle = Stdlib.Cli.Process.spawn "while read line; do printf 'reply:%s\\n' \"$line\"; done" in let first = Stdlib.Cli.Process.communicate handle "one" in let second = Stdlib.Cli.Process.communicate handle "two" in let final = Stdlib.Cli.Process.terminate handle in (first.stdout, second.stdout, final.stdout) = ("reply:one\n", "reply:two\n", "reply:one\nreply:two\n")
 
 // A live child's response may arrive in pieces; communicate must return both pieces.
-// @compiler xfail compile: "Stdlib.Cli.Process.communicate" class=missing-support reason=upstream-dependency
+// @compiler xfail compile: "Stdlib.Cli.Process.spawn" class=missing-support reason=upstream-dependency
 let handle = Stdlib.Cli.Process.spawn "while read line; do printf 'reply:'; sleep 0.03; printf '%s\\n' \"$line\"; done" in let response = Stdlib.Cli.Process.communicate handle "chunked" in let final = Stdlib.Cli.Process.terminate handle in (response.stdout, final.stdout) = ("reply:chunked\n", "reply:chunked\n")
 
-// @compiler xfail compile: "Stdlib.Cli.Process.terminate" class=missing-support reason=upstream-dependency
+// @compiler xfail compile: "Stdlib.Cli.Process.spawn" class=missing-support reason=upstream-dependency
 let handle = Stdlib.Cli.Process.spawn "printf started; sleep 10" in let _ = Stdlib.Cli.Posix.sleep 100.0 in let result = Stdlib.Cli.Process.terminate handle in (Stdlib.String.startsWith result.stdout "started", result.stderr) = (true, "")
 
 match Stdlib.Cli.Host.getRuntimeHost () with | Ok _ -> true | Error _ -> false = true
