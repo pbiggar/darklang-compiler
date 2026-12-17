@@ -45,6 +45,9 @@ packages/darklang/stdlib/float32.dark
 packages/darklang/stdlib/decimal.dark
 packages/darklang/stdlib/cli/__posix.dark
 packages/darklang/stdlib/cli/__nativeRuntime.dark
+packages/darklang/stdlib/cli/process/__poll.dark
+packages/darklang/stdlib/cli/file/__watchPoll.dark
+packages/darklang/stdlib/cli/posix/__utimes.dark
 packages/darklang/stdlib/__printError.dark
 packages/darklang/stdlib/__console.dark
 packages/darklang/stdlib/string/__unicode/__data.dark

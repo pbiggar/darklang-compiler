@@ -33,11 +33,11 @@ dispositions:
     run: 2212
   stdlib:
     blocked: 679
-    replace: 380
-    run: 1748
+    replace: 383
+    run: 1745
   tests:
-    blocked: 28
-    run: 1847
+    blocked: 29
+    run: 1846
     xfail: 1686
 reasons:
   packages:
@@ -63,6 +63,7 @@ reasons:
     test-counter: 2
     test-diagnostics: 2
     upstream-dependency: 171
+    upstream-newer: 3
   tests:
     aot-arity-error: 11
     aot-invalid-field: 5
@@ -79,6 +80,7 @@ reasons:
     test-counter: 7
     upstream-bug: 22
     upstream-dependency: 1304
+    upstream-newer: 1
 expected_failures:
   aot-rejection:
     phases:

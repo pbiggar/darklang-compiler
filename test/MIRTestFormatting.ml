@@ -155,8 +155,6 @@ and cliOperation (value : MIR.cliOperation) =
   | MIR.PosixMachTimebaseInfo -> union "CliOperation" "PosixMachTimebaseInfo" []
   | MIR.PosixInotifyInit1 -> union "CliOperation" "PosixInotifyInit1" []
   | MIR.PosixInotifyAddWatch -> union "CliOperation" "PosixInotifyAddWatch" []
-  | MIR.PosixPpoll -> union "CliOperation" "PosixPpoll" []
-  | MIR.PosixPollDarwin -> union "CliOperation" "PosixPollDarwin" []
   | MIR.PosixKqueue -> union "CliOperation" "PosixKqueue" []
   | MIR.ChildState -> union "CliOperation" "ChildState" []
   | MIR.ChildLaunch -> union "CliOperation" "ChildLaunch" []

@@ -162,8 +162,6 @@ let cliOperation = function
   | ANF.PosixMachTimebaseInfo -> "PosixMachTimebaseInfo"
   | ANF.PosixInotifyInit1 -> "PosixInotifyInit1"
   | ANF.PosixInotifyAddWatch -> "PosixInotifyAddWatch"
-  | ANF.PosixPpoll -> "PosixPpoll"
-  | ANF.PosixPollDarwin -> "PosixPollDarwin"
   | ANF.PosixKqueue -> "PosixKqueue"
   | ANF.ChildState -> "ChildState"
   | ANF.ChildLaunch -> "ChildLaunch"

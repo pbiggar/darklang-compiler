@@ -310,8 +310,6 @@ let convertCliOperation (operation : ANF.cliOperation) =
   | ANF.PosixMachTimebaseInfo -> MIR.PosixMachTimebaseInfo
   | ANF.PosixInotifyInit1 -> MIR.PosixInotifyInit1
   | ANF.PosixInotifyAddWatch -> MIR.PosixInotifyAddWatch
-  | ANF.PosixPpoll -> MIR.PosixPpoll
-  | ANF.PosixPollDarwin -> MIR.PosixPollDarwin
   | ANF.PosixKqueue -> MIR.PosixKqueue
   | ANF.ChildState -> MIR.ChildState
   | ANF.ChildLaunch -> MIR.ChildLaunch

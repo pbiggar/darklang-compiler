@@ -38,7 +38,7 @@ while a call is in flight without blocking unrelated descriptors behind a wait.
 
 Clock records, uname/sysctl/affinity records, paths and directory records are decoded
 in shared Dark. Sleep retries use the kernel remainder; browser targets use raw
-event-loop runtime inputs. Linux file watches use inotify and ppoll, and Darwin
+event-loop runtime inputs. Linux file watches use inotify and poll, and Darwin
 uses kqueue with typed vnode registrations. Watched resource grants remain attached
 to the queue and are checked again on every read/wait. Mixed raw-vnode registration
 into a scoped queue is rejected. Dark owns notification coalescing and rearming.

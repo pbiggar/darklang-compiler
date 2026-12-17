@@ -153,7 +153,7 @@ let __forkPoll(tokens: List<Int64>, waitMs: Int64): Int64 =
     | Some(token) -> token
     | None ->
         let fds = Stdlib.List.map(tokens, fun token -> (Stdlib.Int.fromInt64(__raw_get<Int64>(Builtin.__forkEntry(token), 8)), 1)) in
-        match Builtin.syscallPpoll(fds, if waitMs < 0 then 2147483647 else waitMs) with
+        match Builtin.syscallPoll(fds, if waitMs < 0 then 2147483647 else waitMs) with
         | Error(4) -> Builtin.__forkPoll(tokens, waitMs)
         | Error(_) -> 0
         | Ok(records) -> Builtin.__forkFirstReady(tokens, records, 0, waitMs)

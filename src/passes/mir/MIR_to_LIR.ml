@@ -92,8 +92,6 @@ let convertCliOperation operation =
   | MIR.PosixMachTimebaseInfo -> LIR.PosixMachTimebaseInfo
   | MIR.PosixInotifyInit1 -> LIR.PosixInotifyInit1
   | MIR.PosixInotifyAddWatch -> LIR.PosixInotifyAddWatch
-  | MIR.PosixPpoll -> LIR.PosixPpoll
-  | MIR.PosixPollDarwin -> LIR.PosixPollDarwin
   | MIR.PosixKqueue -> LIR.PosixKqueue
   | MIR.ChildState -> LIR.ChildState
   | MIR.ChildLaunch -> LIR.ChildLaunch

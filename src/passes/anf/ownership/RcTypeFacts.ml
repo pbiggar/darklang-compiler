@@ -314,8 +314,7 @@ let inferCExprType ctx expr =
       | A.PosixFclonefileat | A.PosixGetentropy | A.PosixUname | A.PosixSysctl
       | A.PosixSchedGetaffinity | A.PosixFcntlGetPath | A.PosixClockGettime
       | A.PosixGettimeofday | A.PosixNanosleep | A.PosixMachTimebaseInfo
-      | A.PosixInotifyInit1 | A.PosixInotifyAddWatch | A.PosixPpoll
-      | A.PosixPollDarwin | A.PosixKqueue | A.ChildLaunch | A.PosixWait4
+      | A.PosixInotifyInit1 | A.PosixInotifyAddWatch | A.PosixKqueue | A.ChildLaunch | A.PosixWait4
       | A.PosixKeventVnode | A.PosixClone | A.PosixPipe2 | A.PosixPrctl
       | A.PosixGetppid ->
           Some AST.TInt64)

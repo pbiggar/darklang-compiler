@@ -36,21 +36,21 @@ let _ = Stdlib.Cli.Posix.fdWrite (Stdlib.Cli.Posix.Fd { __fd = 2z }) (Stdlib.Str
 0L''',
             'raw': '''let _ = Builtin.ioTerminalMode 0L true Stdlib.Option.Option.None in
 let show (r: Stdlib.Result.Result<Blob, Int64>) : String = match r with | Ok b -> Stdlib.Blob.toHex b | Error e -> "E" + Stdlib.Int64.toString e in
-let ready (r: Stdlib.Result.Result<Bool, Int64>) : String = match r with | Ok true -> "+" | Ok false -> "-" | Error e -> "E" + Stdlib.Int64.toString e in
-let p = Builtin.syscallPoll 0z -1L in
+let ready (r: Stdlib.Result.Result<Blob, Int64>) : String = match r with | Ok b -> (if Stdlib.String.endsWith (Stdlib.Blob.toHex b) "0000" then "-" else "+") | Error e -> "E" + Stdlib.Int64.toString e in
+let p = Builtin.syscallPoll [(0z, 1L)] -1L in
 let a = Builtin.syscallRead 0z 4096L in
-let q = Builtin.syscallPoll 0z -1L in
+let q = Builtin.syscallPoll [(0z, 1L)] -1L in
 let b = Builtin.syscallRead 0z 1L in
 let c = Builtin.syscallRead 0z 4096L in
-let d = Builtin.syscallPoll 0z 50L in
+let d = Builtin.syscallPoll [(0z, 1L)] 50L in
 let _ = Builtin.ioTerminalMode 0L false Stdlib.Option.Option.None in
 let report = ready p + show a + "|" + ready q + show b + "|" + show c + "|" + ready d in
 let _ = Stdlib.Cli.Posix.fdWrite (Stdlib.Cli.Posix.Fd { __fd = 2z }) (Stdlib.String.toBlob report) in
 0L''',
             'rawresize': '''let _ = Builtin.ioTerminalMode 0L true Stdlib.Option.Option.None in
-let a = Builtin.syscallPoll 0z -1L in
+let a = Builtin.syscallPoll [(0z, 1L)] -1L in
 let _ = Builtin.ioTerminalMode 0L false Stdlib.Option.Option.None in
-let report = (match a with | Ok r -> (if r then "true" else "false") | Error e -> "E" + Stdlib.Int64.toString e) in
+let report = (match a with | Ok _ -> "ready" | Error e -> "E" + Stdlib.Int64.toString e) in
 let _ = Stdlib.Cli.Posix.fdWrite (Stdlib.Cli.Posix.Fd { __fd = 2z }) (Stdlib.String.toBlob report) in
 0L''',
             'secret': '''let value = Stdlib.Cli.Stdin.readSecret () in
@@ -65,7 +65,7 @@ let c = Builtin.stdinReadAll () in
 let _ = Stdlib.Cli.Posix.fdWrite (Stdlib.Cli.Posix.Fd { __fd = 1z }) (Stdlib.String.toBlob (a + "|" + b + "|" + c)) in
 0L''',
             'held': '''let _ = Builtin.ioTerminalMode 1L true (Stdlib.Option.Option.Some (Stdlib.String.toBlob "<bye>")) in
-let _ = Builtin.syscallPoll 0z -1L in
+let _ = Builtin.syscallPoll [(0z, 1L)] -1L in
 0L''',
             'heldexit': '''let _ = Builtin.ioTerminalMode 1L true (Stdlib.Option.Option.Some (Stdlib.String.toBlob "<bye>")) in
 0L''',

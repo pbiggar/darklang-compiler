@@ -254,8 +254,7 @@ let emitCliNative (ctx : codeGenContext) (dest : LIR.reg)
       | LIR.PosixUname | LIR.PosixSysctl | LIR.PosixSchedGetaffinity
       | LIR.PosixFcntlGetPath | LIR.PosixClockGettime | LIR.PosixGettimeofday
       | LIR.PosixNanosleep | LIR.PosixMachTimebaseInfo | LIR.PosixInotifyInit1
-      | LIR.PosixInotifyAddWatch | LIR.PosixPpoll | LIR.PosixPollDarwin
-      | LIR.PosixKqueue | LIR.PosixKeventVnode | LIR.PosixWait4 | LIR.PosixClone
+      | LIR.PosixInotifyAddWatch | LIR.PosixKqueue | LIR.PosixKeventVnode | LIR.PosixWait4 | LIR.PosixClone
       | LIR.PosixPipe2 | LIR.PosixPrctl | LIR.PosixGetppid | LIR.ChildLaunch
         -> (
           let number, arity =
@@ -470,16 +469,6 @@ let emitCliNative (ctx : codeGenContext) (dest : LIR.reg)
                 ( (match ARM64.targetOS ctx.target with
                   | Platform.Linux -> Some 27
                   | Platform.MacOS -> None),
-                  3 )
-            | LIR.PosixPpoll ->
-                ( (match ARM64.targetOS ctx.target with
-                  | Platform.Linux -> Some 73
-                  | Platform.MacOS -> None),
-                  5 )
-            | LIR.PosixPollDarwin ->
-                ( (match ARM64.targetOS ctx.target with
-                  | Platform.Linux -> None
-                  | Platform.MacOS -> Some 230),
                   3 )
             | LIR.PosixKqueue ->
                 ( (match ARM64.targetOS ctx.target with

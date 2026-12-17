@@ -196,8 +196,6 @@ let prettyPrintCliOperation = function
   | LIR.PosixMachTimebaseInfo -> "PosixMachTimebaseInfo"
   | LIR.PosixInotifyInit1 -> "PosixInotifyInit1"
   | LIR.PosixInotifyAddWatch -> "PosixInotifyAddWatch"
-  | LIR.PosixPpoll -> "PosixPpoll"
-  | LIR.PosixPollDarwin -> "PosixPollDarwin"
   | LIR.PosixKqueue -> "PosixKqueue"
   | LIR.ChildState -> "ChildState"
   | LIR.ChildLaunch -> "ChildLaunch"
