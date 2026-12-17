@@ -376,7 +376,8 @@ let qualifiedNameFromList segments =
 
 (*
    Generate the interpreter's ordered relative-name candidates. `Darklang.Stdlib`
-   is canonical; `Stdlib` is the interpreter's explicit source shortcut.
+   is canonical; `Stdlib` is the interpreter's explicit source shortcut, and
+   Stdlib itself its last resort.
 *)
 let namesToTry context currentModule given =
   let givenSegments = qualifiedNameSegments given in
@@ -406,11 +407,18 @@ let namesToTry context currentModule given =
         ]
     | _ -> []
   in
+  (* Last, Stdlib itself: `List.map` and `printLine` mean `Stdlib.List.map` and
+     `Stdlib.printLine` wherever nothing nearer has the name, as in the interpreter. *)
+  let stdlib =
+    match givenSegments with
+    | ("Stdlib" | "Darklang" | "Builtin") :: _ -> []
+    | _ -> [ qualifiedNameFromList ("Darklang" :: "Stdlib" :: givenSegments) ]
+  in
   List.fold_left
     (fun distinct name ->
       if List.mem name distinct then distinct else distinct @ [ name ])
     []
-    (relative currentModule @ aliases)
+    (relative currentModule @ aliases @ stdlib)
 
 let candidateSpellings context currentModule spelling =
   match tryQualifiedName spelling with
