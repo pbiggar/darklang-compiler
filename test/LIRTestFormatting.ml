@@ -183,6 +183,7 @@ and cliOperation (value : LIR.cliOperation) =
   | LIR.PosixProcInfo -> union "CliOperation" "PosixProcInfo" []
   | LIR.PosixCopyFileRange -> union "CliOperation" "PosixCopyFileRange" []
   | LIR.PosixFtruncate -> union "CliOperation" "PosixFtruncate" []
+  | LIR.PosixFsync -> union "CliOperation" "PosixFsync" []
   | LIR.PosixFchmod -> union "CliOperation" "PosixFchmod" []
   | LIR.PosixFstat -> union "CliOperation" "PosixFstat" []
   | LIR.PosixPread -> union "CliOperation" "PosixPread" []

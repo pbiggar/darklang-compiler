@@ -179,6 +179,7 @@ let prettyPrintCliOperation = function
   | LIR.PosixProcInfo -> "PosixProcInfo"
   | LIR.PosixCopyFileRange -> "PosixCopyFileRange"
   | LIR.PosixFtruncate -> "PosixFtruncate"
+  | LIR.PosixFsync -> "PosixFsync"
   | LIR.PosixFchmod -> "PosixFchmod"
   | LIR.PosixFstat -> "PosixFstat"
   | LIR.PosixPread -> "PosixPread"

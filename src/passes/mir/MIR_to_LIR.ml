@@ -75,6 +75,7 @@ let convertCliOperation operation =
   | MIR.PosixProcInfo -> LIR.PosixProcInfo
   | MIR.PosixCopyFileRange -> LIR.PosixCopyFileRange
   | MIR.PosixFtruncate -> LIR.PosixFtruncate
+  | MIR.PosixFsync -> LIR.PosixFsync
   | MIR.PosixFchmod -> LIR.PosixFchmod
   | MIR.PosixFstat -> LIR.PosixFstat
   | MIR.PosixPread -> LIR.PosixPread

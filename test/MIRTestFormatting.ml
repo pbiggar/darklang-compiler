@@ -138,6 +138,7 @@ and cliOperation (value : MIR.cliOperation) =
   | MIR.PosixProcInfo -> union "CliOperation" "PosixProcInfo" []
   | MIR.PosixCopyFileRange -> union "CliOperation" "PosixCopyFileRange" []
   | MIR.PosixFtruncate -> union "CliOperation" "PosixFtruncate" []
+  | MIR.PosixFsync -> union "CliOperation" "PosixFsync" []
   | MIR.PosixFchmod -> union "CliOperation" "PosixFchmod" []
   | MIR.PosixFstat -> union "CliOperation" "PosixFstat" []
   | MIR.PosixPread -> union "CliOperation" "PosixPread" []

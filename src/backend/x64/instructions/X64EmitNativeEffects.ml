@@ -180,11 +180,11 @@ let emitCliNative (ctx : X64CodeGenTypes.funcCtx) (dest : LIR.reg)
       | LIR.PosixSetAttributesAt | LIR.PosixSymlinkAt | LIR.PosixReadlinkAt
       | LIR.PosixAccessAt | LIR.PosixFlock | LIR.PosixGetDents | LIR.PosixIoctl
       | LIR.PosixProcInfo | LIR.PosixCopyFileRange | LIR.PosixFtruncate
-      | LIR.PosixFchmod | LIR.PosixFstat | LIR.PosixPread | LIR.PosixPwrite
-      | LIR.PosixFclonefileat | LIR.PosixGetentropy | LIR.PosixUname
-      | LIR.PosixSysctl | LIR.PosixSchedGetaffinity | LIR.PosixFcntlGetPath
-      | LIR.PosixClockGettime | LIR.PosixGettimeofday | LIR.PosixNanosleep
-      | LIR.PosixMachTimebaseInfo | LIR.PosixInotifyInit1
+      | LIR.PosixFsync | LIR.PosixFchmod | LIR.PosixFstat | LIR.PosixPread
+      | LIR.PosixPwrite | LIR.PosixFclonefileat | LIR.PosixGetentropy
+      | LIR.PosixUname | LIR.PosixSysctl | LIR.PosixSchedGetaffinity
+      | LIR.PosixFcntlGetPath | LIR.PosixClockGettime | LIR.PosixGettimeofday
+      | LIR.PosixNanosleep | LIR.PosixMachTimebaseInfo | LIR.PosixInotifyInit1
       | LIR.PosixInotifyAddWatch | LIR.PosixPpoll | LIR.PosixPollDarwin
       | LIR.PosixKqueue | LIR.PosixKeventVnode | LIR.PosixWait4 | LIR.PosixClone
       | LIR.PosixPipe2 | LIR.PosixPrctl | LIR.PosixGetppid -> (
@@ -214,6 +214,7 @@ let emitCliNative (ctx : X64CodeGenTypes.funcCtx) (dest : LIR.reg)
             | LIR.PosixProcInfo -> (None, 6)
             | LIR.PosixCopyFileRange -> (Some 326, 6)
             | LIR.PosixFtruncate -> (Some 77, 2)
+            | LIR.PosixFsync -> (Some 74, 1)
             | LIR.PosixFchmod -> (Some 91, 2)
             | LIR.PosixFstat -> (Some 5, 2)
             | LIR.PosixPread -> (Some 17, 4)

@@ -17,4 +17,3 @@ Stdlib.Cli.Posix.__kernelField [] 0 4 = compileerror="Internal identifier not al
 Stdlib.DateTime.__monotonicMilliseconds () = compileerror="Internal identifier not allowed in user code: Stdlib.DateTime.__monotonicMilliseconds"
 Stdlib.Cli.Syscall.getpid () = compileerror="Unknown function"
 Stdlib.Cli.Runtime.targetOS () = compileerror="Unknown function"
-Builtin.syscallFsync 0 = compileerror="Unknown function"

@@ -309,7 +309,7 @@ let inferCExprType ctx expr =
       | A.PosixRenameAt | A.PosixChmodAt | A.PosixChmodAt2 | A.PosixUtimesAt
       | A.PosixSetAttributesAt | A.PosixSymlinkAt | A.PosixReadlinkAt
       | A.PosixAccessAt | A.PosixFlock | A.PosixGetDents | A.PosixIoctl
-      | A.PosixProcInfo | A.PosixCopyFileRange | A.PosixFtruncate
+      | A.PosixProcInfo | A.PosixCopyFileRange | A.PosixFtruncate | A.PosixFsync
       | A.PosixFchmod | A.PosixFstat | A.PosixPread | A.PosixPwrite
       | A.PosixFclonefileat | A.PosixGetentropy | A.PosixUname | A.PosixSysctl
       | A.PosixSchedGetaffinity | A.PosixFcntlGetPath | A.PosixClockGettime

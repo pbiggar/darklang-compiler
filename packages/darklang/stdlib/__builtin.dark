@@ -123,6 +123,22 @@ let dateTimeParse(value: String): Stdlib.Result.Result<DateTime, Stdlib.DateTime
             else Error(Stdlib.DateTime.ParseError.InvalidFormat)
         | None -> Error(Stdlib.DateTime.ParseError.InvalidFormat)
 
+// Compiled programs keep no traces, so a field added to one goes nowhere.
+let tracingLog(field: String, value: 'a): Unit = ()
+
+let __differingBits(a: String, b: String, index: Int64, length: Int64, bits: Int64): Int64 =
+    if index == length then bits
+    else
+        let byte = Stdlib.Int64.bitwiseXor(Stdlib.String.__byteAtUnchecked(a, index), Stdlib.String.__byteAtUnchecked(b, index)) in
+        Builtin.__differingBits(a, b, index + 1, length, Stdlib.Int64.bitwiseOr(bits, byte))
+
+// Every byte is compared, so the time taken doesn't say where the strings first differ.
+// The lengths are compared in the open, as the interpreter does.
+let cryptoConstantTimeEquals(presented: String, expected: String): Bool =
+    let length = Stdlib.String.__byteLength(presented) in
+    if length != Stdlib.String.__byteLength(expected) then false
+    else Builtin.__differingBits(presented, expected, 0, length, 0) == 0
+
 // The uncaught error an imported package test raises on purpose.
 let pmTestRaiseRuntimeError(message: String): Int64 = Builtin.crash(message)
 

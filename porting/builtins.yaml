@@ -245,7 +245,7 @@ files:
     codepointIsLetter_v0: unassessed
     codepointIsWhitespace_v0: unassessed
   Builtins.Pure/Libs/Crypto.fs:
-    cryptoConstantTimeEquals_v0: missing
+    cryptoConstantTimeEquals_v0: present
     cryptoDigest_v0: unassessed
   Builtins.Pure/Libs/DateTime.fs:
     dateTimeFromUnixTicks_v0: present

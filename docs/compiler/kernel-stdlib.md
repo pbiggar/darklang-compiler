@@ -59,9 +59,7 @@ The two history cells remain necessary for the existing opaque integer
 ProcessHandle API: communicate returns each new response, while terminate returns
 the accumulated history across earlier calls. An immutable local accumulator
 cannot persist between those calls without changing the public handle contract.
-Builtin names stay `syscallX`/`runtimeX`; Builtins are already private. The unused
-`syscallFsync` and its compiler lowering have been removed; the interpreter's
-internal durable-filesystem implementation still uses fsync where required.
+Builtin names stay `syscallX`/`runtimeX`; Builtins are already private.
 
 The interpreter uses .NET's process supervisor, never raw waitpid on its children.
 The compiler's private launch adapter performs pipe/CLOEXEC/exec-error-handshake

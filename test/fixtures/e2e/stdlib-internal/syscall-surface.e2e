@@ -4,6 +4,7 @@ Builtin.syscallRead (-1z) (-1) = Error 22
 Builtin.syscallClose (-1z) = Error 9
 Builtin.syscallLseek (-1z) 0 0 = Error 9
 Builtin.syscallFlock (-1z) 2 = Error 9
+Builtin.syscallFsync (-1z) = Error 9
 Builtin.syscallGetpid () > 0 = true
 Builtin.syscallGetuid () >= 0 = true
 Stdlib.Cli.Posix.__decimal 0L = "0"

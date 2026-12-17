@@ -35,6 +35,10 @@ let syscallFtruncate(fd: Int, length: Int64): Stdlib.Result.Result<Unit, Int64> 
     Builtin.__syscallUnitResult(
         Stdlib.Cli.__Posix.__ftruncate(Builtin.__posixInt32(fd), length))
 
+let syscallFsync(fd: Int): Stdlib.Result.Result<Unit, Int64> =
+    Builtin.__syscallUnitResult(
+        Stdlib.Cli.__Posix.__fsync(Builtin.__posixInt32(fd)))
+
 let syscallFclonefileAt(source: Int, destination: String, flags: Int64): Stdlib.Result.Result<Unit, Int64> =
     let source = Builtin.__posixInt32(source) in
     let flags = Stdlib.Int64.bitwiseOr(Builtin.__posixWidth32(flags), 1) in

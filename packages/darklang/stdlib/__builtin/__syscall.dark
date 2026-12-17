@@ -36,6 +36,19 @@ let syscallWrite(fd: Int, bytes: Blob): Stdlib.Result.Result<Int64, Int64> =
     let _ = __mapped_free(ptr) in
     Builtin.__syscallInt64Result(rc)
 
+// The bytes as they are, in as many writes as stdout takes, like print.
+let stdoutWriteBytes(bytes: Blob): Unit =
+    let length = Stdlib.Blob.__byteLength(bytes) in
+    if length == 0 then ()
+    else
+        match Builtin.syscallWrite(Stdlib.Int.fromInt64(1), bytes) with
+        | Ok(written) ->
+            if written <= 0 || written >= length then ()
+            else
+                Builtin.stdoutWriteBytes(Stdlib.Blob.slice(bytes, Stdlib.Int.fromInt64(written),
+                    Stdlib.Int.fromInt64(length - written)))
+        | Error(errno) -> if errno == 4 then Builtin.stdoutWriteBytes(bytes) else ()
+
 let syscallClose(fd: Int): Stdlib.Result.Result<Unit, Int64> =
     Builtin.__syscallUnitResult(
         Stdlib.Cli.__Posix.__close(Builtin.__posixInt32(fd)))
