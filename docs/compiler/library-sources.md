@@ -91,7 +91,7 @@ fragments use `__` even where the interpreter also has private helpers.
 | `packages/darklang/stdlib/__builtin/__terminal.dark` | `Builtin` | Native terminal facts, size, color policy, text inspection and stdin interactivity (`backend/src/Builtins/Builtins.Cli/Libs/{Terminal,Stdin}.fs`) |
 | `packages/darklang/stdlib/__builtin/__console.dark` | `Builtin` | Interpreter console write for stdout and stderr (`backend/src/Builtins/Builtins.Cli/Libs/Output.fs`) |
 | `packages/darklang/stdlib/__builtin/__stdin.dark` | `Builtin` | Interpreter stdin builtin wrappers (`backend/src/Builtins/Builtins.Cli/Libs/Stdin.fs`) |
-| `packages/darklang/stdlib/__builtin/__clockSyscall.dark` | `Builtin` | One-shot clock/sleep kernel adapters and raw event-loop runtime inputs |
+| `packages/darklang/stdlib/__builtin/__clockSyscall.dark` | `Builtin` | One-shot clock/sleep kernel adapters |
 | `packages/darklang/stdlib/__builtin/__watchSyscall.dark` | `Builtin` | Single-call event queue registration and pollfd ABI adaptation |
 | `packages/darklang/stdlib/__builtin/__childRuntime.dark` | `Builtin` | Owned argv launch, supervision and opaque child byte cells |
 | `packages/darklang/stdlib/__builtin/__forkRuntime.dark` | `Builtin` | Copies of the program by fork, each answering one function's text; no interpreter origin (the interpreter answers ENOSYS) |

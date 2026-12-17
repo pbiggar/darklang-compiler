@@ -2533,6 +2533,10 @@ packages/darklang/stdlib/dateTime.dark	Darklang.Stdlib.DateTime.__quotePatternCh
 packages/darklang/stdlib/dateTime.dark	Darklang.Stdlib.DateTime.impl Display for PatternParseError	blocked: upstream-dependency diagnostic="Darklang.Stdlib.DateTime.PatternParseError.__trait_impl_240.display: Unknown function or value '__quotePatternChar'"
 packages/darklang/stdlib/dateTime.dark	Darklang.Stdlib.DateTime.__parsedToDateTime	blocked: upstream-dependency diagnostic="Darklang.Stdlib.DateTime.__parsedToDateTime: Unknown function or value '__fromTicks'"
 packages/darklang/stdlib/dateTime.dark	Darklang.Stdlib.DateTime.parseWith	blocked: upstream-dependency diagnostic="Darklang.Stdlib.DateTime.parseWith: Unknown function or value '__parsedToDateTime'"
+packages/darklang/stdlib/dateTime.dark	Darklang.Stdlib.DateTime.__realtimeNanoseconds	replace: packages/darklang/stdlib/dateTime.dark#Darklang.Stdlib.DateTime.__realtimeNanoseconds reason=upstream-newer
+packages/darklang/stdlib/dateTime.dark	Darklang.Stdlib.DateTime.__monotonicNanoseconds	replace: packages/darklang/stdlib/dateTime.dark#Darklang.Stdlib.DateTime.__monotonicNanoseconds reason=upstream-newer
+packages/darklang/stdlib/dateTime.dark	Darklang.Stdlib.DateTime.__monotonicMilliseconds	replace: packages/darklang/stdlib/dateTime.dark#Darklang.Stdlib.DateTime.__monotonicMilliseconds reason=upstream-newer
+packages/darklang/stdlib/dateTime.dark	Darklang.Stdlib.DateTime.__sleepMilliseconds	replace: packages/darklang/stdlib/dateTime.dark#Darklang.Stdlib.DateTime.__sleepMilliseconds reason=upstream-newer
 packages/darklang/stdlib/dateTime.dark	Darklang.Stdlib.DateTime.__now	replace: packages/darklang/stdlib/dateTime.dark#Darklang.Stdlib.DateTime.__now reason=builtin
 packages/darklang/stdlib/dateTime.dark	Darklang.Stdlib.DateTime.__today	replace: packages/darklang/stdlib/dateTime.dark#Darklang.Stdlib.DateTime.__today reason=representation
 packages/darklang/stdlib/decimal.dark	Darklang.Stdlib.Decimal.toParts	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Decimal.toParts: Unknown function or value 'Builtin.decimalToParts'"

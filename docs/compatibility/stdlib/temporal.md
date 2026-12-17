@@ -75,8 +75,8 @@ second or millisecond using midpoint-to-even rounding. DateTime equality uses
 all stored ticks, so two unequal sub-millisecond instants do not collapse to
 the same value even when an epoch conversion floors them to the same integer.
 
-The native clock uses direct UTC host syscalls: `gettimeofday` on macOS and
-`clock_gettime(CLOCK_REALTIME)` on Linux. macOS retains microsecond precision;
+The native clock is `syscallClockGettime(0)`: `clock_gettime(CLOCK_REALTIME)` on Linux,
+`gettimeofday` on macOS, which has no `clock_gettime` syscall. macOS retains microsecond precision;
 Linux ARM64 and x86-64 retain 100ns precision after nanosecond conversion.
 `today` is the UTC start of the day containing `now`.
 
