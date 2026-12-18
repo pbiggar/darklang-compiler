@@ -354,6 +354,37 @@ let functionDef id name parameter typ =
     recursion = None;
   }
 
+(* A type argument nothing settled, like the Ok side of `Error("bad")`, has no
+   value in it to show, so any type stands for it when choosing an impl. *)
+let rec settleUnconstrained = function
+  | TVar _ | TInferenceVar _ -> TUnit
+  | TList inner -> TList (settleUnconstrained inner)
+  | TStream inner -> TStream (settleUnconstrained inner)
+  | TTuple items -> TTuple (List.map settleUnconstrained items)
+  | TDict (key, value) ->
+      TDict (settleUnconstrained key, settleUnconstrained value)
+  | TRecord (name, args) -> TRecord (name, List.map settleUnconstrained args)
+  | TSum (name, args) -> TSum (name, List.map settleUnconstrained args)
+  | TFunction (params, result) ->
+      TFunction (List.map settleUnconstrained params, settleUnconstrained result)
+  | typ -> typ
+
+(* A call to the impl of <method> for <valueType>, when the type has one. *)
+let traitCall state methodName valueType value =
+  let valueType = settleUnconstrained valueType in
+  let catalog = C.traitCatalog state.symbols in
+  match M.find_opt methodName catalog.TraitCatalog.dispatches with
+  | None -> None
+  | Some dispatch -> (
+      match TraitResolution.select catalog dispatch [ valueType ] with
+      | Error _ -> None
+      | Ok (target, parameters) ->
+          let target = resolveFunction state.symbols target in
+          let args = N.singleton value in
+          Some
+            (if parameters = [] then C.Call (target, args)
+             else C.TypeApp (target, C.checkedTypeArgs parameters, args)))
+
 let rec ensureRenderer env typ (state : renderState) =
   let typ = canonicalRenderType env typ in
   let name = rendererName typ in
@@ -368,8 +399,19 @@ let rec ensureRenderer env typ (state : renderState) =
       let reserved =
         { state with functions = M.add name reservedDefinition state.functions }
       in
+      (* A record or enum with its own Inspect impl shows through it, nested
+         values too, as the interpreter's value printer does. *)
+      let own =
+        match typ with
+        | TRecord _ | TSum _ ->
+            traitCall reserved "Darklang.Stdlib.Inspect.inspect" typ
+              (C.Local valueId)
+        | _ -> None
+      in
       let body, (withDependencies : renderState) =
-        renderBody env typ (C.Local valueId) reserved
+        match own with
+        | Some call -> (call, reserved)
+        | None -> renderBody env typ (C.Local valueId) reserved
       in
       let completed = { reservedDefinition with C.body } in
       ( name,
@@ -1287,21 +1329,6 @@ let rewriteProgram recordMetadata sumMetadata programType program =
     |> List.map (fun (_, func) -> C.FunctionDef func)
   in
   C.programFromCheckedParts (final.symbols, generated @ List.rev reversed)
-
-(* A call to the impl of <method> for <valueType>, when the type has one. *)
-let traitCall state methodName valueType value =
-  let catalog = C.traitCatalog state.symbols in
-  match M.find_opt methodName catalog.TraitCatalog.dispatches with
-  | None -> None
-  | Some dispatch -> (
-      match TraitResolution.select catalog dispatch [ valueType ] with
-      | Error _ -> None
-      | Ok (target, parameters) ->
-          let target = resolveFunction state.symbols target in
-          let args = N.singleton value in
-          Some
-            (if parameters = [] then C.Call (target, args)
-             else C.TypeApp (target, C.checkedTypeArgs parameters, args)))
 
 (* Stdlib.inspect: the type's Inspect impl when it has one, otherwise the
    value renderer. *)

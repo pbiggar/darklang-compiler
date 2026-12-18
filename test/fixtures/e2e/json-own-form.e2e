@@ -1,0 +1,23 @@
+// A type with its own JSON form is written and read through it, nested ones too: a ToJson /
+// FromJson impl, or the stdlib's range-checked integers written as bare numbers.
+type JsonOwnCelsius = { degrees: Int64 }
+type JsonOwnRoom = { name: String, temp: JsonOwnCelsius, history: List<JsonOwnCelsius> }
+type JsonOwnServer = { port: Stdlib.Net.Port, status: Stdlib.Http.Status }
+impl Stdlib.Json.ToJson for JsonOwnCelsius =
+  let toJson (c: JsonOwnCelsius) : Stdlib.AltJson.Json = Stdlib.AltJson.Json.String (Stdlib.Int64.toString c.degrees + "C")
+impl Stdlib.Json.FromJson for JsonOwnCelsius =
+  let fromJson (json: Stdlib.AltJson.Json) : Stdlib.Result.Result<JsonOwnCelsius, String> =
+    match json with
+    | String s when Stdlib.String.endsWith s "C" ->
+      (match Stdlib.Int64.parse (Stdlib.String.dropLast s 1L) with
+       | Ok degrees -> Stdlib.Result.Result.Ok (JsonOwnCelsius { degrees = degrees })
+       | Error _ -> Stdlib.Result.Result.Error "expected a temperature like \"21C\"")
+    | _ -> Stdlib.Result.Result.Error "expected a temperature like \"21C\""
+Stdlib.Json.serialize<JsonOwnCelsius> (JsonOwnCelsius { degrees = 21L }) = "\"21C\""
+Stdlib.Json.serialize<JsonOwnRoom> (JsonOwnRoom { name = "lab", temp = JsonOwnCelsius { degrees = 21L }, history = [JsonOwnCelsius { degrees = 20L }] }) = "{\"name\":\"lab\",\"temp\":\"21C\",\"history\":[\"20C\"]}"
+Stdlib.Json.parse<JsonOwnCelsius> "\"21C\"" = Stdlib.Result.Result.Ok (JsonOwnCelsius { degrees = 21L })
+Stdlib.Json.parse<JsonOwnRoom> "{\"name\":\"lab\",\"temp\":\"21C\",\"history\":[\"20C\"]}" = Stdlib.Result.Result.Ok (JsonOwnRoom { name = "lab", temp = JsonOwnCelsius { degrees = 21L }, history = [JsonOwnCelsius { degrees = 20L }] })
+Stdlib.Result.isError (Stdlib.Json.parse<JsonOwnCelsius> "\"warm\"") = true
+Stdlib.Json.serialize<JsonOwnServer> (JsonOwnServer { port = Stdlib.Net.Port.https, status = Stdlib.Http.Status.ok }) = "{\"port\":443,\"status\":200}"
+Stdlib.Json.parse<JsonOwnServer> "{\"port\":443,\"status\":200}" = Stdlib.Result.Result.Ok (JsonOwnServer { port = Stdlib.Net.Port.https, status = Stdlib.Http.Status.ok })
+Stdlib.Result.isError (Stdlib.Json.parse<Stdlib.Net.Port> "65536") = true

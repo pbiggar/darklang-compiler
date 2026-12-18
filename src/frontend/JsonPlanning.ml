@@ -637,6 +637,41 @@ let canonicalCodecTypeKey (env : env) rootType =
   in
   encode S.empty rootType
 
+(* The stdlib's range-checked integers, as dark has them: a record of one
+   Int64 field, written and read as the bare number through the type's toInt64
+   and fromInt64, so a port is 8080 rather than {"__port":8080}. *)
+let rangedInts =
+  [
+    "Darklang.Stdlib.Net.Port";
+    "Darklang.Stdlib.Http.Status";
+    "Darklang.Stdlib.Cli.Posix.Pid";
+    "Darklang.Stdlib.Cli.Posix.ExitCode";
+  ]
+
+let rangedInt (env : env) typ =
+  match resolveJsonType env typ with
+  | AST.TRecord (name, []) when List.mem (owned env name) rangedInts ->
+      Some (owned env name)
+  | _ -> None
+
+(* A call to the type's own impl of a Json trait method, when it has one. *)
+let ownImpl (env : env) methodName typ value =
+  match resolveJsonType env typ with
+  | (AST.TRecord _ | AST.TSum _) as typ when optionOf env typ = None -> (
+      let catalog = traitCatalog env.symbols in
+      match M.find_opt methodName catalog.TraitCatalog.dispatches with
+      | None -> None
+      | Some dispatch -> (
+          match TraitResolution.select catalog dispatch [ typ ] with
+          | Error _ -> None
+          | Ok (target, parameters) ->
+              Option.map
+                (fun id ->
+                  if parameters = [] then Call (id, args [ value ])
+                  else TypeApp (id, checkedTypeArgs parameters, args [ value ]))
+                (tryFindFunctionId target env.symbols)))
+  | _ -> None
+
 let rec ensureSerializer (env : env) typ (state : state) =
   let typ = resolveJsonType env typ in
   let name = serializeName env typ in
@@ -854,7 +889,22 @@ and ensureDictSerializer (env : env) valueType (state : state) =
             functions = M.add name completed nextState.functions;
           } )
 
+(* A type with its own JSON form writes that; any other, its structure. *)
 and serializeBody (env : env) typ value writer (state : state) =
+  match rangedInt env typ with
+  | Some name ->
+      Ok
+        ( writerRaw env writer
+            (call env "Darklang.Stdlib.Int64.toString"
+               [ call env (name ^ ".toInt64") [ value ] ]),
+          state )
+  | None -> (
+      match ownImpl env "Darklang.Stdlib.Json.ToJson.toJson" typ value with
+      | Some json ->
+          Ok (writerRaw env writer (call env "Darklang.Stdlib.AltJson.format" [ json ]), state)
+      | None -> serializeStructure env typ value writer state)
+
+and serializeStructure (env : env) typ value writer (state : state) =
   let raw functionName =
     Ok (writerRaw env writer (call env functionName [ value ]), state)
   in
@@ -1670,7 +1720,76 @@ and decodeEnumCase (env : env) typ typeName subst source path caseRaw
   in
   Ok (body, finalState)
 
+(* A type with its own JSON form reads that; any other, its structure. *)
 and decodeBody (env : env) typ source view path (state : state) =
+  let copiedPath = call env "Darklang.Stdlib.Json.ParseError.__copyPath" [ pathExpr env path ] in
+  let parseError caseName payload =
+    error env
+      (constructor env "Darklang.Stdlib.Json.ParseError.ParseError" caseName
+         (tuplePayload [ payload; copiedPath ]))
+  in
+  match rangedInt env typ with
+  | Some name ->
+      let* number, state = decodeCall env AST.TInt64 source view [] state in
+      let numberId, state = freshBinding "__number" state in
+      let rangedId, state = freshBinding "__ranged" state in
+      let rangeId, state = freshBinding "__range" state in
+      let errorId, state = freshBinding "__error" state in
+      let checked =
+        matchExpr
+          ( call env (name ^ ".fromInt64") [ Local numberId ],
+            [
+              makeCase
+                (constructorPattern env "Darklang.Stdlib.Result.Result" "Ok"
+                   [ PVariable rangedId ])
+                (ok env (Local rangedId));
+              makeCase
+                (constructorPattern env "Darklang.Stdlib.Result.Result" "Error"
+                   [ PVariable rangeId ])
+                (parseError "OutOfRange" (Local rangeId));
+            ] )
+      in
+      Ok (matchExpr (number, resultCases env numberId checked errorId), state)
+  | None -> (
+      let jsonId, state = freshBinding "__json" state in
+      match
+        ownImpl env "Darklang.Stdlib.Json.FromJson.fromJson" typ (Local jsonId)
+      with
+      | Some decoded ->
+          let valueId, state = freshBinding "__value" state in
+          let messageId, state = freshBinding "__message" state in
+          let notJsonId, state = freshBinding "__not_json" state in
+          Ok
+            ( matchExpr
+                ( call env "Darklang.Stdlib.AltJson.parse"
+                    [ rawSource env source view ],
+                  [
+                    makeCase
+                      (constructorPattern env "Darklang.Stdlib.Result.Result"
+                         "Ok" [ PVariable jsonId ])
+                      (matchExpr
+                         ( decoded,
+                           [
+                             makeCase
+                               (constructorPattern env
+                                  "Darklang.Stdlib.Result.Result" "Ok"
+                                  [ PVariable valueId ])
+                               (ok env (Local valueId));
+                             makeCase
+                               (constructorPattern env
+                                  "Darklang.Stdlib.Result.Result" "Error"
+                                  [ PVariable messageId ])
+                               (parseError "Rejected" (Local messageId));
+                           ] ));
+                    makeCase
+                      (constructorPattern env "Darklang.Stdlib.Result.Result"
+                         "Error" [ PVariable notJsonId ])
+                      (cantMatch env typ (rawSource env source view) path);
+                  ] ),
+              state )
+      | None -> decodeStructure env typ source view path state)
+
+and decodeStructure (env : env) typ source view path (state : state) =
   let failure = cantMatch env typ (rawSource env source view) path in
   let optional name = Ok (optionDecoder env typ name source view path state) in
   match typ with
@@ -2500,7 +2619,9 @@ let rewriteProgramWithSession ?(generics = M.empty)
       List.fold_left
         (fun current name -> snd (internFunction name current))
         symbols
-        [
+        ([
+          "Darklang.Stdlib.AltJson.format";
+          "Darklang.Stdlib.AltJson.parse";
           "Darklang.Stdlib.DateTime.toString";
           "Darklang.Stdlib.Int.fromInt64";
           "Darklang.Stdlib.Int.toString";
@@ -2569,7 +2690,26 @@ let rewriteProgramWithSession ?(generics = M.empty)
           "Darklang.Stdlib.UInt8.toString";
           "Darklang.Stdlib.Uuid.toString";
         ]
+         @ List.concat_map
+             (fun name -> [ name ^ ".fromInt64"; name ^ ".toInt64" ])
+             rangedInts)
     else symbols
+  in
+  (* Every ParseError case, for the own-form decoders that report OutOfRange
+     and Rejected. *)
+  let symbols =
+    match
+      M.find_opt "Darklang.Stdlib.Json.ParseError.ParseError"
+        env.Types.indexedSumTypeReg
+    with
+    | Some info when hasJsonCalls ->
+        List.fold_left
+          (fun current (variant : Types.sumVariantInfo) ->
+            snd
+              (internConstructor "Darklang.Stdlib.Json.ParseError.ParseError"
+                 variant.Types.name variant.Types.tag current))
+          symbols info.Types.variants
+    | _ -> symbols
   in
   let planningSymbols =
     M.fold
