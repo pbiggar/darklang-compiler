@@ -6121,7 +6121,6 @@ packages/darklang/tests/stdlib/ints/uint64.dark	Darklang.Stdlib.UInt64.Tests.bit
 packages/darklang/tests/stdlib/ints/uint64.dark	Darklang.Stdlib.UInt64.Tests.shiftLeft	xfail compile: "Expected TInt64, got TUInt64" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/ints/uint8.dark	Darklang.Stdlib.UInt8.Tests.moduloRejectsZero	error-message runtime: "Cannot take the remainder of a division by 0" reason=diagnostic-difference
 packages/darklang/tests/stdlib/ints/uint8.dark	Darklang.Stdlib.UInt8.Tests.builtinModuloRejectsZero	xfail compile: "Unknown function or value 'Builtin.modulo'" class=missing-support reason=upstream-dependency
-packages/darklang/tests/stdlib/json.dark	Darklang.Stdlib.Json.Tests.Float64.serialize	xfail runtime: "false" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/json.dark	Darklang.Stdlib.Json.Tests.BadTypes.rejects1	xfail compile: "Cannot parse JSON into function type (Int64) -> Int64: JSON cannot represent executable functions" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/json.dark	Darklang.Stdlib.Json.Tests.BadTypes.rejects2	xfail compile: "Unsupported type in JSON: (Int64) -> Int64. Some types are not supported in Json serialization" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/json.dark	Darklang.Stdlib.Json.Tests.BadTypes.checkedRejects	xfail compile: "No implementation of trait 'Darklang.Stdlib.Display'" class=missing-support reason=upstream-dependency
@@ -6153,7 +6152,6 @@ packages/darklang/tests/stdlib/json/unsignedInts.dark	Darklang.Stdlib.Json.Tests
 packages/darklang/tests/stdlib/json/userTypes.dark	Darklang.Stdlib.Json.Tests.UserDefinedAliases.serialize	xfail compile: "Expected TRecord (\"Darklang.Stdlib.Json.Tests.UserDefinedAliases.Person2\", []), got TRecord (\"Darklang.Stdlib.Json.Tests.UserDefinedAliases.Person1\", [])" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/json/userTypes.dark	Darklang.Stdlib.Json.Tests.UserDefinedAliases.rejects1	xfail compile: "Expected TSum (\"Darklang.Stdlib.Result.Result\", [TInt64; TString]), got TSum" class=aot-rejection reason=aot-type-error
 packages/darklang/tests/stdlib/json/userTypes.dark	Darklang.Stdlib.Json.Tests.Package.parse	xfail compile: "Expected TSum" class=missing-support reason=compiler-gap
-packages/darklang/tests/stdlib/json/userTypes.dark	Darklang.Stdlib.Json.Tests.RestoredArchive.floatBoundariesAndPrecisionRoundTrip	xfail runtime: "false" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/json/userTypes.dark	Darklang.Stdlib.Json.Tests.RangedInts.serializeAsNumbers	xfail runtime: "false" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/json/userTypes.dark	Darklang.Stdlib.Json.Tests.RangedInts.parseNumbers	xfail runtime: "false" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/json/userTypes.dark	Darklang.Stdlib.Json.Tests.RangedInts.rangesMatchFromInt64	xfail runtime: "false" class=missing-support reason=compiler-gap

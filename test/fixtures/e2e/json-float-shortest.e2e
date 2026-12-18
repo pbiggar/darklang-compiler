@@ -1,0 +1,7 @@
+// A Float64 writes as Float64.toString prints it: the shortest text that reads back to it.
+Stdlib.Json.serialize<Float64> (0.1 + 0.2) = "0.30000000000000004"
+Stdlib.Json.serialize<Float64> 1e16 = "1e+16"
+Stdlib.Json.serialize<Float64> 0.00001 = "1e-5"
+Stdlib.Json.serialize<Float64> 2.5 = "2.5"
+Stdlib.Json.serialize<Float64> 5.0 = "5.0"
+Stdlib.Json.parse<Float64> (Stdlib.Json.serialize<Float64> 0.12345678901234568) = Stdlib.Result.Result.Ok 0.12345678901234568

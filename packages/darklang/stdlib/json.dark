@@ -706,104 +706,6 @@ let __writerFieldName(writer: List<String>, name: String): List<String> =
 let __writerFinish(writer: List<String>): String =
     Stdlib.String.__Unicode.normalizeValid(Stdlib.String.__joinRaw(Stdlib.List.reverse(writer), ""))
 
-let __padNumber(value: String, goalLength: Int64): String =
-    match Stdlib.String.__padStartInt(value, "0", Stdlib.Int.fromInt64(goalLength)) with
-    | Ok(padded) -> padded
-    | Error(_) -> Builtin.crash("JSON numeric padding failed")
-
-let __floatRatio(value: Float): (Int * Int) =
-    let bits = Stdlib.Float64.__toBits(value) in
-    let rawExponent = Stdlib.UInt64.bitwiseAnd(Stdlib.UInt64.shiftRight(bits, 52u64), 2047u64) in
-    let mantissa = Stdlib.UInt64.bitwiseAnd(bits, 4503599627370495u64) in
-    let significand =
-        if rawExponent == 0u64 then Stdlib.Int.fromUInt64(mantissa)
-        else Stdlib.Int.add(Stdlib.Int.fromUInt64(mantissa), Stdlib.Int.shiftLeft(1z, 52z)) in
-    let binaryExponent =
-        if rawExponent == 0u64 then -1074
-        else Stdlib.Float64.__smallUInt64ToInt64(rawExponent) - (1023) - 52 in
-    if binaryExponent >= 0 then
-        (Stdlib.Int.shiftLeft(significand, Stdlib.Int.fromInt64(binaryExponent)), 1z)
-    else
-        (significand, Stdlib.Int.shiftLeft(1z, Stdlib.Int.fromInt64(0 - binaryExponent)))
-
-let __formatFloatPrecision(numerator: Int, denominator: Int, precision: Int64): String =
-    let integerPart = Stdlib.Int.divide(numerator, denominator) in
-    let integerText = Stdlib.Int.toString(integerPart) in
-    let integerDigits = Stdlib.String.__byteLength(integerText) in
-    let fractionDigits0 = precision - integerDigits in
-    let fractionDigits = if fractionDigits0 < 1 then 1 else fractionDigits0 in
-    let decimalScale = Stdlib.Int.power(10z, Stdlib.Int.fromInt64(fractionDigits)) in
-    let rounded = Stdlib.AltJson.__roundRatio(Stdlib.Int.multiply(numerator, decimalScale), denominator) in
-    let scaledText0 = Stdlib.Int.toString(rounded) in
-    let scaledText = Stdlib.Json.__padNumber(scaledText0, fractionDigits + 1) in
-    let split = Stdlib.String.__byteLength(scaledText) - fractionDigits in
-    let whole = Stdlib.String.__byteSlice(scaledText, 0, split) in
-    let fraction = Stdlib.Float64.__stripDecimalTrailingZeros(Stdlib.String.__byteDrop(scaledText, split)) in
-    whole + "." + fraction
-
-let __shortestFloat(numerator: Int, denominator: Int, targetBits: UInt64, precision: Int64): String =
-    let candidate = Stdlib.Json.__formatFloatPrecision(numerator, denominator, precision) in
-    match Stdlib.AltJson.__numberToFloat(candidate) with
-    | Some(parsed) ->
-        if Stdlib.Float64.__toBits(parsed) == targetBits || precision >= 17 then candidate
-        else Stdlib.Json.__shortestFloat(numerator, denominator, targetBits, precision + 1)
-    | None ->
-        if precision >= 17 then candidate
-        else Stdlib.Json.__shortestFloat(numerator, denominator, targetBits, precision + 1)
-
-let __decimalExponentAboveOne(numerator: Int, denominator: Int, exponent: Int64): Int64 =
-    let tenfold = Stdlib.Int.multiply(denominator, 10z) in
-    if Stdlib.Int.lessThan(numerator, tenfold) then exponent
-    else Stdlib.Json.__decimalExponentAboveOne(numerator, tenfold, exponent + 1)
-
-let __decimalExponentBelowOne(numerator: Int, denominator: Int, exponent: Int64): Int64 =
-    if Stdlib.Int.greaterThanOrEqualTo(numerator, denominator) then exponent
-    else Stdlib.Json.__decimalExponentBelowOne(Stdlib.Int.multiply(numerator, 10z), denominator, exponent - 1)
-
-let __decimalExponent(numerator: Int, denominator: Int): Int64 =
-    if Stdlib.Int.greaterThanOrEqualTo(numerator, denominator) then
-        Stdlib.Json.__decimalExponentAboveOne(numerator, denominator, 0)
-    else
-        Stdlib.Json.__decimalExponentBelowOne(Stdlib.Int.multiply(numerator, 10z), denominator, -1)
-
-let __scientificExponent(exponent: Int64): String =
-    let sign = if exponent < 0 then "-" else "+" in
-    let magnitude = Stdlib.Int64.toString(Stdlib.Int64.absoluteValue(exponent)) in
-    "E" + sign + Stdlib.Json.__padNumber(magnitude, 2)
-
-let __formatScientificPrecision(numerator: Int, denominator: Int, precision: Int64): String =
-    let exponent = Stdlib.Json.__decimalExponent(numerator, denominator) in
-    let scale = precision - 1 - exponent in
-    let power = Stdlib.Int.power(10z, Stdlib.Int.fromInt64(Stdlib.Int64.absoluteValue(scale))) in
-    let scaleAfterPower = precision - 1 - Stdlib.Json.__decimalExponent(numerator, denominator) in
-    let rounded =
-        if scaleAfterPower >= 0 then Stdlib.AltJson.__roundRatio(Stdlib.Int.multiply(numerator, power), denominator)
-        else Stdlib.AltJson.__roundRatio(numerator, Stdlib.Int.multiply(denominator, power)) in
-    let roundedText = Stdlib.Int.toString(rounded) in
-    let carried =
-        Stdlib.String.__byteLength(roundedText) > 1
-        && __raw_get_byte(__string_to_rawptr(roundedText), 0 + 16) == 49
-        && Stdlib.Json.__allZero(roundedText, 1, Stdlib.String.__byteLength(roundedText)) in
-    let digits0 =
-        if carried then Stdlib.String.__byteSlice(roundedText, 0, Stdlib.String.__byteLength(roundedText) - (1))
-        else roundedText in
-    let digits = Stdlib.Float64.__stripDecimalTrailingZeros(digits0) in
-    let mantissa =
-        if Stdlib.String.__byteLength(digits) == 1 then digits
-        else Stdlib.String.__byteTake(digits, 1) + "." + Stdlib.String.__byteDrop(digits, 1) in
-    let finalExponent = Stdlib.Json.__decimalExponent(numerator, denominator) + (if carried then 1 else 0) in
-    mantissa + Stdlib.Json.__scientificExponent(finalExponent)
-
-let __shortestScientificFloat(numerator: Int, denominator: Int, targetBits: UInt64, precision: Int64): String =
-    let candidate = Stdlib.Json.__formatScientificPrecision(numerator, denominator, precision) in
-    match Stdlib.AltJson.__numberToFloat(candidate) with
-    | Some(parsed) ->
-        if Stdlib.Float64.__toBits(parsed) == targetBits || precision >= 17 then candidate
-        else Stdlib.Json.__shortestScientificFloat(numerator, denominator, targetBits, precision + 1)
-    | None ->
-        if precision >= 17 then candidate
-        else Stdlib.Json.__shortestScientificFloat(numerator, denominator, targetBits, precision + 1)
-
 // A Float32 writes as its own shortest text, as Float32.toString prints it;
 // NaN and the infinities write as Float's do.
 let __serializeFloat32(value: Float32): String =
@@ -813,6 +715,8 @@ let __serializeFloat32(value: Float32): String =
         Stdlib.Json.__serializeFloat(wide)
     else Stdlib.Float32.toString(value)
 
+// A Float writes as Float64.toString prints it, the shortest text that reads back to the
+// same value; NaN and the infinities write as strings.
 let __serializeFloat(value: Float): String =
     let bits = Stdlib.Float64.__toBits(value) in
     let exponent = Stdlib.UInt64.bitwiseAnd(Stdlib.UInt64.shiftRight(bits, 52u64), 2047u64) in
@@ -821,17 +725,7 @@ let __serializeFloat(value: Float): String =
         if fraction != 0u64 then "\"NaN\""
         else if Stdlib.UInt64.shiftRight(bits, 63u64) == 1u64 then "\"-Infinity\""
         else "\"Infinity\""
-    else
-        let absolute = Stdlib.Float64.absoluteValue(value) in
-        if absolute == 0.0 then if Stdlib.UInt64.shiftRight(bits, 63u64) == 1u64 then "-0.0" else "0.0"
-        else
-            let (numerator, denominator) = Stdlib.Json.__floatRatio(absolute) in
-            let rendered =
-                if absolute >= 10000000000000000.0 || absolute < 0.0001 then
-                    Stdlib.Json.__shortestScientificFloat(numerator, denominator, Stdlib.Float64.__toBits(absolute), 1)
-                else
-                    Stdlib.Json.__shortestFloat(numerator, denominator, Stdlib.Float64.__toBits(absolute), 1) in
-            if Stdlib.UInt64.shiftRight(bits, 63u64) == 1u64 then "-" + rendered else rendered
+    else Stdlib.Float64.toString(value)
 
 let __allZero(text: String, index: Int64, endIndex: Int64): Bool =
     if index >= endIndex then true
