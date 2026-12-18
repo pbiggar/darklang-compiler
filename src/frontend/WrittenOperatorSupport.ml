@@ -34,6 +34,27 @@ let traitMethod = function
           ("Darklang.Stdlib." ^ traitName, methodName))
         method_
 
+(* `Builtin.add(a, b)` and the like are the operators under another name. *)
+let builtinInfix = function
+  | "add" -> Some (WT.InfixFnCall WT.ArithmeticPlus)
+  | "subtract" -> Some (WT.InfixFnCall WT.ArithmeticMinus)
+  | "multiply" -> Some (WT.InfixFnCall WT.ArithmeticMultiply)
+  | "divide" -> Some (WT.InfixFnCall WT.ArithmeticDivide)
+  | "modulo" -> Some (WT.InfixFnCall WT.ArithmeticModulo)
+  | "equals" -> Some (WT.InfixFnCall WT.ComparisonEquals)
+  | "notEquals" -> Some (WT.InfixFnCall WT.ComparisonNotEquals)
+  | "lessThan" -> Some (WT.InfixFnCall WT.ComparisonLessThan)
+  | "lessThanOrEqualTo" -> Some (WT.InfixFnCall WT.ComparisonLessThanOrEqual)
+  | "greaterThan" -> Some (WT.InfixFnCall WT.ComparisonGreaterThan)
+  | "greaterThanOrEqualTo" ->
+      Some (WT.InfixFnCall WT.ComparisonGreaterThanOrEqual)
+  | "bitwiseAnd" -> Some (WT.InfixFnCall WT.BitwiseAnd)
+  | "bitwiseOr" -> Some (WT.InfixFnCall WT.BitwiseOr)
+  | "bitwiseXor" -> Some (WT.InfixFnCall WT.BitwiseXor)
+  | "shiftLeft" -> Some (WT.InfixFnCall WT.ShiftLeft)
+  | "shiftRight" -> Some (WT.InfixFnCall WT.ShiftRight)
+  | _ -> None
+
 let[@warning "-4"] check checkExpression checkedLiteral globals locals symbols
     expected infix left right =
   let check = checkExpression globals locals in

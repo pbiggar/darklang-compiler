@@ -1,0 +1,14 @@
+// `Builtin.add(a, b)` and the other operator builtins are their operators.
+Builtin.modulo(7L, -5L) = 2L
+Builtin.modulo(-7L, 5L) = -2L
+Builtin.modulo(7L, 0L) = error="Cannot take the remainder of a division by 0"
+Builtin.add(7L, 5L) = 12L
+Builtin.subtract(7.5, 0.5) = 7.0
+Builtin.multiply(3uy, 4uy) = 12uy
+Builtin.divide(-7L, 2L) = -3L
+Builtin.equals("a", "a") = true
+Builtin.notEquals([1L], [1L]) = false
+Builtin.lessThan(1L, 2L) = true
+Builtin.greaterThanOrEqualTo(1.0, 2.0) = false
+Builtin.bitwiseXor(6L, 3L) = 5L
+Builtin.shiftLeft(1L, 4L) = 16L

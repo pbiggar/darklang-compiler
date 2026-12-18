@@ -26,8 +26,7 @@ module Empty =
 
 
 module ConstructionErrors =
-#compileerror="Duplicate dictionary key \"a\""
-  Dict { "a": 1z, "a": 2z } = error="Cannot add two dictionary entries with the same key \"a\""
+  Dict { "a": 1z, "a": 2z } = Dict { "a": 2z }
 #compileerror="Expected TInt32, got TString"
   Dict { "a": 1l, "b": "two" } = error="Cannot add a String (\"two\") to a dict of Int32. Failed at key \"b\"."
 module FilterMap =

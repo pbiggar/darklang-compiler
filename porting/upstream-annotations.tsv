@@ -4672,7 +4672,6 @@ packages/darklang/tests/language/basic.dark	Darklang.Language.Tests.Basic.orReje
 packages/darklang/tests/language/basic.dark	Darklang.Language.Tests.Basic.orRejectsNonBooleanLeft	xfail compile: "Expected TInt64, got TBool" class=aot-rejection reason=aot-type-error
 packages/darklang/tests/language/basic.dark	Darklang.Language.Tests.Basic.orRaisesLeftOperandErrorFirst	xfail compile: "Operator is unavailable for this type" class=missing-support reason=compiler-gap
 packages/darklang/tests/language/collections.dark	Darklang.Language.Tests.Collections.mixedListRaises	xfail compile: "Expected TInt64, got TBool" class=aot-rejection reason=aot-type-error
-packages/darklang/tests/language/collections.dark	Darklang.Language.Tests.Collections.dictLiteralLastDuplicateWins	xfail compile: "Duplicate dictionary key \"t\"" class=missing-support reason=compiler-gap
 packages/darklang/tests/language/collections.dark	Darklang.Language.Tests.Collections.mixedTupleListRaises	xfail compile: "Darklang.Language.Tests.Collections.<entry>: Expected TString, got TInt64" class=missing-support reason=compiler-gap
 packages/darklang/tests/language/collections.dark	Darklang.Language.Tests.Collections.mixedTypeArgListRaises	xfail compile: "Darklang.Language.Tests.Collections.<entry>: Expected TInt64, got TString" class=missing-support reason=compiler-gap
 packages/darklang/tests/language/collections.dark	Darklang.Language.Tests.Collections.appendOfAMismatchedTupleRaises	xfail compile: "Darklang.Language.Tests.Collections.<entry>: Expected TString, got TInt64" class=missing-support reason=compiler-gap
@@ -5879,7 +5878,6 @@ packages/darklang/tests/stdlib/decimal.dark	Darklang.Stdlib.Decimal.Tests.float3
 packages/darklang/tests/stdlib/decimal.dark	Darklang.Stdlib.Decimal.Tests.floatConversionEdges	xfail compile: "Unknown function or value 'Stdlib.Decimal.fromFloat64'" class=missing-support reason=upstream-dependency
 packages/darklang/tests/stdlib/decimal.dark	Darklang.Stdlib.Decimal.Tests.toStringParseRoundTrip	xfail compile: "Unknown function or value 'Stdlib.Decimal.parse'" class=missing-support reason=upstream-dependency
 packages/darklang/tests/stdlib/dict.dark	Darklang.Stdlib.Dict.Tests.valDictSetRejectsWrongKeyType	xfail compile: "Expected TInt64, got TString" class=aot-rejection reason=aot-type-error
-packages/darklang/tests/stdlib/dict.dark	Darklang.Stdlib.Dict.Tests.literalComputedKeyReplaces	xfail runtime: "Uncaught exception: Cannot add two dictionary entries with the same key \"a\"" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/dict.dark	Darklang.Stdlib.Dict.Tests.literalRejectsMixedValueTypes	xfail compile: "Expected TInt32, got TString" class=aot-rejection reason=aot-type-error
 packages/darklang/tests/stdlib/dict.dark	Darklang.Stdlib.Dict.Tests.filterMap	xfail compile: "Expected TSum" class=aot-rejection reason=aot-type-error
 packages/darklang/tests/stdlib/dict.dark	Darklang.Stdlib.Dict.Tests.filter	xfail compile: "Expected TBool, got TInt64" class=aot-rejection reason=aot-type-error
@@ -5975,8 +5973,6 @@ packages/darklang/tests/stdlib/ints/int16.dark	Darklang.Stdlib.Int16.Tests.modul
 packages/darklang/tests/stdlib/ints/int32.dark	Darklang.Stdlib.Int32.Tests.moduloRejectsZero	error-message runtime: "Cannot take the remainder of a division by 0" reason=diagnostic-difference
 packages/darklang/tests/stdlib/ints/int64.dark	Darklang.Stdlib.Int64.Tests.moduloRejectsZero	error-message runtime: "Cannot take the remainder of a division by 0" reason=diagnostic-difference
 packages/darklang/tests/stdlib/ints/int64.dark	Darklang.Stdlib.Int64.Tests.multiplyByFloatRaises	xfail compile: "Expected TInt64, got TFloat64" class=aot-rejection reason=aot-type-error
-packages/darklang/tests/stdlib/ints/int64.dark	Darklang.Stdlib.Int64.Tests.builtinDivideRejectsZero	xfail compile: "Unknown function or value 'Builtin.divide'" class=missing-support reason=upstream-dependency
-packages/darklang/tests/stdlib/ints/int64.dark	Darklang.Stdlib.Int64.Tests.builtinModuloOfNegativeDivisor	xfail compile: "Unknown function or value 'Builtin.modulo'" class=missing-support reason=upstream-dependency
 packages/darklang/tests/stdlib/ints/int8.dark	Darklang.Stdlib.Int8.Tests.moduloRejectsZero	error-message runtime: "Cannot take the remainder of a division by 0" reason=diagnostic-difference
 packages/darklang/tests/stdlib/ints/uint128.dark	Darklang.Stdlib.UInt128.Tests.add	xfail compile: "Expected TInt64, got TUInt128" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/ints/uint128.dark	Darklang.Stdlib.UInt128.Tests.moduloRejectsZero	error-message runtime: "Cannot take the remainder of a division by 0" reason=diagnostic-difference
@@ -5988,7 +5984,6 @@ packages/darklang/tests/stdlib/ints/uint64.dark	Darklang.Stdlib.UInt64.Tests.mod
 packages/darklang/tests/stdlib/ints/uint64.dark	Darklang.Stdlib.UInt64.Tests.bitwiseNot	xfail compile: "Expected TInt64, got TUInt64" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/ints/uint64.dark	Darklang.Stdlib.UInt64.Tests.shiftLeft	xfail compile: "Expected TInt64, got TUInt64" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/ints/uint8.dark	Darklang.Stdlib.UInt8.Tests.moduloRejectsZero	error-message runtime: "Cannot take the remainder of a division by 0" reason=diagnostic-difference
-packages/darklang/tests/stdlib/ints/uint8.dark	Darklang.Stdlib.UInt8.Tests.builtinModuloRejectsZero	xfail compile: "Unknown function or value 'Builtin.modulo'" class=missing-support reason=upstream-dependency
 packages/darklang/tests/stdlib/json.dark	Darklang.Stdlib.Json.Tests.BadTypes.rejects1	xfail compile: "Cannot parse JSON into function type (Int64) -> Int64: JSON cannot represent executable functions" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/json.dark	Darklang.Stdlib.Json.Tests.BadTypes.rejects2	xfail compile: "Unsupported type in JSON: (Int64) -> Int64. Some types are not supported in Json serialization" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/json.dark	Darklang.Stdlib.Json.Tests.BadTypes.checkedRejects	xfail compile: "No implementation of trait 'Darklang.Stdlib.Display'" class=missing-support reason=upstream-dependency
