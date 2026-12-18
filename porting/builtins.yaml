@@ -53,7 +53,6 @@ files:
   Builtins.Cli/Libs/Terminal.fs:
     cliGetLogDir_v0: missing
     cliTerminalClipToWidth_v0: unassessed
-    cliTerminalIsatty_v0: unassessed
     cliTerminalRestoreArm_v0: missing
     cliTerminalRestoreDisarm_v0: missing
     cliTerminalSize_v0: present
@@ -245,6 +244,8 @@ files:
     codepointIsAlphanumeric_v0: unassessed
     codepointIsLetter_v0: unassessed
     codepointIsWhitespace_v0: unassessed
+  Builtins.Pure/Libs/Compression.fs:
+    gzipDecodeChunk_v0: present
   Builtins.Pure/Libs/Crypto.fs:
     cryptoConstantTimeEquals_v0: present
     cryptoDigest_v0: unassessed

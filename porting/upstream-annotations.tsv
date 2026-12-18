@@ -2992,8 +2992,6 @@ packages/darklang/stdlib/cli/ui/textfield.dark	Darklang.Stdlib.Cli.UI.TextField.
 packages/darklang/stdlib/cli/ui/textfield.dark	Darklang.Stdlib.Cli.UI.TextField.handleTextKey	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Cli.UI.TextField.handleTextKey: Unknown function or value 'backspace'"
 packages/darklang/stdlib/cli/ui/textfield.dark	Darklang.Stdlib.Cli.UI.TextField.view	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Cli.UI.TextField.view: Unknown function or value 'renderInline'"
 packages/darklang/stdlib/cli/unix.dark	Darklang.Stdlib.Cli.Unix.executeInDirectoryWithBytes	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Cli.Unix.executeInDirectoryWithBytes: Unknown function or value 'Cli.executeBytes'"
-packages/darklang/stdlib/compression.dark	Darklang.Stdlib.Compression.Gzip.decodeChunk	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Compression.Gzip.decodeChunk: Unknown function or value 'Builtin.gzipDecodeChunk'"
-packages/darklang/stdlib/compression.dark	Darklang.Stdlib.Compression.gunzip	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Compression.gunzip: Unknown function or value 'Gzip.decodeChunk'"
 packages/darklang/stdlib/compression.dark	Darklang.Stdlib.Compression.zlibDecompress	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Compression.zlibDecompress: Unknown function or value 'Builtin.bitwiseAnd'"
 packages/darklang/stdlib/crypto.dark	Darklang.Stdlib.Crypto.hmac	blocked: compiler-gap diagnostic="Darklang.Stdlib.Crypto.hmac: Expected TList TUInt8, got TList TInt64"
 packages/darklang/stdlib/crypto.dark	Darklang.Stdlib.Crypto.sha256	replace: packages/darklang/stdlib/crypto.dark#Darklang.Stdlib.Crypto.sha256 reason=perf
@@ -3159,7 +3157,6 @@ packages/darklang/stdlib/http.dark	Darklang.Stdlib.Http.Request.queryParams	repl
 packages/darklang/stdlib/http.dark	Darklang.Stdlib.Http.Request.formParams	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Http.Request.formParams: Unknown function or value 'Url.queryParams'"
 packages/darklang/stdlib/http.dark	Darklang.Stdlib.Http.Request.formParam	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Http.Request.formParam: Unknown function or value 'formParams'"
 packages/darklang/stdlib/httpclient.dark	Darklang.Stdlib.HttpClient.toString	replace: packages/darklang/stdlib/httpclient.dark#Darklang.Stdlib.HttpClient.toString reason=compiler-gap
-packages/darklang/stdlib/httpclient.dark	Darklang.Stdlib.HttpClient.Exchange.decoded	blocked: upstream-dependency diagnostic="Darklang.Stdlib.HttpClient.Exchange.decoded: Unknown function or value 'Compression.gunzip'"
 packages/darklang/stdlib/httpclient.dark	Darklang.Stdlib.HttpClient.Exchange.streamed	blocked: compiler-gap diagnostic="Darklang.Stdlib.HttpClient.Exchange.streamed: Field access requires a record value"
 packages/darklang/stdlib/httpclient.dark	Darklang.Stdlib.HttpClient.Exchange.gunzipStream	blocked: compiler-gap diagnostic="Darklang.Stdlib.HttpClient.Exchange.gunzipStream: Tuple pattern does not match the scrutinee type"
 packages/darklang/stdlib/httpclient.dark	Darklang.Stdlib.HttpClient.Exchange.buffered	blocked: upstream-dependency diagnostic="Darklang.Stdlib.HttpClient.Exchange.buffered: Unknown function or value 'decoded'"
@@ -6087,9 +6084,6 @@ packages/darklang/tests/stdlib/http.dark	Darklang.Stdlib.Http.Tests.formParams	x
 packages/darklang/tests/stdlib/httpclient.dark	Darklang.Stdlib.HttpClient.Tests.rejectsWrongHeaderType	xfail compile: "Expected TTuple [TString; TString], got TInt64" class=aot-rejection reason=aot-type-error
 packages/darklang/tests/stdlib/httpclient.dark	Darklang.Stdlib.HttpClient.Tests.streamRejectsAKeyThatTrimsToNothing	xfail compile: "Unknown function or value 'Stdlib.HttpClient.stream'" class=missing-support reason=upstream-dependency
 packages/darklang/tests/stdlib/httpclient.dark	Darklang.Stdlib.HttpClient.Tests.sneakyBannedHosts	xfail runtime: "false" class=missing-support reason=interpreter-fixture
-packages/darklang/tests/stdlib/httpclient.dark	Darklang.Stdlib.HttpClient.Tests.gzipBodiesAreDecoded	xfail compile: "Unknown function or value 'Stdlib.Compression.gunzip'" class=missing-support reason=upstream-dependency
-packages/darklang/tests/stdlib/httpclient.dark	Darklang.Stdlib.HttpClient.Tests.__gunzipInPieces	blocked: upstream-dependency diagnostic="Darklang.Stdlib.HttpClient.Tests.__gunzipInPieces: Unknown function or value 'Stdlib.Compression.Gzip.decodeChunk'"
-packages/darklang/tests/stdlib/httpclient.dark	Darklang.Stdlib.HttpClient.Tests.gzipDecodesAChunkAtATime	xfail compile: "Unknown function or value 'Stdlib.Compression.gunzip'" class=missing-support reason=upstream-dependency
 packages/darklang/tests/stdlib/httpclient.dark	Darklang.Stdlib.HttpClient.Tests.__gunzipStreamed	blocked: upstream-dependency diagnostic="Darklang.Stdlib.HttpClient.Tests.__gunzipStreamed: Unknown function or value 'Stdlib.HttpClient.readBody'"
 packages/darklang/tests/stdlib/httpclient.dark	Darklang.Stdlib.HttpClient.Tests.aGzipStreamDecodesOrSaysWhyNot	xfail compile: "Unknown function or value '__gunzipStreamed'" class=missing-support reason=upstream-dependency
 packages/darklang/tests/stdlib/httpserver.dark	Darklang.Stdlib.HttpServer.Tests.getPath	xfail compile: "Unknown function or value 'Stdlib.Test.table'" class=missing-support reason=upstream-dependency

@@ -17,9 +17,6 @@ let cliTerminalSessionInfo(): (Bool * Bool * String) =
     (input, output, name)
 
 // The pinned upstream's Sys.isTerminal still calls this; it goes when the pin moves past it.
-let cliTerminalIsatty(fd: Int64): Bool =
-    (fd == 0 || fd == 1 || fd == 2) && Builtin.__isTerminal(fd)
-
 let cliTerminalColorEnabled(): Bool =
     let noColor = Stdlib.Option.withDefault(Stdlib.Cli.__getenv("NO_COLOR"), "") in
     noColor == "" && Builtin.__isTerminal(1)
