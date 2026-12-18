@@ -3467,6 +3467,7 @@ packages/darklang/stdlib/secret.dark	Darklang.Stdlib.Secret.basic	blocked: upstr
 packages/darklang/stdlib/secret.dark	Darklang.Stdlib.Secret.hmac	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Secret.hmac: Unknown function or value 'Builtin.secretHmac'"
 packages/darklang/stdlib/stream.dark	Darklang.Stdlib.Stream.fromList	replace: packages/darklang/stdlib/stream.dark#Darklang.Stdlib.Stream.fromList reason=builtin
 packages/darklang/stdlib/stream.dark	Darklang.Stdlib.Stream.unfold	replace: packages/darklang/stdlib/stream.dark#Darklang.Stdlib.Stream.unfold reason=builtin
+packages/darklang/stdlib/stream.dark	Darklang.Stdlib.Stream.next	replace: packages/darklang/stdlib/stream.dark#Darklang.Stdlib.Stream.next reason=builtin
 packages/darklang/stdlib/stream.dark	Darklang.Stdlib.Stream.toList	replace: packages/darklang/stdlib/stream.dark#Darklang.Stdlib.Stream.toList reason=builtin
 packages/darklang/stdlib/stream.dark	Darklang.Stdlib.Stream.toBytes	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Stream.toBytes: Unknown function or value 'Builtin.streamToBytes'"
 packages/darklang/stdlib/stream.dark	Darklang.Stdlib.Stream.close	replace: packages/darklang/stdlib/stream.dark#Darklang.Stdlib.Stream.close reason=builtin
@@ -6307,4 +6308,3 @@ packages/internal/tests.dark	Darklang.Internal.Test.WTTest	blocked: upstream-dep
 packages/internal/tests.dark	Darklang.Internal.Test.PTTest	blocked: upstream-dependency diagnostic="Darklang.Internal.Test.PTTest: Unknown type 'LanguageTools.ProgramTypes.Expr'"
 packages/internal/tests.dark	Darklang.Internal.Test.parseTest	blocked: upstream-dependency diagnostic="Unknown type 'LanguageTools.WrittenTypes.ParsedFile'"
 packages/internal/tests.dark	Darklang.Internal.Test.parseSingleTestFromFile	blocked: upstream-dependency diagnostic="Unknown type 'PTTest'"
-packages/darklang/stdlib/stream.dark	Darklang.Stdlib.Stream.next	replace: packages/darklang/stdlib/stream.dark#Darklang.Stdlib.Stream.next reason=builtin
