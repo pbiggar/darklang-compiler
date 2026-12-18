@@ -242,6 +242,8 @@ forward checking state. Both operands and the result share a type; later
 evidence resolves that type without a preliminary lambda-body scan. Concrete
 types must support the recorded operator. For example, `(a - b) - c` can begin
 with unknown `a` and `b` and resolve both to Int64 when `c` is Int64.
+Unconstrained numeric operands default to Int64, same as unsuffixed literals;
+this only happens when no value of that type can exist at runtime.
 
 Specialization removes provably unused callbacks in calls with known value
 arguments before closure conversion. An unresolved operation that remains
