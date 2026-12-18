@@ -59,15 +59,15 @@ let __payload(state: Stdlib.__Http3Uni.State, stream: Stdlib.__Http3Uni.Stream, 
       Stdlib.__Http3Control.feed(next.control, data) |> Stdlib.Result.andThen(fun received ->
         let outgoing =
           if Stdlib.Bool.not(next.control.settings) && received.state.settings then
-            Stdlib.__QpackEncoder.create(Stdlib.__Http3Uni.__setting(received.state.parameters, 1), Stdlib.__Http3Uni.__setting(received.state.parameters, 7)) |> Stdlib.Result.mapError(Stdlib.__Http3Wire.connectionFailure(265))
+            Stdlib.__QpackEncoder.create(Stdlib.__Http3Uni.__setting(received.state.parameters, 1), Stdlib.__Http3Uni.__setting(received.state.parameters, 7)) |> Stdlib.Result.mapError((fun rest -> Stdlib.__Http3Wire.connectionFailure(265, rest)))
           else Ok(next.outgoing) in
         outgoing |> Stdlib.Result.map(fun outgoing -> Stdlib.__Http3Uni.Received { state = { next with control = received.state, outgoing = outgoing }, events = received.events, feedback = Stdlib.Blob.empty }))
     else if kind == 2 then
-      Stdlib.__QpackDecoder.feed(next.table, data) |> Stdlib.Result.mapError(Stdlib.__Http3Wire.connectionFailure(513)) |> Stdlib.Result.map(fun received ->
+      Stdlib.__QpackDecoder.feed(next.table, data) |> Stdlib.Result.mapError((fun rest -> Stdlib.__Http3Wire.connectionFailure(513, rest))) |> Stdlib.Result.map(fun received ->
         let feedback = if received.increment == 0 then Stdlib.Blob.empty else Stdlib.__Hpack.encodeInteger(6, 0, received.increment) in
         Stdlib.__Http3Uni.Received { state = { next with table = received.state }, events = [], feedback = feedback })
     else if kind == 3 then
-      Stdlib.__QpackEncoder.feed(next.outgoing, data) |> Stdlib.Result.mapError(Stdlib.__Http3Wire.connectionFailure(514)) |> Stdlib.Result.map(fun outgoing ->
+      Stdlib.__QpackEncoder.feed(next.outgoing, data) |> Stdlib.Result.mapError((fun rest -> Stdlib.__Http3Wire.connectionFailure(514, rest))) |> Stdlib.Result.map(fun outgoing ->
         Stdlib.__Http3Uni.Received { state = { next with outgoing = outgoing }, events = [], feedback = Stdlib.Blob.empty })
     else Ok(Stdlib.__Http3Uni.Received { state = next, events = [], feedback = Stdlib.Blob.empty })
 

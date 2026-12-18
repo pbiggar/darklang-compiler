@@ -184,7 +184,7 @@ let decodeReady(state: Stdlib.__QpackDecoder.State, data: Blob, prefix: Stdlib._
 
 let decode(state: Stdlib.__QpackDecoder.State, data: Blob): Stdlib.Result.Result<Stdlib.__QpackDecoder.Section, String> =
   if Stdlib.Blob.__byteLength(data) > 65536 then Error("QPACK field section too large")
-  else Stdlib.__QpackDecoder.__prefix(state, data) |> Stdlib.Result.andThen(Stdlib.__QpackDecoder.decodeReady(state, data))
+  else Stdlib.__QpackDecoder.__prefix(state, data) |> Stdlib.Result.andThen((fun rest -> Stdlib.__QpackDecoder.decodeReady(state, data, rest)))
 
 let acknowledge(id: Int64): Blob = Stdlib.__Hpack.encodeInteger(7, 128, id)
 let cancel(id: Int64): Blob = Stdlib.__Hpack.encodeInteger(6, 64, id)

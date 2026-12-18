@@ -606,20 +606,11 @@ let rec simpleInferType expr typeEnv funcParams funcReturns genericDefs typeReg
       match infer target with
       | Some (AST.TFunction (parameters, result)) ->
           let count = List.length (S.exprArgsToList args) in
-          if count = List.length parameters then Some result
-          else if count < List.length parameters then
-            let rec skip count values =
-              if count = 0 then values
-              else
-                match values with
-                | [] -> []
-                | _ :: rest -> skip (count - 1) rest
-            in
-            Some (AST.TFunction (skip count parameters, result))
-          else None
+          if count = List.length parameters then Some result else None
       | _ -> None)
   | C.IndirectApply _ -> Some AST.TBool
-  | C.Closure _ | C.RuntimeError _ | C.BoundaryRender _ -> None
+  | C.RuntimeError _ -> Some AST.TNever
+  | C.Closure _ | C.BoundaryRender _ -> None
 
 let inferLambdaReturnType body state =
   match

@@ -24,9 +24,8 @@ let userFn () : Int64 = 6L
 // lambda in variable
 (let x = fun a -> a + 1L in (5L |> x |> x |> (+) 3L)) = 10L
 
-// CLEANUP this is OK now.
 (let partial = (let x = fun a b -> a + 1L in (7L |> x))
- (partial 999L)) = 8L
+ (partial 999L)) = error="Lambda expects 2 arguments, but got 1 argument; a tuple is one argument, taken apart with `fun((a, b)) -> ...`"
 
 // only lambda might be placed into the variable used in the middle of the pipe
 #compileerror="Expression is not callable"

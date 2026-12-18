@@ -19,9 +19,9 @@ let mutualRight<'a> (_value: a) (n: Int64) : Int64 =
 let resetViaValue<'a> (_value: a) (n: Int64) : Int64 =
   if n <= 0L then 0L else let next = resetViaValue<Bool> in 1L + next true (n - 1L)
 let resetViaPartial<'a> (_value: a) (n: Int64) : Int64 =
-  if n <= 0L then 0L else let next = resetViaPartial<Bool> true in 1L + next (n - 1L)
+  if n <= 0L then 0L else let next = fun m -> resetViaPartial<Bool> true m in 1L + next (n - 1L)
 let inferredPartialReset<'a> (_value: a) (n: Int64) : Int64 =
-  if n <= 0L then 0L else let next = inferredPartialReset true in 1L + next (n - 1L)
+  if n <= 0L then 0L else let next = fun m -> inferredPartialReset true m in 1L + next (n - 1L)
 
 resetType<Int64> 1L 3L = 3L
 inferredReset 1L 3L = 3L
@@ -40,8 +40,8 @@ inferredPartialReset 1L 3L = 3L
 let grow<'a> (x: a) (n: Int64) : Int64 = if n <= 0L then 0L else 1L + grow [x] (n - 1L); grow 1L 3L = compileerror="Unbounded generic specialization"
 let growLeft<'a> (x: a) (n: Int64) : Int64 = if n <= 0L then 0L else growRight [x] (n - 1L) let growRight<'a> (x: a) (n: Int64) : Int64 = if n <= 0L then 0L else growLeft x (n - 1L); growLeft 1L 3L = compileerror="Unbounded generic specialization"
 let growValue<'a> (x: a) (n: Int64) : Int64 = if n <= 0L then 0L else let next = growValue<List<a>> in next [x] (n - 1L); growValue 1L 3L = compileerror="Unbounded generic specialization"
-let growPartial<'a> (x: a) (n: Int64) : Int64 = if n <= 0L then 0L else let next = growPartial<List<a>> [x] in next (n - 1L); growPartial 1L 3L = compileerror="Unbounded generic specialization"
-let growInferredPartial<'a> (x: a) (n: Int64) : Int64 = if n <= 0L then 0L else let next = growInferredPartial [x] in next (n - 1L); growInferredPartial 1L 3L = compileerror="Unbounded generic specialization"
+let growPartial<'a> (x: a) (n: Int64) : Int64 = if n <= 0L then 0L else let next = fun m -> growPartial<List<a>> [x] m in next (n - 1L); growPartial 1L 3L = compileerror="Unbounded generic specialization"
+let growInferredPartial<'a> (x: a) (n: Int64) : Int64 = if n <= 0L then 0L else let next = fun m -> growInferredPartial [x] m in next (n - 1L); growInferredPartial 1L 3L = compileerror="Unbounded generic specialization"
 let growSwap<'a, 'b> (x: a) (y: b) (n: Int64) : Int64 = if n <= 0L then 0L else growSwap y [x] (n - 1L); growSwap 1L true 3L = compileerror="Unbounded generic specialization"
 
 // Unreachable generic bodies require no native instances. Ordinary type errors still reject.

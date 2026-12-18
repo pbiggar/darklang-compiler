@@ -185,7 +185,7 @@ let __run(transport: Stdlib.__HttpTransport.Transport, work: Stdlib.__Http2Conne
       Stdlib.__Http2Connection.__sendRound(transport, work.active, Stdlib.__Http2Connection.Round { work = work, progressed = false }) |> Stdlib.Result.andThen(fun round ->
         if round.progressed then Stdlib.__Http2Connection.__poll(transport, round.work) |> Stdlib.Result.andThen(fun received ->
           Stdlib.__Http2Connection.__run(transport, received.work))
-        else Stdlib.__Http2Connection.__receive(transport, round.work) |> Stdlib.Result.andThen(Stdlib.__Http2Connection.__run(transport))))
+        else Stdlib.__Http2Connection.__receive(transport, round.work) |> Stdlib.Result.andThen((fun rest -> Stdlib.__Http2Connection.__run(transport, rest)))))
 
 let requestMany(transport: Stdlib.__HttpTransport.Transport, state: Stdlib.__Http2Connection.State, requests: List<Stdlib.__Http2Connection.Request>): Stdlib.Result.Result<Stdlib.__Http2Connection.Batch, String> =
   if Stdlib.List.__lengthInt(requests) > 32z || Stdlib.List.fold(requests, 0, fun(total, request) -> total + Stdlib.Blob.__byteLength(request.body)) > 104857600 then Error("HTTP/2 batch request limit exceeded")

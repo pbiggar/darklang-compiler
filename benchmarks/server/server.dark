@@ -62,7 +62,7 @@ match Stdlib.Cli.__Args.int64 0z, Stdlib.Cli.__Args.get 1z with
         maxBodyBytes = 4194304L,
         middleware = []
     } in
-    (match Stdlib.HttpServer.serve config (handler mode) (fun _ -> Stdlib.printLine "LISTENING") with
+    (match Stdlib.HttpServer.serve config (fun rest -> handler mode rest) (fun _ -> Stdlib.printLine "LISTENING") with
      | Ok () -> Stdlib.printLine "STOPPED"
      | Error message -> Stdlib.printLine message)
 | _, _ -> Stdlib.printLine "usage: server PORT plain|fork"

@@ -31,7 +31,7 @@ guard (Some false) = Some 2L
 guard (Some true) = Some 1L
 let two (a: Stdlib.Option.Option<Int64>) (b: Stdlib.Option.Option<Int64>) : Stdlib.Option.Option<Int64> =
   Some (a? + b?)
-let p = two (Some 1L) in (p (Some 2L), p None) = (Some 3L, None)
+let p = fun b -> two (Some 1L) b in (p (Some 2L), p None) = (Some 3L, None)
 let callable (v: Stdlib.Option.Option<Int64 -> Int64>) : Stdlib.Option.Option<Int64> =
   Some (v? 4L)
 callable None = None

@@ -308,47 +308,6 @@ let applyThree (f: Int64 -> Int64) (g: Int64 -> Int64) (h: Int64 -> Int64) (x: I
 applyThree (fun a -> a + 1L) (fun b -> b * 2L) (fun c -> c - 5L) 10L = 36L
 
 // =====================================================
-// Partial Application in Lambda Body (Mutation #112)
-// =====================================================
-// Tests that simpleInferType correctly handles partial application
-// of function variables within lambda bodies. The mutation changes
-// argCount < paramCount to argCount > paramCount, which would
-// cause type inference to fail for partial applications.
-//
-// The key is that the function must be accessed via typeEnv (as a local
-// binding with function type), not via funcReturnTypes (named functions).
-// When a let-bound function variable is partially applied inside a lambda,
-// simpleInferType is called to infer the return type.
-
-// Function variable partially applied inside lambda
-// Here 'f' is bound as a variable with type Int64 -> Int64 -> Int64
-// The lambda fun x -> f(x) partially applies f, returning (Int64) -> Int64
-let partialAdd (a: Int64) (b: Int64): Int64 = a + b
-
-let makeAdder = fun x -> partialAdd x in let addFive = makeAdder 5L in addFive 3L = 8L
-
-// =====================================================
-// Apply Partial Application in Lambda Body (Mutation #113)
-// =====================================================
-// Tests that simpleInferType correctly handles partial application
-// in AST.Apply context (function expression application).
-// The mutation changes argCount < paramCount to argCount > paramCount
-// in the AST.Apply branch, which would cause type inference to fail
-// for partial applications of function expressions.
-//
-// This differs from mutation #112 which tests AST.Call (named function calls).
-// AST.Apply handles cases like applying a lambda expression directly,
-// or applying a function that is itself the result of another expression.
-
-// Partial application through AST.Apply
-// We create a 3-parameter lambda and partially apply it inside another lambda.
-// The outer lambda captures the 3-param function and calls it with just one arg,
-// returning a partially applied function.
-let partialAddThree (a: Int64) (b: Int64) (c: Int64): Int64 = a + b + c
-
-let makePartial = fun x -> partialAddThree x in let partial = makePartial 10L in partial 20L 12L = 42L
-
-// =====================================================
 // Lambda in Nested Let Body (Mutation #122)
 // =====================================================
 // Tests that varOccursInExpr correctly checks for variable occurrences

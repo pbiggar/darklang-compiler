@@ -177,8 +177,8 @@ let __connectTcp(ipv6: Bool, address: List<Int64>, port: Int64, timeoutMs: Int64
                     let _ = Stdlib.Stream.close(lifecycle) in
                     Error(0 - connected)
                 else
-                    let read = Stdlib.__Network.__readChunk(descriptor, lifecycle) in
-                    let write = Stdlib.__Network.__writeAll(descriptor, lifecycle) in
+                    let read = (fun rest -> Stdlib.__Network.__readChunk(descriptor, lifecycle, rest)) in
+                    let write = (fun rest -> Stdlib.__Network.__writeAll(descriptor, lifecycle, rest)) in
                     Ok(Stdlib.__Network.TcpConnection { lifecycle = lifecycle,
                         watch = Some(Stdlib.__Network.Watch { descriptor = descriptor, lifecycle = lifecycle }),
                         read = read, write = write })
@@ -362,8 +362,8 @@ let __acceptTcp(descriptor: Int64, lifecycle: Stream<Unit>, timeoutMs: Int64): S
                     | Ok() -> Ok(Stdlib.__Network.TcpConnection {
                         lifecycle = owner,
                         watch = Some(Stdlib.__Network.Watch { descriptor = accepted, lifecycle = owner }),
-                        read = Stdlib.__Network.__readChunk(accepted, owner),
-                        write = Stdlib.__Network.__writeAccepted(accepted, owner)
+                        read = (fun rest -> Stdlib.__Network.__readChunk(accepted, owner, rest)),
+                        write = (fun rest -> Stdlib.__Network.__writeAccepted(accepted, owner, rest))
                     })
 
 let __listenTcp(ipv6: Bool, address: List<Int64>, port: Int64): Stdlib.Result.Result<Stdlib.__Network.TcpListener, Int64> =
@@ -387,7 +387,7 @@ let __listenTcp(ipv6: Bool, address: List<Int64>, port: Int64): Stdlib.Result.Re
             else Ok(Stdlib.__Network.TcpListener {
                 lifecycle = lifecycle,
                 watch = Stdlib.__Network.Watch { descriptor = descriptor, lifecycle = lifecycle },
-                accept = Stdlib.__Network.__acceptTcp(descriptor, lifecycle),
+                accept = (fun rest -> Stdlib.__Network.__acceptTcp(descriptor, lifecycle, rest)),
                 wait = fun _ -> Stdlib.__Network.__waitReadable(descriptor, lifecycle)
             })
 
@@ -493,7 +493,7 @@ let openUdp4(): Stdlib.Result.Result<Stdlib.__Network.UdpSocket, Int64> =
             Stdlib.Stream.__new(
                 (fun _unit -> Some()),
                 fun _unit -> let _ = Stdlib.__Network.__close(descriptor) in ()) in
-        let exchange4 = Stdlib.__Network.__udpExchange(descriptor, lifecycle, false) in
+        let exchange4 = (fun(rest1, rest2, rest3, rest4) -> Stdlib.__Network.__udpExchange(descriptor, lifecycle, false, rest1, rest2, rest3, rest4)) in
         Ok(Stdlib.__Network.UdpSocket { lifecycle = lifecycle, exchange4 = exchange4 })
 
 let closeUdp(socket: Stdlib.__Network.UdpSocket): Unit =
@@ -510,7 +510,7 @@ let openUdp6(): Stdlib.Result.Result<Stdlib.__Network.Udp6Socket, Int64> =
             Stdlib.Stream.__new(
                 (fun _unit -> Some()),
                 fun _unit -> let _ = Stdlib.__Network.__close(descriptor) in ()) in
-        let exchange6 = Stdlib.__Network.__udpExchange(descriptor, lifecycle, true) in
+        let exchange6 = (fun(rest1, rest2, rest3, rest4) -> Stdlib.__Network.__udpExchange(descriptor, lifecycle, true, rest1, rest2, rest3, rest4)) in
         Ok(Stdlib.__Network.Udp6Socket { lifecycle = lifecycle, exchange6 = exchange6 })
 
 let closeUdp6(socket: Stdlib.__Network.Udp6Socket): Unit =

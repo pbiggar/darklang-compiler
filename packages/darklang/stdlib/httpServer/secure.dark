@@ -75,7 +75,7 @@ let __bind(address: List<Int64>, config: Stdlib.HttpServer.Config.Config, identi
         | Error(_) -> Error("Cannot bind secure HTTP UDP server")
         | Ok(socket) ->
           let context = Stdlib.HttpServer.Quic.Context { config = config, identity = identity, signals = signals, socket = socket, secret = secret, limit = limit } in
-          let advertised = Stdlib.HttpServer.Secure.__advertise(port, handler) in
+          let advertised = (fun rest -> Stdlib.HttpServer.Secure.__advertise(port, handler, rest)) in
           let http = Stdlib.__Http1Server.Context { config = config, handler = fun request -> Stdlib.HttpServer.Tls.__handler(advertised, request), signals = signals, limit = limit } in
           let tls = Stdlib.__TlsServer.Context { http = http, identity = identity } in
           onListening()

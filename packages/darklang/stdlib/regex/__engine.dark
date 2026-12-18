@@ -566,8 +566,8 @@ let found(input: String, parser: Stdlib.Regex.__Engine.Parser, m: (Int64 * Int64
         text = Stdlib.String.__sliceInt(input, Stdlib.Int.fromInt64(start), Stdlib.Int.fromInt64(end_)),
         range = Stdlib.Regex.__Engine.range(start, end_),
         codepointRange = Stdlib.Regex.__Engine.codepointRange(input, start, end_),
-        captures = Stdlib.List.map(Stdlib.List.range(1, parser.unnamed), Stdlib.Regex.__Engine.capture(input, caps)),
-        namedCaptures = Stdlib.Dict.fromListOverwritingDuplicates(Stdlib.List.map(Stdlib.List.range(1, Stdlib.List.length(names)), Stdlib.Regex.__Engine.namedEntry(input, caps, names)))
+        captures = Stdlib.List.map(Stdlib.List.range(1, parser.unnamed), (fun rest -> Stdlib.Regex.__Engine.capture(input, caps, rest))),
+        namedCaptures = Stdlib.Dict.fromListOverwritingDuplicates(Stdlib.List.map(Stdlib.List.range(1, Stdlib.List.length(names)), (fun rest -> Stdlib.Regex.__Engine.namedEntry(input, caps, names, rest))))
     }
 
 let pieces(input: String, matches: List<(Int64 * Int64 * Dict<Int64, (Int64 * Int64)>)>, last: Int64, acc: List<String>): List<String> =
@@ -589,6 +589,6 @@ let scan(pattern: String, caseInsensitive: Bool, multiline: Bool, input: String,
         let start = Stdlib.Regex.__Engine.Cursor { rest = Stdlib.String.toList(input), pos = 0, prev = Stdlib.Option.Option.None } in
         let matches = Stdlib.Regex.__Engine.search(vm, keys, start, firstOnly, []) in
         let built =
-            if withMatches then Stdlib.List.map(matches, Stdlib.Regex.__Engine.found(input, parser))
+            if withMatches then Stdlib.List.map(matches, (fun rest -> Stdlib.Regex.__Engine.found(input, parser, rest)))
             else [] in
         Ok((Stdlib.Regex.__Engine.pieces(input, matches, 0, []), built))

@@ -10,7 +10,7 @@
 ([ 1L, 2L, 3L, 4L, 5L ]
  |> Stdlib.List.map  (fun x y -> x)
  |> Stdlib.List.map (fun l -> l 1L)) =
-    [ 1L, 2L, 3L, 4L, 5L ]
+    error="Lambda expects 2 arguments, but got 1 argument; a tuple is one argument, taken apart with `fun((a, b)) -> ...`"
 
 // ---------------------------
 // DarkInternal tests are internal
@@ -145,7 +145,7 @@ module GenericTypeArgsAreOK =
   (outer<Bool, String> true "ignored") = true
 
   (let partial = inner<Bool, String> true
-  partial "ignored") = true
+  partial "ignored") = error="GenericTypeArgsAreOK.inner expects 2 arguments, but got 1 argument; to supply the rest later, write a lambda"
 
   (let partial = outer<Bool, String> true
-  partial "ignored") = true
+  partial "ignored") = error="GenericTypeArgsAreOK.outer expects 2 arguments, but got 1 argument; to supply the rest later, write a lambda"

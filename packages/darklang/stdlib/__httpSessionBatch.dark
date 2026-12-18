@@ -6,7 +6,7 @@ type Budget = { outcomes: List<Stdlib.HttpClientSession.Outcome>, bytes: Int64, 
 type Pending = { index: Int64, request: Stdlib.HttpClientSession.Request, prepared: Stdlib.HttpClient.__Prepared }
 
 let __outcome(pending: Stdlib.__HttpSessionBatch.Pending, response: Stdlib.Result.Result<Stdlib.HttpClient.__Received, Stdlib.HttpClient.RequestError>): Stdlib.HttpClientSession.Outcome =
-  Stdlib.HttpClientSession.Outcome { index = pending.index, response = Stdlib.Result.map(response, Stdlib.HttpClient.__response(pending.request.url)) }
+  Stdlib.HttpClientSession.Outcome { index = pending.index, response = Stdlib.Result.map(response, (fun rest -> Stdlib.HttpClient.__response(pending.request.url, rest))) }
 
 let __failure(pending: List<Stdlib.__HttpSessionBatch.Pending>, error: Stdlib.HttpClient.RequestError): List<Stdlib.HttpClientSession.Outcome> =
   Stdlib.List.map(pending, fun pending -> Stdlib.__HttpSessionBatch.__outcome(pending, Error(error)))
@@ -43,7 +43,7 @@ let __h2(cell: RawPtr, entry: Stdlib.__Http2Pool.Entry, pending: List<Stdlib.__H
   let requests = Stdlib.List.fold(pending, Ok([]), fun(result, pending) -> result |> Stdlib.Result.andThen(fun requests ->
     Stdlib.__Http2Fields.requestFields(pending.prepared.method, pending.prepared.url, pending.request.headers, pending.request.body) |> Stdlib.Result.map(fun fields ->
       requests @ [Stdlib.__Http2Connection.Request { method = pending.prepared.method, fields = fields, body = pending.request.body }]))) in
-  match requests |> Stdlib.Result.andThen(Stdlib.__Http2Connection.requestMany(entry.transport, entry.state)) with
+  match requests |> Stdlib.Result.andThen((fun rest -> Stdlib.__Http2Connection.requestMany(entry.transport, entry.state, rest))) with
   | Error(message) -> let _ = Stdlib.__HttpTransport.close(entry.transport) in Stdlib.__HttpSessionBatch.__failure(pending, Stdlib.HttpClient.__failure(message))
   | Ok(batch) ->
     let _ = match Stdlib.__Network.monotonicMillis() with
@@ -60,7 +60,7 @@ let __h3(cell: RawPtr, entry: Stdlib.__Http3Pool.Entry, pending: List<Stdlib.__H
   let requests = Stdlib.List.fold(pending, Ok([]), fun(result, pending) -> result |> Stdlib.Result.andThen(fun requests ->
     Stdlib.__Http2Fields.requestFields(pending.prepared.method, pending.prepared.url, pending.request.headers, pending.request.body) |> Stdlib.Result.map(fun fields ->
       requests @ [Stdlib.__Http3Connection.Request { method = pending.prepared.method, fields = fields, body = pending.request.body }]))) in
-  match requests |> Stdlib.Result.andThen(Stdlib.__Http3Connection.requestMany(entry.state)) with
+  match requests |> Stdlib.Result.andThen((fun rest -> Stdlib.__Http3Connection.requestMany(entry.state, rest))) with
   | Error(message) ->
     let _ = Stdlib.__Http3.close(entry.state.wire) in
     Stdlib.__HttpSessionBatch.__failure(pending, Stdlib.HttpClient.__failure(message))

@@ -51,10 +51,10 @@ let __updated(state: Stdlib.__QuicSpace.State, update: Stdlib.__QuicRecovery.Upd
   else Ok(next)
 
 let acknowledge(state: Stdlib.__QuicSpace.State, ack: Stdlib.__QuicFrames.Ack, now: Int64, delay: Int64, maxDelay: Int64): Stdlib.Result.Result<Stdlib.__QuicSpace.State, String> =
-  Stdlib.__QuicRecovery.acknowledge(state.recovery, ack, now, delay, maxDelay) |> Stdlib.Result.andThen(Stdlib.__QuicSpace.__updated(state))
+  Stdlib.__QuicRecovery.acknowledge(state.recovery, ack, now, delay, maxDelay) |> Stdlib.Result.andThen((fun rest -> Stdlib.__QuicSpace.__updated(state, rest)))
 
 let timeout(state: Stdlib.__QuicSpace.State, now: Int64, maxDelay: Int64): Stdlib.Result.Result<Stdlib.__QuicSpace.State, String> =
-  Stdlib.__QuicRecovery.timeout(state.recovery, now, maxDelay) |> Stdlib.Result.andThen(Stdlib.__QuicSpace.__updated(state))
+  Stdlib.__QuicRecovery.timeout(state.recovery, now, maxDelay) |> Stdlib.Result.andThen((fun rest -> Stdlib.__QuicSpace.__updated(state, rest)))
 
 let receive(state: Stdlib.__QuicSpace.State, number: Int64, ackEliciting: Bool): Stdlib.Result.Result<Stdlib.__QuicSpace.Receipt, String> =
   Stdlib.__QuicAck.receive(state.received, number) |> Stdlib.Result.map(fun receipt -> Stdlib.__QuicSpace.Receipt {

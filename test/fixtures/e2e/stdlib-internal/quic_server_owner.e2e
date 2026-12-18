@@ -32,8 +32,8 @@ let sent () : Stdlib.Result.Result<(Int64 * Int64 * Int64), String> =
   let key = Stdlib.__QuicCrypto.Keys { key = Stdlib.String.toBlob (Stdlib.String.repeat "k" 16L), iv = Stdlib.String.toBlob (Stdlib.String.repeat "i" 12L), hp = Stdlib.String.toBlob (Stdlib.String.repeat "h" 16L) } in
   let initial = { initial with initialDiscarded = false, keys = Stdlib.__QuicCrypto.Initial { client = key, server = key } } in
   let bytes = Stdlib.String.toBlob (Stdlib.String.repeat "c" 700L) in
-  let result = Stdlib.__QuicFrames.crypto 0L bytes |> Stdlib.Result.andThen (Stdlib.__QuicSpace.queue initial.initial) |> Stdlib.Result.andThen (fun space ->
-    Stdlib.__QuicFrames.crypto 700L bytes |> Stdlib.Result.andThen (Stdlib.__QuicSpace.queue space) |> Stdlib.Result.andThen (fun space ->
+  let result = Stdlib.__QuicFrames.crypto 0L bytes |> Stdlib.Result.andThen (fun rest -> Stdlib.__QuicSpace.queue initial.initial rest) |> Stdlib.Result.andThen (fun space ->
+    Stdlib.__QuicFrames.crypto 700L bytes |> Stdlib.Result.andThen (fun rest -> Stdlib.__QuicSpace.queue space rest) |> Stdlib.Result.andThen (fun space ->
       Stdlib.__QuicServer.advance socket (peer ()) { initial with initial = space } None 1L 10000L |> Stdlib.Result.andThen (fun progress ->
         match progress with
         | Complete _ -> Error "Unfinished handshake became ready"

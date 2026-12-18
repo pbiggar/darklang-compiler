@@ -143,20 +143,15 @@ add 1L 2L
 2. Check argument types match parameter types
 3. Return declared return type
 
-## Partial Application
+## Too Few Arguments
 
-The type checker desugars partial application:
-
-```dark
-let addFive = add 5L  // Partial application
-```
-
-Desugars to:
-```dark
-let addFive = fun x -> add 5L x
-```
-
-This is handled by generating lambda wrappers with fresh parameter names.
+Dark has no partial application. A call given fewer arguments than its
+function takes runs the arguments it has and then raises the interpreter's
+error (`add expects 2 arguments, but got 1 argument; to supply the rest later,
+write a lambda`); a lambda called short raises `Lambda expects ...`. The
+expression keeps the function type the rest would have given, so the program
+still type-checks as written. `p.method`, a method with its receiver bound, is
+still a function value.
 
 ## Generic Functions
 

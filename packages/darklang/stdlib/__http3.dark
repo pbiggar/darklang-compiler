@@ -66,7 +66,7 @@ let initialize(ready: Stdlib.__QuicClient.Ready, headOnly: Bool, timeout: Int64)
       Stdlib.__QuicConnection.openStream(connection, 6) |> Stdlib.Result.andThen(fun connection ->
       Stdlib.__QuicConnection.openStream(connection, 10) |> Stdlib.Result.andThen(fun connection ->
       Stdlib.__QuicConnection.openStream(connection, 0) |> Stdlib.Result.andThen(fun connection ->
-        Stdlib.__Http3Wire.settingsWithQpack(4096, 1) |> Stdlib.Result.andThen(Stdlib.__Http3Wire.serialize(4)) |> Stdlib.Result.andThen(fun settings ->
+        Stdlib.__Http3Wire.settingsWithQpack(4096, 1) |> Stdlib.Result.andThen((fun rest -> Stdlib.__Http3Wire.serialize(4, rest))) |> Stdlib.Result.andThen(fun settings ->
           Stdlib.__Http3.__initialBytes(connection, 2, Stdlib.Blob.concat([Stdlib.Blob.__fromInt64List([0]), settings]), 0, deadline)
             |> Stdlib.Result.andThen(fun connection -> Stdlib.__Http3.__initialBytes(connection, 6, Stdlib.Blob.__fromInt64List([2]), 0, deadline))
             |> Stdlib.Result.andThen(fun connection -> Stdlib.__Http3.__initialBytes(connection, 10, Stdlib.Blob.__fromInt64List([3]), 0, deadline))
@@ -84,7 +84,7 @@ let initializeServer(ready: Stdlib.__QuicServer.Ready, signals: Stdlib.__Network
       Stdlib.__QuicConnection.openStream(connection, 3) |> Stdlib.Result.andThen(fun connection ->
       Stdlib.__QuicConnection.openStream(connection, 7) |> Stdlib.Result.andThen(fun connection ->
       Stdlib.__QuicConnection.openStream(connection, 11) |> Stdlib.Result.andThen(fun connection ->
-        Stdlib.__Http3Wire.settingsWithQpack(4096, 1) |> Stdlib.Result.andThen(Stdlib.__Http3Wire.serialize(4)) |> Stdlib.Result.andThen(fun settings ->
+        Stdlib.__Http3Wire.settingsWithQpack(4096, 1) |> Stdlib.Result.andThen((fun rest -> Stdlib.__Http3Wire.serialize(4, rest))) |> Stdlib.Result.andThen(fun settings ->
           Stdlib.__Http3.__initialBytes(connection, 3, Stdlib.Blob.concat([Stdlib.Blob.__fromInt64List([0]), settings]), 0, deadline)
             |> Stdlib.Result.andThen(fun connection -> Stdlib.__Http3.__initialBytes(connection, 7, Stdlib.Blob.__fromInt64List([2]), 0, deadline))
             |> Stdlib.Result.andThen(fun connection -> Stdlib.__Http3.__initialBytes(connection, 11, Stdlib.Blob.__fromInt64List([3]), 0, deadline))
@@ -129,7 +129,7 @@ let __stopOutput(state: Stdlib.__Http3.State, stream: Int64, code: Int64): Stdli
 // its critical stream has no send credit yet.
 let __abortStream(state: Stdlib.__Http3.State, stream: Int64, code: Int64): Stdlib.Result.Result<Stdlib.__Http3.State, String> =
   Stdlib.__Http3.__stopOutput(state, stream, code) |> Stdlib.Result.andThen(fun state ->
-    Stdlib.__QuicApplication.streamLimit(5, stream, code) |> Stdlib.Result.andThen(Stdlib.__QuicConnection.__queue(state.connection)) |> Stdlib.Result.andThen(fun connection ->
+    Stdlib.__QuicApplication.streamLimit(5, stream, code) |> Stdlib.Result.andThen((fun rest -> Stdlib.__QuicConnection.__queue(state.connection, rest))) |> Stdlib.Result.andThen(fun connection ->
       Stdlib.__Http3.__feedback({ state with connection = connection }, Stdlib.__QpackDecoder.cancel(stream))))
 
 // Single-response callers invalidate the connection on any error. Only typed

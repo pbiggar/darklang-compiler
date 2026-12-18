@@ -1,0 +1,11 @@
+// A call given too few arguments raises; Dark has no partial application.
+let tooFewAdd (a: Int64) (b: Int64) (c: Int64): Int64 = a + b + c
+let tooFewKeep<'a> (x: a) (_y: a) : a = x
+let tooFewMethodSum (a: Int64) (b: Int64): Int64 = a + b
+tooFewAdd(1L, 2L) = error="tooFewAdd expects 3 arguments, but got 2 arguments; to supply the rest later, write a lambda"
+(let fn = tooFewKeep(1L) in fn(2L)) = error="tooFewKeep expects 2 arguments, but got 1 argument; to supply the rest later, write a lambda"
+(let fn = fun(a, b) -> a + b in 7L |> fn) = error="Lambda expects 2 arguments, but got 1 argument; a tuple is one argument, taken apart with `fun((a, b)) -> ...`"
+(let fn = fun(a, b, c) -> a + b + c in fn(1L, 2L)) = error="Lambda expects 3 arguments, but got 2 arguments"
+Stdlib.List.map([1L, 2L], fun(x, y) -> x + y) = error="Lambda expects 2 arguments, but got 1 argument; a tuple is one argument, taken apart with `fun((a, b)) -> ...`"
+Stdlib.List.map([1L, 2L], fun x -> tooFewAdd(x, 1L, 2L)) = [4L, 5L]
+Stdlib.List.map([1L, 2L], tooFewMethodSum(10L)) = error="tooFewMethodSum expects 2 arguments, but got 1 argument; to supply the rest later, write a lambda"

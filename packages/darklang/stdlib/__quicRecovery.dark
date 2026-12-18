@@ -135,7 +135,7 @@ let acknowledge(state: Stdlib.__QuicRecovery.State, ack: Stdlib.__QuicFrames.Ack
         largestSent = state.largestSent, largestAcked = largest, clock = now,
         lastSent = state.lastSent,
         ptoCount = if Stdlib.List.isEmpty(newly) then state.ptoCount else 0, packets = remaining } in
-      let lost = Stdlib.List.filter(remaining, Stdlib.__QuicRecovery.__isLost(largest, now, Stdlib.__QuicRecovery.__lossDelay(intermediate))) in
+      let lost = Stdlib.List.filter(remaining, (fun rest -> Stdlib.__QuicRecovery.__isLost(largest, now, Stdlib.__QuicRecovery.__lossDelay(intermediate), rest))) in
       let kept = Stdlib.List.filter(remaining, fun packet -> Stdlib.Bool.not(Stdlib.__QuicRecovery.__isLost(largest, now, Stdlib.__QuicRecovery.__lossDelay(intermediate), packet))) in
       Ok(Stdlib.__QuicRecovery.Update { acknowledged = tokens, probe = false,
         retransmit = Stdlib.List.filter(lost, fun packet -> Stdlib.Blob.__byteLength(packet.payload) > 0),
@@ -172,7 +172,7 @@ let deadline(state: Stdlib.__QuicRecovery.State, maxAckDelay: Int64): Stdlib.Res
 let timeout(state: Stdlib.__QuicRecovery.State, now: Int64, maxAckDelay: Int64): Stdlib.Result.Result<Stdlib.__QuicRecovery.Update, String> =
   if now < state.clock || now > 4611686018427387903 || maxAckDelay < 0 || maxAckDelay >= 16384 then Error("Invalid QUIC timeout timing")
   else
-    let lost = Stdlib.List.filter(state.packets, Stdlib.__QuicRecovery.__isLost(state.largestAcked, now, Stdlib.__QuicRecovery.__lossDelay(state))) in
+    let lost = Stdlib.List.filter(state.packets, (fun rest -> Stdlib.__QuicRecovery.__isLost(state.largestAcked, now, Stdlib.__QuicRecovery.__lossDelay(state), rest))) in
     let kept = Stdlib.List.filter(state.packets, fun packet -> Stdlib.Bool.not(Stdlib.__QuicRecovery.__isLost(state.largestAcked, now, Stdlib.__QuicRecovery.__lossDelay(state), packet))) in
     let expired = match Stdlib.__QuicRecovery.__deadline(state, maxAckDelay) with | None -> false | Some(at) -> now >= at in
     let probe = Stdlib.List.isEmpty(lost) && expired in

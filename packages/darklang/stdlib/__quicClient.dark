@@ -37,7 +37,7 @@ let __parameters(source: Blob): Stdlib.Result.Result<Blob, String> =
   let encoded = Stdlib.List.fold(values, Ok([]), fun(result, pair) ->
     result |> Stdlib.Result.andThen(fun chunks ->
       let (id, value) = pair in
-      Stdlib.__QuicWire.integer(value) |> Stdlib.Result.andThen(Stdlib.__QuicClient.__parameter(id))
+      Stdlib.__QuicWire.integer(value) |> Stdlib.Result.andThen((fun rest -> Stdlib.__QuicClient.__parameter(id, rest)))
         |> Stdlib.Result.map(fun bytes -> Stdlib.List.push(chunks, bytes)))) in
   match encoded, Stdlib.__QuicClient.__parameter(12, Stdlib.Blob.empty), Stdlib.__QuicClient.__parameter(15, source) with
   | Ok(chunks), Ok(migration), Ok(source) -> Ok(Stdlib.Blob.concat(Stdlib.List.concat(Stdlib.List.reverse(chunks), [migration, source])))
@@ -183,7 +183,7 @@ let __exchange(socket: Stdlib.__Datagram.Socket, peer: Stdlib.__Datagram.Endpoin
     match Stdlib.__QuicClient.__parameters(source), Stdlib.__QuicCrypto.initial(original) with
     | Ok(parameters), Ok(keys) ->
       Stdlib.__Tls13.quicClientHello(host, random, pair.publicKey, parameters) |> Stdlib.Result.andThen(fun hello ->
-        Stdlib.__QuicFrames.crypto(0, hello) |> Stdlib.Result.andThen(Stdlib.__QuicSpace.queue(initial)) |> Stdlib.Result.andThen(fun initial ->
+        Stdlib.__QuicFrames.crypto(0, hello) |> Stdlib.Result.andThen((fun rest -> Stdlib.__QuicSpace.queue(initial, rest))) |> Stdlib.Result.andThen(fun initial ->
           let identity = Stdlib.__QuicClient.Identity { source = source, original = original, destination = original,
             token = Stdlib.Blob.empty, retrySource = None, keys = keys, observed = false } in
           let state = Stdlib.__QuicClient.Flight { identity = identity, initial = initial, handshake = handshake,
@@ -195,7 +195,7 @@ let __exchange(socket: Stdlib.__Datagram.Socket, peer: Stdlib.__Datagram.Endpoin
               let ids = Stdlib.__QuicParameters.ConnectionIds { originalDestination = original,
                 initialSource = received.identity.destination, retrySource = received.identity.retrySource } in
               Stdlib.__QuicTls.authenticate(tls, host, roots, ids) |> Stdlib.Result.andThen(fun authenticated ->
-                Stdlib.__QuicFrames.crypto(0, authenticated.finished) |> Stdlib.Result.andThen(Stdlib.__QuicSpace.queue(received.handshake))
+                Stdlib.__QuicFrames.crypto(0, authenticated.finished) |> Stdlib.Result.andThen((fun rest -> Stdlib.__QuicSpace.queue(received.handshake, rest)))
                   |> Stdlib.Result.andThen(fun handshake ->
                     match Stdlib.__Network.monotonicMillis() with
                     | Error(_) -> Error("QUIC monotonic clock failed")

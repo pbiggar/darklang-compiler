@@ -89,20 +89,12 @@ comparisonMakeLambda 1L == comparisonMakeLambda 2L = true
 [comparisonMakeLambda 1L] == [comparisonMakeLambda 2L] = true
 (fun value -> value) == (fun value -> value) = false
 
-// Named functions include resolved identity, specialization, and applied args.
+// Named functions include resolved identity and specialization.
 let comparisonAdd (left: Int64) (right: Int64): Int64 = left + right
 let comparisonSub (left: Int64) (right: Int64): Int64 = left - right
 (fun value -> comparisonAdd 1L value) != (fun value -> comparisonAdd 1L value) = true
 [comparisonAdd] == [comparisonAdd] = true
 [comparisonAdd] != [comparisonSub] = true
-[comparisonAdd 1L] == [comparisonAdd 1L] = true
-[comparisonAdd 1L] != [comparisonAdd 2L] = true
-[comparisonAdd 1L] != [comparisonSub 1L] = true
-let comparisonFirst<'a> (left: a) (right: a): a = left
-[comparisonFirst<Int64> 1L] == [comparisonFirst<Int64> 1L] = true
-(let left = [comparisonAdd 1L] in let right = [comparisonAdd 1L] in comparisonGenericEquals<List<Int64 -> Int64>> left right) = true
-Stdlib.equals (comparisonAdd 1L) (comparisonAdd 1L) = true
-Stdlib.notEquals (comparisonAdd 1L) (comparisonSub 1L) = true
 Stdlib.equals (comparisonMakeLambda 1L) (comparisonMakeLambda 2L) = true
 Stdlib.notEquals ((fun value -> value)) ((fun value -> value)) = true
 

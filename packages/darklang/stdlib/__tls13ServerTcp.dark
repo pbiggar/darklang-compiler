@@ -63,7 +63,7 @@ let __negotiate(connection: Stdlib.__Network.TcpConnection, signals: Stdlib.__Ne
   | Ok(flight) -> Ok((flight, pending))
   | Error("TLS ClientHello requires HelloRetryRequest") ->
     Stdlib.__Tls13ServerHello.parse(hello) |> Stdlib.Result.andThen(Stdlib.__Tls13ServerRetry.create) |> Stdlib.Result.andThen(fun retry ->
-      Stdlib.__Tls13.serializePlaintext(22, retry.hello) |> Stdlib.Result.andThen(Stdlib.__Tls13Client.__send(connection)) |> Stdlib.Result.andThen(fun _unit ->
+      Stdlib.__Tls13.serializePlaintext(22, retry.hello) |> Stdlib.Result.andThen((fun rest -> Stdlib.__Tls13Client.__send(connection, rest))) |> Stdlib.Result.andThen(fun _unit ->
         Stdlib.__Tls13ServerTcp.__hello(connection, signals, deadline, pending, Stdlib.Blob.empty, 0, false) |> Stdlib.Result.andThen(fun second ->
           let (hello, pending) = second in
           Stdlib.__Tls13ServerHandshake.startAfterRetry(identity, retry, hello, ["h2", "http/1.1"], None) |> Stdlib.Result.map(fun flight -> ((flight, pending))))))
