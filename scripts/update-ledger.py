@@ -5,6 +5,7 @@ import argparse
 import hashlib
 from collections import Counter, defaultdict
 import json
+import re
 from pathlib import Path
 import subprocess
 import tempfile
@@ -49,6 +50,31 @@ def inventory(root, build_dir):
     if failures:
         raise ValueError('\n'.join(r['source'] + ': ' + '; '.join(r['diagnostics']) for r in failures))
     return rows
+
+
+def stale_blocks(rows):
+    """Items blocked for a dependency darkc could not check that it compiles now: each names the
+    dependency, as "Unknown function or value 'X'", resolved from the item's module outward.
+    Unblocking the dependency does not recheck what names it, so these are found here. A name
+    darkc cannot see although it compiles is a compiler gap, not an upstream dependency."""
+    status = {item['name']: item['compiler'].get('status') for row in rows for item in row['items']}
+    stale = []
+    for row in rows:
+        for item in row['items']:
+            compiler = item['compiler']
+            if compiler.get('status') != 'blocked' or compiler.get('reason') != 'upstream-dependency':
+                continue
+            match = re.search(r"Unknown function or value '([^']+)'", compiler.get('diagnostic', ''))
+            if not match:
+                continue
+            module = item['name'].split('.')[:-1]
+            for depth in range(len(module), 0, -1):
+                dependency = '.'.join(module[:depth] + [match[1]])
+                if dependency in status:
+                    if status[dependency] in ('run', 'replace'):
+                        stale.append(item['name'] + ': ' + dependency + ' compiles now')
+                    break
+    return stale
 
 
 def verify_pin(root, upstream, rows):
@@ -205,6 +231,10 @@ def main():
     subprocess.run([str(ROOT / args.build_dir / 'default/tools/ledger/check_sources.exe'), str(ROOT)], check=True, cwd=ROOT)
     verify_tree(ROOT)
     rows = inventory(ROOT, args.build_dir)
+    blocks = stale_blocks(rows)
+    if blocks:
+        raise ValueError('Blocked on a dependency that compiles now; remove these rows and run '
+                         'check_sources, or call one a compiler-gap if it still fails:\n' + '\n'.join(blocks))
     if args.upstream:
         verify_pin(ROOT, args.upstream.resolve(), rows)
     summary = summarize(ROOT, rows)
