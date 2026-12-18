@@ -513,21 +513,22 @@ let rootCase range typeName caseName fields =
       fields,
       range )
 
-let float32Literal state index negative range text =
+let float32Parts state index text =
   let nearest =
     Int32.float_of_bits
       (Int32.bits_of_float (Option.value (float_of_string_opt text) ~default:0.))
   in
-  let whole, fraction =
-    if Float.is_finite nearest then exactFloatParts nearest
-    else (
-      err state "PARSE-FLOAT-RANGE" index
-        ("Float32 literal out of range: " ^ text ^ "f32");
-      ("0", "0"))
-  in
+  if Float.is_finite nearest then exactFloatParts nearest
+  else (
+    err state "PARSE-FLOAT-RANGE" index
+      ("Float32 literal out of range: " ^ text ^ "f32");
+    ("0", "0"))
+
+let float32Literal state index negative range text =
+  let whole, fraction = float32Parts state index text in
   rootCase range "Float32" "FLOAT32" [ WT.EFloat (range, negative, whole, fraction) ]
 
-let decimalLiteral state index negative range text =
+let decimalParts state index text =
   let whole, fraction =
     match String.index_opt text '.' with
     | Some point ->
@@ -537,13 +538,14 @@ let decimalLiteral state index negative range text =
   in
   let unscaled = Z.of_string (whole ^ fraction) in
   let scale = String.length fraction in
-  let unscaled, scale =
-    if scale > 28 || Z.geq unscaled (Z.shift_left Z.one 96) then (
-      err state "PARSE-DECIMAL-RANGE" index
-        ("Decimal literal out of range: " ^ text ^ "dec");
-      (Z.zero, 0))
-    else (unscaled, scale)
-  in
+  if scale > 28 || Z.geq unscaled (Z.shift_left Z.one 96) then (
+    err state "PARSE-DECIMAL-RANGE" index
+      ("Decimal literal out of range: " ^ text ^ "dec");
+    (Z.zero, 0))
+  else (unscaled, scale)
+
+let decimalLiteral state index negative range text =
+  let unscaled, scale = decimalParts state index text in
   rootCase range "Decimal" "DECIMAL"
     [
       WT.EInt (range, (range, if negative then Z.neg unscaled else unscaled));

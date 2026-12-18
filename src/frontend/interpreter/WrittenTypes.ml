@@ -180,8 +180,15 @@ type matchPattern =
   | MPList of range * (matchPattern * range option) list * range * range
   | MPListCons of range * matchPattern * matchPattern * range
   | MPOr of range * matchPattern list
+  (* `p as name`: binds the whole value p matched. *)
+  | MPAs of range * matchPattern * (range * string)
+  (* `{ field = p, … }`: the named fields only; `{ name }` is `{ name = name }`. *)
+  | MPRecord of range * ((range * string) * matchPattern) list
+  (* A Decimal literal, as unscaled value and scale; it matches by `==`, so
+     1.1dec matches 1.10dec. *)
+  | MPDecimal of range * Z.t * int
   (* A pattern the interpreter accepts and this compiler cannot lower yet,
-     named by its feature, e.g. "an `as` pattern inside another pattern".
+     named by its feature, e.g. "a qualified enum case pattern".
      It parses, so its file can be read; compiling it is refused. *)
   | MPUnsupported of range * string
   | MPError of range
@@ -568,6 +575,9 @@ let mpRange (p : matchPattern) =
   | MPList (r, _, _, _)
   | MPListCons (r, _, _, _)
   | MPOr (r, _)
+  | MPAs (r, _, _)
+  | MPRecord (r, _)
+  | MPDecimal (r, _, _)
   | MPUnsupported (r, _)
   | MPError r ->
       r

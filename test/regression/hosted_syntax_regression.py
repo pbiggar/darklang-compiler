@@ -49,8 +49,9 @@ ENTITIES = {
             dict(pat={"MPVariable": [4, "_other"]}, whenCondition=None,
                  rhs={"EBool": [5, False]})]]}),
     "bytes-hash": fn("Hosted.sameBytes", [("b", {"TBytes": []})], {"TBytes": []}, ARG0),
-    "record-hash": fn("Hosted.recordPattern", [("x", INT64)], INT64,
-        {"EMatch": [1, ARG0, [dict(pat={"MPRecord": [2, [["a", {"MPVariable": [3, "a"]}]]]},
+    # A pattern case this compiler does not read names itself.
+    "unknown-pattern-hash": fn("Hosted.unknownPattern", [("x", INT64)], INT64,
+        {"EMatch": [1, ARG0, [dict(pat={"MPFuture": [2]},
                                    whenCondition=None, rhs={"EInt64": [4, 1]})]]}),
     "decimal-hash": fn("Hosted.price", [("x", INT64)], {"TDecimal": []}, {"EDecimal": [1, 19.99]}),
 }
@@ -217,6 +218,14 @@ TYPES["tagged-type-hash"] = ("Hosted.Tagged", dict(hash={"Hash": ["tagged-type-h
         dict(name="type", typ=INT64, description="")]]})))
 ENTITIES["tagged-hash"] = fn("Hosted.tagged", [("x", INT64)], INT64,
     {"ERecordFieldAccess": [1, {"ERecord": [2, TAGGED_NAME, [], [["type", ARG0]]]}, "type"]})
+# A record pattern, on a keyword field:
+# match Tagged { type = x } with | { type = 5L } -> 1L | { type = t } -> t
+ENTITIES["record-pattern-hash"] = fn("Hosted.recordPattern", [("x", INT64)], INT64,
+    {"EMatch": [1, {"ERecord": [2, TAGGED_NAME, [], [["type", ARG0]]]}, [
+        dict(pat={"MPRecord": [3, [["type", {"MPInt64": [4, 5]}]]]}, whenCondition=None,
+             rhs={"EInt64": [5, 1]}),
+        dict(pat={"MPRecord": [6, [["type", {"MPVariable": [7, "t"]}]]]}, whenCondition=None,
+             rhs={"EVariable": [8, "t"]})]]})
 # `as` inside other patterns, refutable and not, with and without a guard:
 # match (x, 1) with | (5 as five, n) -> five * 10 + n
 #                   | ((a as b), _) when b > 5 -> a + b | _ -> 0
@@ -482,14 +491,16 @@ def main():
             assert run("Hosted.isHalf 0.5\n") is True
             assert run("Hosted.isHalf 0.25\n") is False
             assert str(run('Stdlib.Blob.length (Hosted.sameBytes (Stdlib.Blob.fromString "abc"))\n')) == "3"
-            for text, feature in (("Hosted.recordPattern 1L\n", "uses a record pattern"),):
+            assert run("Hosted.recordPattern 5L\n") == 1
+            assert run("Hosted.recordPattern 7L\n") == 7
+            for text, feature in (("Hosted.unknownPattern 1L\n", "uses the match pattern MPFuture"),):
                 refused = compile_(text)
                 output = refused.stdout + refused.stderr
                 assert refused.returncode != 0, output
                 assert "can't compile: " + feature in output, output
             # A batch report gives each failure a one-line reason an audit can count.
             items = []
-            for index, text in enumerate(("Hosted.pipePlus 1L\n", "Hosted.recordPattern 1L\n",
+            for index, text in enumerate(("Hosted.pipePlus 1L\n", "Hosted.unknownPattern 1L\n",
                                           'Stdlib.Dict.containsKey (Dict { a: 1L }) "a"\n')):
                 item = directory / f"item{index}.dark"
                 item.write_text(text)
@@ -501,18 +512,18 @@ def main():
                 f"http://127.0.0.1:{server.server_port}", "--manifest", str(manifest),
                 "--keep-going", "--report", str(report)], env=env, capture_output=True, timeout=300)
             reasons = [json.loads(line)["reason"] for line in report.read_text().splitlines()]
-            assert reasons == ["", "uses a record pattern, which this compiler does not support",
+            assert reasons == ["", "uses the match pattern MPFuture, which this compiler does not support",
                 "uses function or value Stdlib.Dict.containsKey, which the compiler does not define"], reasons
             # --check answers per package item, without a caller or arguments.
             checked = subprocess.run([compiler, *cache, "--check", "--package-server",
                 f"http://127.0.0.1:{server.server_port}", "Hosted.pipePlus", "Hosted.price",
-                "Hosted.recordPattern", "Hosted.__helper"],
+                "Hosted.unknownPattern", "Hosted.__helper"],
                 env=env, capture_output=True, text=True, timeout=300)
             assert checked.returncode == 1, checked.stdout + checked.stderr
             assert checked.stdout.splitlines() == [
                 "Hosted.pipePlus: compiles",
                 "Hosted.price: compiles",
-                "Hosted.recordPattern: can't compile: uses a record pattern, which this compiler does not support",
+                "Hosted.unknownPattern: can't compile: uses the match pattern MPFuture, which this compiler does not support",
                 "Hosted.__helper: compiles",
             ], checked.stdout + checked.stderr
             # A rendered package unit, which converts its own stdlib calls, is not

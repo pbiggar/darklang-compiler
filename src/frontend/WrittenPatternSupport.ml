@@ -128,8 +128,8 @@ let mergePatternBindings left right =
   | Some name -> Error ("Duplicate binding '" ^ name ^ "' in match pattern")
   | None -> Ok (M.fold M.add right left)
 
-let[@warning "-4"] rec checkMatchPattern globals symbols prebound expected
-    pattern =
+let[@warning "-4"] rec checkMatchPattern ?(coverage = false) globals symbols
+    prebound expected pattern =
   let literal typ result =
     map (fun () -> (result, M.empty, symbols)) (requireType (Some typ) expected)
   in
@@ -137,7 +137,7 @@ let[@warning "-4"] rec checkMatchPattern globals symbols prebound expected
     match remaining with
     | [] -> Ok (List.rev reversed, bindings, symbols)
     | (child, typ) :: tail ->
-        bind (checkMatchPattern globals symbols prebound typ child)
+        bind (checkMatchPattern ~coverage globals symbols prebound typ child)
           (fun (child, childBindings, symbols) ->
             bind (mergePatternBindings bindings childBindings) (fun bindings ->
                 children symbols bindings (child :: reversed) tail))
@@ -281,10 +281,10 @@ let[@warning "-4"] rec checkMatchPattern globals symbols prebound expected
       in
       match elementType with
       | Some typ ->
-          bind (checkMatchPattern globals symbols prebound typ head)
+          bind (checkMatchPattern ~coverage globals symbols prebound typ head)
             (fun (head, headBindings, symbols) ->
               bind
-                (checkMatchPattern globals symbols prebound (AST.TList typ) tail)
+                (checkMatchPattern ~coverage globals symbols prebound (AST.TList typ) tail)
                 (fun (tail, tailBindings, symbols) ->
                   map
                     (fun bindings ->
@@ -347,14 +347,14 @@ let[@warning "-4"] rec checkMatchPattern globals symbols prebound expected
       match alternatives with
       | [] -> Error "Or-pattern requires at least one alternative"
       | first :: rest ->
-          bind (checkMatchPattern globals symbols prebound expected first)
+          bind (checkMatchPattern ~coverage globals symbols prebound expected first)
             (fun (firstPattern, bindings, symbols) ->
               let result =
                 List.fold_left
                   (fun result alternative ->
                     bind result (fun (reversed, commonBindings, symbols) ->
                         bind
-                          (checkMatchPattern globals symbols
+                          (checkMatchPattern ~coverage globals symbols
                              (Some commonBindings) expected alternative)
                           (fun (alternative, otherBindings, symbols) ->
                             if
@@ -401,6 +401,65 @@ let[@warning "-4"] rec checkMatchPattern globals symbols prebound expected
                   match NonEmptyList.tryFromList (List.rev reversed) with
                   | Some patterns -> Ok (C.POr patterns, commonBindings, symbols)
                   | None -> Error "Or-pattern requires an alternative")))
+  (* `as`, record and Decimal patterns reach lowering as tests in the arm's
+     guard (WrittenCollectionSupport.withoutStructuralTests); the coverage
+     reading here only decides exhaustiveness. A record covers like the tuple
+     of its fields in declaration order. *)
+  | WT.MPAs (_, inner, (nameRange, name)) when coverage ->
+      bind (checkMatchPattern ~coverage globals symbols prebound expected inner)
+        (fun (inner, bindings, symbols) ->
+          bind
+            (checkMatchPattern ~coverage globals symbols prebound expected
+               (WT.MPVariable (nameRange, name)))
+            (fun (_, named, symbols) ->
+              map
+                (fun bindings -> (inner, bindings, symbols))
+                (mergePatternBindings bindings named)))
+  | WT.MPRecord (_, written) when coverage -> (
+      match expected with
+      | AST.TRecord (canonical, args) -> (
+          match M.find_opt canonical globals.types with
+          | None -> Error ("Unknown record type '" ^ canonical ^ "'")
+          | Some entry ->
+              bind
+                (recordFields globals.internalAccess globals.types entry args)
+                (fun declared ->
+                  match
+                    List.find_opt
+                      (fun ((_, name), _) -> not (List.mem_assoc name declared))
+                      written
+                  with
+                  | Some ((_, name), _) ->
+                      Error ("Unknown field '" ^ name ^ "' on " ^ canonical)
+                  | None ->
+                      let fields =
+                        List.map
+                          (fun (name, typ) ->
+                            ( Option.value
+                                ~default:(WT.MPVariable (WT.mpRange pattern, "_"))
+                                (List.find_map
+                                   (fun ((_, field), pattern) ->
+                                     if field = name then Some pattern else None)
+                                   written),
+                              typ ))
+                          declared
+                      in
+                      map
+                        (fun (patterns, bindings, symbols) ->
+                          (C.PTuple patterns, bindings, symbols))
+                        (children symbols M.empty [] fields)))
+      | _ -> Error "Record pattern requires a record scrutinee")
+  | WT.MPDecimal (range, unscaled, scale) when coverage ->
+      checkMatchPattern ~coverage globals symbols prebound expected
+        (WT.MPEnum
+           ( range,
+             (range, "DECIMAL"),
+             [
+               WT.MPInt (range, (range, unscaled));
+               WT.MPInt64 (range, (range, Int64.of_int scale), range);
+             ] ))
+  | WT.MPAs _ | WT.MPRecord _ | WT.MPDecimal _ ->
+      Crash.crash "a structural pattern reached checking without its guard"
   | WT.MPUnsupported (_, feature) ->
       Error
         ("can't compile: uses " ^ feature
@@ -449,6 +508,27 @@ let[@warning "-4"] matchIsExhaustive globals symbols scrutineeType scrutinee
       cases
   in
   let contains predicate = List.exists predicate patterns in
+  let rec irrefutable = function
+    | C.PWildcard | C.PVariable _ | C.PUnit -> true
+    | C.PTuple patterns -> List.for_all irrefutable patterns
+    | _ -> false
+  in
+  (* A record is covered like the tuple of its fields. Only fields some
+     pattern tests need witnesses of their own; that keeps a wide record
+     from multiplying out every field's cases. *)
+  let rec tested arity index = function
+    | C.PTuple fields ->
+        (List.length fields = arity
+        && not (irrefutable (List.nth fields index)))
+        || List.exists (tested arity index) fields
+    | C.PConstructor (_, fields) | C.PList fields ->
+        List.exists (tested arity index) fields
+    | C.PListCons (heads, tail) ->
+        List.exists (tested arity index) (tail :: heads)
+    | C.POr alternatives ->
+        List.exists (tested arity index) (NonEmptyList.toList alternatives)
+    | _ -> false
+  in
   let rec witnesses typ =
     match typ with
     | AST.TBool -> [ C.PBool true; C.PBool false ]
@@ -484,29 +564,40 @@ let[@warning "-4"] matchIsExhaustive globals symbols scrutineeType scrutinee
                   variants
             | _ -> [ C.PWildcard ])
         | None -> [ C.PWildcard ])
-    | AST.TTuple types ->
-        List.map
-          (fun product -> C.PTuple product)
-          (List.fold_left
-             (fun products typ ->
-               let typeWitnesses = witnesses typ in
-               List.concat_map
-                 (fun product ->
-                   List.map (fun witness -> product @ [ witness ]) typeWitnesses)
-                 products)
-             [ [] ] types)
+    | AST.TRecord (canonical, args) -> (
+        match
+          Option.map
+            (fun entry ->
+              recordFields globals.internalAccess globals.types entry args)
+            (M.find_opt canonical globals.types)
+        with
+        | Some (Ok fields) ->
+            let arity = List.length fields in
+            tupleWitnesses
+              (List.mapi
+                 (fun index (_, typ) ->
+                   if List.exists (tested arity index) patterns then witnesses typ
+                   else [ C.PWildcard ])
+                 fields)
+        | _ -> [ C.PWildcard ])
+    | AST.TTuple types -> tupleWitnesses (List.map witnesses types)
     | _ -> [ C.PWildcard ]
+  and tupleWitnesses fieldWitnesses =
+    List.map
+      (fun product -> C.PTuple product)
+      (List.fold_left
+         (fun products typeWitnesses ->
+           List.concat_map
+             (fun product ->
+               List.map (fun witness -> product @ [ witness ]) typeWitnesses)
+             products)
+         [ [] ] fieldWitnesses)
   in
   let uncons = function
     | C.PList (head :: rest) -> Some (head, C.PList rest)
     | C.PListCons ([ head ], tail) -> Some (head, tail)
     | C.PListCons (head :: heads, tail) -> Some (head, C.PListCons (heads, tail))
     | _ -> None
-  in
-  let rec irrefutable = function
-    | C.PWildcard | C.PVariable _ | C.PUnit -> true
-    | C.PTuple patterns -> List.for_all irrefutable patterns
-    | _ -> false
   in
   let rec coversWitness pattern witness =
     if patternCoversAny pattern then true
@@ -548,7 +639,7 @@ let[@warning "-4"] matchIsExhaustive globals symbols scrutineeType scrutinee
     | AST.TBool ->
         contains (function C.PBool true -> true | _ -> false)
         && contains (function C.PBool false -> true | _ -> false)
-    | AST.TTuple _ | AST.TList _ ->
+    | AST.TTuple _ | AST.TList _ | AST.TRecord _ ->
         List.for_all
           (fun witness ->
             List.exists (fun pattern -> coversWitness pattern witness) patterns)

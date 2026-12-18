@@ -456,6 +456,10 @@ let floatText sign whole part =
   let+ part = stringValue part in
   (if sign = "Negative" then "-" else "") ^ whole ^ "." ^ part
 
+(* A record field named by a keyword (`type`) is written in backticks. *)
+let fieldName name =
+  NameSyntax.formatIdentifier (NameSyntax.identifierFromText name)
+
 let rec renderMatchPattern element =
   let* name, fields = enumCase element in
   match (name, fields) with
@@ -479,10 +483,27 @@ let rec renderMatchPattern element =
   | "MPFloat64", [ _; sign; whole; part ]
   | "MPFloat64Suffixed", [ _; sign; whole; part ] ->
       floatText sign whole part
-  | "MPFloat32", _ -> unsupportedFeature "a Float32 pattern"
-  | "MPDecimal", _ -> unsupportedFeature "a Decimal pattern"
-  | "MPAs", _ -> unsupportedFeature "an `as` pattern"
-  | "MPRecord", _ -> unsupportedFeature "a record pattern"
+  | "MPFloat32", [ _; sign; whole; part ] ->
+      let+ text = floatText sign whole part in
+      text ^ "f32"
+  | "MPDecimal", [ _; value ] ->
+      let+ text = numberText value in
+      text ^ "dec"
+  | "MPAs", [ _; inner; name ] ->
+      let* inner = renderMatchPattern inner in
+      let+ name = stringValue name in
+      "((" ^ inner ^ ") as " ^ name ^ ")"
+  | "MPRecord", [ _; fields ] ->
+      let field element =
+        match arrayItems element with
+        | [ name; pattern ] ->
+            let* name = stringValue name in
+            let+ pattern = renderMatchPattern pattern in
+            fieldName name ^ " = " ^ pattern
+        | _ -> Error "Invalid package record pattern field"
+      in
+      let+ fields = ResultList.mapResults field (arrayItems fields) in
+      "{ " ^ String.concat ", " fields ^ " }"
   | "MPString", [ _; value ] ->
       let+ text = stringValue value in
       quoted text
@@ -516,36 +537,6 @@ let rec renderMatchPattern element =
       in
       String.concat " | " values
   | _ -> unsupportedFeature ("the match pattern " ^ name)
-
-(* `P as n`, at any depth, matches as the variable `n`; P is matched against
-   `n` in the arm's guard and again around its body, where P's variables are
-   bound. [splitAs] replaces each `as` with its variable and lists (name, P),
-   outermost first. *)
-let rec splitAs element =
-  match element with
-  | `Assoc [ ("MPAs", `List [ id; inner; name ]) ] ->
-      let inner, nested = splitAs inner in
-      (`Assoc [ ("MPVariable", `List [ id; name ]) ], (name, inner) :: nested)
-  | `Assoc [ (tag, `List fields) ] ->
-      let fields, bindings = List.split (List.map splitAs fields) in
-      (`Assoc [ (tag, `List fields) ], List.concat bindings)
-  | `List items ->
-      let items, bindings = List.split (List.map splitAs items) in
-      (`List items, List.concat bindings)
-  | other -> (other, [])
-
-let rec irrefutablePattern element =
-  match enumCase element with
-  | Ok (("MPVariable" | "MPUnit"), _) -> true
-  | Ok ("MPTuple", [ _; first; second; rest ]) ->
-      List.for_all irrefutablePattern (first :: second :: arrayItems rest)
-  | _ -> false
-
-let rec containsOrWithAs element =
-  match element with
-  | `Assoc [ ("MPOr", `List fields) ] -> snd (splitAs (`List fields)) <> []
-  | `Assoc [ (_, `List fields) ] | `List fields -> List.exists containsOrWithAs fields
-  | _ -> false
 
 let infixText element =
   let* name, fields = enumCase element in
@@ -757,10 +748,6 @@ let rec convert conversion expression =
                match part with Some inner -> convert inner name | None -> name)
              names parts)
       ^ "))"
-
-(* A record field named by a keyword (`type`) is written in backticks. *)
-let fieldName name =
-  NameSyntax.formatIdentifier (NameSyntax.identifierFromText name)
 
 (* The field counts renderExpr reads for each expression case, so a case whose
    shape changed upstream is reported as that, not as an unknown expression. *)
@@ -1032,68 +1019,17 @@ let rec renderExpr parameters selfName element =
             Option.value ~default:`Null (tryField "whenCondition" element),
             tryField "rhs" element )
         with
-        | Some pattern, guard, Some body -> (
-            let* () =
-              if containsOrWithAs pattern then
-                unsupportedFeature "an `as` pattern inside an or-pattern"
-              else Ok ()
-            in
-            (* An `as` around the whole pattern is written as one, so the
-               match stays checkable for exhaustiveness. *)
-            let isOr element =
-              match enumCase element with
-              | Ok ("MPOr", _) -> true
-              | _ -> false
-            in
-            let outer, (stripped, bindings) =
-              match pattern with
-              | `Assoc [ ("MPAs", `List [ _; inner; name ]) ]
-                when not (isOr inner) ->
-                  (Some name, splitAs inner)
-              | _ -> (None, splitAs pattern)
-            in
-            let* pattern = renderMatchPattern stripped in
-            let* pattern =
-              match outer with
-              | None -> Ok pattern
-              | Some name ->
-                  let+ name = stringValue name in
-                  "(" ^ pattern ^ ") as " ^ name
-            in
-            let* bindings =
-              ResultList.mapResults
-                (fun (name, inner) ->
-                  let* name = stringValue name in
-                  let+ text = renderMatchPattern inner in
-                  (name, text, irrefutablePattern inner))
-                bindings
-            in
-            (* Matches each `as` pattern around <inner>, innermost last. *)
-            let within inner fallback =
-              List.fold_right
-                (fun (name, text, irrefutable) inner ->
-                  "(match " ^ name ^ " with | " ^ text ^ " -> " ^ inner
-                  ^ (if irrefutable then "" else " | _ -> " ^ fallback)
-                  ^ ")")
-                bindings inner
-            in
-            let refutable =
-              List.exists (fun (_, _, irrefutable) -> not irrefutable) bindings
-            in
+        | Some pattern, guard, Some body ->
+            let* pattern = renderMatchPattern pattern in
             let* guard =
               match guard with
-              | `Null -> Ok None
-              | condition -> Result.map Option.some (recurse condition)
+              | `Null -> Ok ""
+              | condition ->
+                  let+ condition = recurse condition in
+                  " when " ^ condition
             in
             let+ body = recurse body in
-            let body =
-              within body "Builtin.crash \"an as-pattern arm was taken without its pattern\""
-            in
-            match guard with
-            | None when not refutable -> "| " ^ pattern ^ " -> " ^ body
-            | None -> "| " ^ pattern ^ " when " ^ within "true" "false" ^ " -> " ^ body
-            | Some guard ->
-                "| " ^ pattern ^ " when " ^ within guard "false" ^ " -> " ^ body)
+            "| " ^ pattern ^ guard ^ " -> " ^ body
         | _ -> Error "Invalid package match case"
       in
       let* argument = recurse argument in

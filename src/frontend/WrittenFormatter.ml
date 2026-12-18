@@ -916,6 +916,26 @@ and matchPattern (value : WrittenTypes.matchPattern) =
   | WrittenTypes.MPOr (field0, field1) ->
       union "MPOr"
         [ (fun _ -> "") field0; list (fun item -> matchPattern item) field1 ]
+  | WrittenTypes.MPAs (field0, field1, field2) ->
+      union "MPAs"
+        [
+          (fun _ -> "") field0;
+          matchPattern field1;
+          (let _, name = field2 in
+           quoted name);
+        ]
+  | WrittenTypes.MPRecord (field0, field1) ->
+      union "MPRecord"
+        [
+          (fun _ -> "") field0;
+          list
+            (fun ((_, name), pattern) ->
+              tuple [ quoted name; matchPattern pattern ])
+            field1;
+        ]
+  | WrittenTypes.MPDecimal (field0, field1, field2) ->
+      union "MPDecimal"
+        [ (fun _ -> "") field0; Z.to_string field1; string_of_int field2 ]
   | WrittenTypes.MPUnsupported (field0, field1) ->
       union "MPUnsupported" [ (fun _ -> "") field0; quoted field1 ]
   | WrittenTypes.MPError field0 -> union "MPError" [ (fun _ -> "") field0 ]

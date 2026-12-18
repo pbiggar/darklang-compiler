@@ -115,13 +115,33 @@ Grouped alternatives are desugared into sequential single-pattern cases during
 ANF lowering. Statically impossible alternatives must be dropped before body
 compilation; otherwise unreachable branches can still trigger spurious errors.
 
-Record destructuring is not part of the public pattern grammar. Bind the whole
-record with a variable pattern and use named access in the guard or body.
-
 List alternatives in grouped patterns follow the same rule. For example,
 `match 42 with | 0 | [_] -> ...` must not crash while extracting bindings for
 `[_]`, and must treat the list alternative as a non-match for the `Int64`
 scrutinee.
+
+### `as`, Record and Decimal Patterns
+
+`p as n`, `{ field = p, … }` and Decimal literals have no lowering of their own.
+The checker (`WrittenCollectionSupport.withoutStructuralTests`) puts a variable
+in their place, tests them in the arm's guard and matches them again in the
+body to bind their names:
+
+```dark
+| Some({ age = 30, name }) -> name
+```
+
+is checked as
+
+```dark
+| Some(p) when (match p.age with | 30 -> true | _ -> false) ->
+    let name = p.name in name
+```
+
+A Decimal literal is tested with `==`, so `1.1dec` matches `1.10dec`. A
+Float32 literal is the `FLOAT32` case of its Float64 value. Exhaustiveness is
+decided on the patterns as written, where a record covers like the tuple of
+its fields.
 
 ### List Pattern
 ```dark

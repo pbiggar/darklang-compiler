@@ -100,6 +100,10 @@ let check checkExpression (globals : globals) locals symbols expected
         List.exists (fun (pattern, _) -> matchBinds name pattern) elements
     | WT.MPListCons (_, head, tail, _) ->
         matchBinds name head || matchBinds name tail
+    | WT.MPAs (_, pattern, (_, bound)) ->
+        name = bound || matchBinds name pattern
+    | WT.MPRecord (_, fields) ->
+        List.exists (fun (_, pattern) -> matchBinds name pattern) fields
     | _ -> false
   in
   let rec letBinds name = function
