@@ -3,6 +3,8 @@
 
 let unfoldStep (value: Int64): Option<(Int64 * Int64)> = Some ((value, value + 1L))
 let streamFail (_value: Int64): Int64 = Builtin.crash "stream callback failed"
+let keepState (_value: Int64): Unit = ()
+let releaseFail (_value: Int64): Unit = Builtin.crash "stream released"
 
 let stream = Stdlib.Stream.unfold 0L unfoldStep in Stdlib.Stream.toList (Stdlib.Stream.take stream 5L) = [0L, 1L, 2L, 3L, 4L] // unfold remains lazy over an infinite producer
 let stream = Stdlib.Stream.fromList ([1L, 2L]) in let first = Stdlib.Stream.toList stream in let second = Stdlib.Stream.toList stream in (first, second) = ([1L, 2L], []) // draining is single-consumer and exhaustion is stable
@@ -13,3 +15,5 @@ let stream = Stdlib.Stream.fromList ([1L]) in stream = stdout="<stream: stub>\n"
 let stream = Stdlib.Stream.map (Stdlib.Stream.fromList ([1L])) streamFail in 0L = 0L // map construction does not invoke its callback
 let stream = Stdlib.Stream.map (Stdlib.Stream.fromList ([1L])) streamFail in Stdlib.Stream.next stream = error="Uncaught exception: stream callback failed" // callback error payload is preserved
 let stream = Stdlib.Stream.fromList<Int64> ([]) in stream < stream = compileerror="Operator is unavailable for this type" // ordering is rejected during AOT type checking
+let stream = Stdlib.Stream.unfoldWithRelease 0L unfoldStep keepState in Stdlib.Stream.toList (Stdlib.Stream.take stream 3L) = [0L, 1L, 2L] // unfoldWithRelease produces like unfold
+let stream = Stdlib.Stream.unfoldWithRelease 0L unfoldStep releaseFail in Stdlib.Stream.close stream = error="Uncaught exception: stream released" // close runs the release
