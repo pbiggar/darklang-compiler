@@ -1,21 +1,6 @@
 // The pinned child helpers over runtimeChildStart's pipes and runtimeChildWait.
 module Darklang.Stdlib.Cli.Process
 
-let __childStart(
-  program: String,
-  args: List<String>,
-  stdio: Stdlib.Cli.Process.Stdio)
-  : Stdlib.Result.Result<BigInt, Stdlib.Cli.Posix.Error> =
-  let inheritTerminal =
-    match stdio with
-    | Capture -> false
-    | Inherit -> true
-
-  match Builtin.runtimeChildStart(program, args, inheritTerminal) with
-  | Ok((child, _)) -> Ok(child)
-  | Error(e) -> Error(Stdlib.Cli.Posix.__fromErrno(e))
-
-
 let __childPollChild(child: BigInt): Stdlib.Result.Result<Stdlib.Option.Option<Int64>, Stdlib.Cli.Posix.Error> =
   match Builtin.runtimeChildWait(child, false) with
   | Error(4) -> Stdlib.Cli.Process.__childPollChild(child)
