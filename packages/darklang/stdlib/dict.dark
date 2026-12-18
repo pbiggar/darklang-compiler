@@ -40,9 +40,6 @@ let size<'k, 'v>(dict: Dict<k, v>): Int64 =
 let get<'k, 'v>(dict: Dict<k, v>, key: k): Stdlib.Option.Option<v> =
     Stdlib.Dict.__get<k, v>(dict, __dict_check_key(key))
 
-let __set<'k, 'v>(dict: Dict<k, v>, key: k, value: v): Dict<k, v> =
-    Stdlib.Dict.__setOverwriting<k, v>(dict, __dict_check_key(key), value)
-
 // Concrete specializations receive the shared value renderer before ANF.
 let __renderGenericKey<'k>(key: k): String =
     Builtin.crash("Dictionary key renderer was not specialized")

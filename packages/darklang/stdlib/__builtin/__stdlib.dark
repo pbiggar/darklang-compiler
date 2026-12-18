@@ -150,7 +150,7 @@ let cryptoDigest(algorithm: Stdlib.Crypto.DigestAlgorithm, data: Blob): Blob =
 
 
 let dictSet<'k, 'v>(dict: Dict<k, v>, key: k, value: v): Dict<k, v> =
-    Darklang.Stdlib.Dict.__set(dict, key, value)
+    Darklang.Stdlib.Dict.__setOverwriting(dict, __dict_check_key(key), value)
 
 
 let float64Ceiling(value: Float): Int64 =
