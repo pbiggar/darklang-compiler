@@ -2,3 +2,7 @@
 // local fn, takes its parameter types from that call, as the merge in a
 // hosted List.sortWith does.
 (let merge = (fun left right -> (match (left, right) with | ([], _) -> right | (_, []) -> left | ((x :: xs), (y :: ys)) -> if x <= y then Stdlib.List.prepend (merge xs right) x else Stdlib.List.prepend (merge left ys) y)) in (let go = (fun l -> merge l [2L, 4L]) in go [1L, 3L, 5L])) = [1L, 2L, 3L, 4L, 5L]
+
+// Its result type, settled only once the body is checked, still decides
+// whether a match on it is exhaustive.
+(let walk = (fun items -> match items with | [] -> Stdlib.Result.Result.Ok 0L | x :: rest -> if x == 0L then Stdlib.Result.Result.Error "zero" else walk rest) in (match walk [1L, 0L] with | Error e -> e | Ok _ -> "ok")) = "zero"

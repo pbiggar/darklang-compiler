@@ -446,6 +446,7 @@ and valueDecl (value : WrittenTypes.valueDecl) =
     [
       (fun _ -> "") value.WrittenTypes.range;
       identifier value.WrittenTypes.name;
+      option typeReference value.WrittenTypes.typ;
       expr value.WrittenTypes.body;
       (fun _ -> "") value.WrittenTypes.keywordVal;
       (fun _ -> "") value.WrittenTypes.symbolEquals;

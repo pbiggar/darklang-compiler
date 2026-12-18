@@ -51,14 +51,16 @@ let[@warning "-4"] check checkExpression checkedLiteral globals locals symbols
     | WT.InfixFnCall
         ( WT.ArithmeticPlus | WT.ArithmeticMinus | WT.ArithmeticMultiply
         | WT.ArithmeticDivide | WT.ArithmeticModulo | WT.ArithmeticPower
-        | WT.BitwiseAnd | WT.BitwiseOr | WT.BitwiseXor ) ->
+        | WT.BitwiseAnd | WT.BitwiseOr | WT.BitwiseXor | WT.ShiftLeft
+        | WT.ShiftRight ) ->
         true
     | _ -> false
   in
-  (* a bare number on the left takes the right side's type, or the result's *)
+  (* the left side of an arithmetic operator has the result's type, so a bare number
+     there takes the right side's type or the result's *)
   let leftExpected =
     if not (bare left) || bare right then
-      if arithmetic && bare left then expected else None
+      if arithmetic then expected else None
     else
       match check symbols None right with
       | Ok

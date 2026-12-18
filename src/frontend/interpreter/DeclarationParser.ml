@@ -54,11 +54,12 @@ let parseDecl parseBlock state index =
         },
       after )
   else
-    (* `val limit: Int64 = 6`: the type is optional, and the value's own type stands. *)
-    let next =
+    (* `val limit: Int64 = 6`: the type is optional *)
+    let typ, next =
       if tok state next = TColon then
-        snd (TypeParser.parseTypeRef state (next + 1))
-      else next
+        let typ, next = TypeParser.parseTypeRef state (next + 1) in
+        (Some typ, next)
+      else (None, next)
     in
     let equals, next =
       if tok state next = TEquals then (rng state next, next + 1)
@@ -72,6 +73,7 @@ let parseDecl parseBlock state index =
         {
           WT.range = span keyword (WT.exprRange body);
           name;
+          typ;
           body;
           keywordVal = keyword;
           symbolEquals = equals;

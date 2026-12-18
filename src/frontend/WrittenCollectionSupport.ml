@@ -250,7 +250,8 @@ let matchExpression checkExpression literal globals locals symbols expected
           if
             not
               (WrittenPatternSupport.matchIsExhaustive globals symbols
-                 scrutineeType checkedScrutinee cases)
+                 (WrittenCheckingState.resolve symbols scrutineeType)
+                 checkedScrutinee cases)
           then Error "Non-exhaustive match expression"
           else
             match NonEmptyList.tryFromList cases with

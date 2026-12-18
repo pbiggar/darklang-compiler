@@ -6096,10 +6096,7 @@ packages/darklang/tests/stdlib/ints/bigInt.dark	Darklang.Stdlib.BigInt.Tests.mod
 packages/darklang/tests/stdlib/ints/bigInt.dark	Darklang.Stdlib.BigInt.Tests.shifts	xfail compile: "Expected TInt64, got TInt" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/ints/bigInt.dark	Darklang.Stdlib.BigInt.Tests.shiftLeftRejectsHugeCount	xfail runtime: "Encountered an out-of-range integer value" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/ints/bigInt.dark	Darklang.Stdlib.BigInt.Tests.shiftRightRejectsHugeCount	xfail runtime: "Encountered an out-of-range integer value" class=missing-support reason=compiler-gap
-packages/darklang/tests/stdlib/ints/bigInt.dark	Darklang.Stdlib.BigInt.Tests.checkedShiftLeft	xfail compile: "Expected TInt, got TInt64" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/ints/bigInt.dark	Darklang.Stdlib.BigInt.Tests.randomFullRangeEveryWidth	xfail compile: "Expected TInt64, got TInt" class=missing-support reason=compiler-gap
-packages/darklang/tests/stdlib/ints/bigInt.dark	Darklang.Stdlib.BigInt.Tests.checkedPowerTrivialBases	xfail compile: "Expected TInt, got TInt64" class=missing-support reason=compiler-gap
-packages/darklang/tests/stdlib/ints/bigInt.dark	Darklang.Stdlib.BigInt.Tests.checkedPowerAtTheLimit	xfail compile: "Expected TInt, got TInt64" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/ints/int128.dark	Darklang.Stdlib.Int128.Tests.add	xfail compile: "Expected TInt64, got TInt128" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/ints/int128.dark	Darklang.Stdlib.Int128.Tests.toFloat64	xfail runtime: "Imported test failed" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/ints/int128.dark	Darklang.Stdlib.Int128.Tests.moduloRejectsZero	error-message runtime: "Cannot take the remainder of a division by 0" reason=diagnostic-difference
