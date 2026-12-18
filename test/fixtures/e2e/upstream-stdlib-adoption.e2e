@@ -52,8 +52,8 @@ let nan = 0.0 / 0.0 in Stdlib.List.length (Stdlib.List.dedup [(nan, 1L), (nan, 1
 let nan = 0.0 / 0.0 in Stdlib.List.length (Stdlib.List.dedup [[nan], [nan]]) = 1L
 Stdlib.List.dedup [0.0, -0.0] = [0.0]
 Stdlib.List.uniqueBy [3z, 1z, 2z, 3z] (fun value -> value) = [3z, 1z, 2z]
-let nan = 0.0 / 0.0 in Stdlib.List.uniqueBy [3L, 1L, 2L] (fun _ -> nan) = [3L]
-let nan = 0.0 / 0.0 in Stdlib.List.uniqueBy [3L, 1L, 2L] (fun _ -> (nan, 1L)) = [3L]
+let nan = 0.0 / 0.0 in Stdlib.List.uniqueBy [3L, 1L, 2L] (fun _ -> nan) = error="Uncaught exception: Cannot use NaN as a dict key. NaN is not equal to itself, so a key holding it could never be found."
+let nan = 0.0 / 0.0 in Stdlib.List.uniqueBy [3L, 1L, 2L] (fun _ -> (nan, 1L)) = error="Uncaught exception: Cannot use (NaN, 1) as a dict key. NaN is not equal to itself, so a key holding it could never be found."
 Stdlib.List.uniqueBy [3L, 1L] (fun _ -> Stdlib.String.toBlob "key") = compileerror="cannot be used as a Dict key"
 Stdlib.Float64.clamp 1.0 0.0 2.0 = compileerror="Unknown function"
 Stdlib.Float64.clampRefusingNaN 0.5 1.0 (0.0 / 0.0) = Error "clampRefusingNaN requires limits that are numbers"

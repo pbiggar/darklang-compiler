@@ -271,7 +271,8 @@ let uniqueBy<'a, 'b>(list: List<a>, fn: a -> b): List<a> =
     match list with
     | [] -> []
     | _ ->
-        let keys = Stdlib.List.map<a, b>(list, fn) in
+        // The interpreter keeps the keys in a Dict, so a key a Dict refuses is refused here too.
+        let keys = Stdlib.List.map<a, b>(list, fun x -> __dict_check_key<b>(fn(x))) in
         let length = Stdlib.List.__length<a>(list) in
         let bytes = length * 32 in
         let buffer = __raw_alloc(bytes) in
