@@ -98,7 +98,7 @@ let bigIntToUInt128(value: BigInt): Stdlib.Option.Option<UInt128> =
 
 
 let bigIntRandom(start: BigInt, end_: BigInt): BigInt =
-    Darklang.Stdlib.BigInt.__random(start, end_)
+    Stdlib.Int.random(start, end_)
 
 
 let charToUppercase(char: Char): Char =
