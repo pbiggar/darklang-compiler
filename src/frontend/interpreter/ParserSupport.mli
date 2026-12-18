@@ -107,8 +107,12 @@ val exactFloatParts : float -> string * string
 val rootCase :
   WrittenTypes.range -> string -> string -> WrittenTypes.expr list -> WrittenTypes.expr
 
+val float32Parts : parserState -> int -> string -> string * string
+
 val float32Literal :
   parserState -> int -> bool -> Tokenizer.tokenRange -> string -> WrittenTypes.expr
+
+val decimalParts : parserState -> int -> string -> Z.t * int
 
 val decimalLiteral :
   parserState -> int -> bool -> Tokenizer.tokenRange -> string -> WrittenTypes.expr

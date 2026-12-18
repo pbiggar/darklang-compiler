@@ -122,6 +122,9 @@ type matchPattern =
   | MPList of range * (matchPattern * range option) list * range * range
   | MPListCons of range * matchPattern * matchPattern * range
   | MPOr of range * matchPattern list
+  | MPAs of range * matchPattern * (range * string)
+  | MPRecord of range * ((range * string) * matchPattern) list
+  | MPDecimal of range * Z.t * int
   | MPUnsupported of range * string
   | MPError of range
 

@@ -1,24 +1,47 @@
-// `| pattern as name` (darklang/dark@6a5beac) and record patterns that leave
-// fields out, with `{ name }` shorthand (darklang/dark@0851642).
+// `p as name` at any depth (darklang/dark@6a5beac), record patterns that name
+// some fields (darklang/dark@0851642), and Float32 and Decimal literal patterns.
 
 type MPoint = { x: Int64, y: Int64, z: Int64 }
 type MShape = | MCircle(Int64) | MDot
+type MFlag = | MOn | MOff
+type MBox = { flag: MFlag, point: MPoint, label: String }
 
 match Stdlib.Option.Option.Some 41L with | Some(n) as whole -> (n, whole) | None -> (0L, Stdlib.Option.Option.None) = (41L, Stdlib.Option.Option.Some 41L)
 match [1L, 2L] with | [first, ...] as all -> (first, all) | [] -> (0L, []) = (1L, [1L, 2L])
 match MShape.MCircle(3L) with | MCircle(r) as s when r > 2L -> s | _ -> MShape.MDot = MShape.MCircle(3L)
+match 2L with | 1L | 2L as n -> n | _ -> 0L = 2L
+match Stdlib.Option.Option.Some 1L with | Some(x as y) -> x + y | None -> 0L = 2L
+match (Stdlib.Option.Option.Some 5L, 6L) with | ((Some(x) as o), n) -> (o, x + n) | _ -> (Stdlib.Option.Option.None, 0L) = (Stdlib.Option.Option.Some 5L, 11L)
+match [7L, 8L] with | [a as b, c] -> a + b + c | _ -> 0L = 22L
+match 3L with | n as m as k when n + m == 6L -> k | _ -> 0L = 3L
+match 4L with | 3L as n -> n | _ -> 0L = 0L
+match Stdlib.Result.Result.Error 4L with | (Ok(x) as r) | (Error(x) as r) -> (x, r) = (4L, Stdlib.Result.Result.Error 4L)
+// A refutable pattern under `as` still decides the arm, and is covered as written.
+match Stdlib.Option.Option.Some(MShape.MDot) with | Some(MCircle(_) as c) -> c | Some(MDot as d) -> d | None -> MShape.MDot = MShape.MDot
+match Stdlib.Option.Option.Some(MShape.MDot) with | Some(MCircle(_) as c) -> c | None -> MShape.MDot = compileerror="Non-exhaustive match expression"
+
 match MPoint { x = 1L, y = 2L, z = 3L } with | { x, z } -> x + z = 4L
 match MPoint { x = 1L, y = 2L, z = 3L } with | { y = second } -> second = 2L
 match MPoint { x = 5L, y = 2L, z = 3L } with | { x } when x > 4L -> x | { y } -> y = 5L
-match MPoint { x = 1L, y = 2L, z = 3L } with | { x = 1L } -> 0L = compileerror="can't compile: uses a record pattern field that is not a name"
-match Stdlib.Option.Option.Some 1L with | Some(x as y) -> y | None -> 0L = compileerror="can't compile: uses an `as` pattern inside another pattern"
-// Patterns the interpreter accepts and this compiler cannot lower yet are read,
-// so the file around them parses, and refused when compiled, by name.
-match (Stdlib.Option.Option.Some 5L, 6L) with | ((Some(x) as o), n) -> x + n | _ -> 0L = compileerror="can't compile: uses an `as` pattern inside another pattern"
-match [7L, 8L] with | [a as b, c] -> a + b + c | _ -> 0L = compileerror="can't compile: uses an `as` pattern inside another pattern"
-match 3L with | n as m as k when n + m == 6L -> k | _ -> 0L = compileerror="can't compile: uses an `as` pattern inside another pattern"
+match MPoint { x = 1L, y = 2L, z = 3L } with | { x = 1L } -> 10L | _ -> 0L = 10L
+match MPoint { x = 1L, y = 2L, z = 3L } with | { x = 2L } -> 10L | { z = 3L, x = n } -> n | _ -> 0L = 1L
+match Stdlib.Option.Option.Some (MPoint { x = 1L, y = 2L, z = 3L }) with | Some({ x }) -> x | None -> 0L = 1L
+match [MPoint { x = 1L, y = 2L, z = 3L }, MPoint { x = 4L, y = 5L, z = 6L }] with | [_, { y }] -> y | _ -> 0L = 5L
+match MBox { flag = MFlag.MOff, point = MPoint { x = 1L, y = 2L, z = 3L }, label = "b" } with | { flag = MOn, point = { x } } -> x | { flag = MOff, label } -> 0L = 0L
+match MBox { flag = MFlag.MOn, point = MPoint { x = 1L, y = 2L, z = 3L }, label = "b" } with | { flag = MOn | MOff as f, point = { z } } -> (f, z) = (MFlag.MOn, 3L)
+match MBox { flag = MFlag.MOn, point = MPoint { x = 7L, y = 2L, z = 3L }, label = "b" } with | { point = { x = 1L } } | { flag = MOff } -> 0L | { point } -> point.x = 7L
+// Exhaustiveness reads record fields like tuple elements.
+match MBox { flag = MFlag.MOn, point = MPoint { x = 1L, y = 2L, z = 3L }, label = "b" } with | { flag = MOn } -> 1L = compileerror="Non-exhaustive match expression"
+match MPoint { x = 1L, y = 2L, z = 3L } with | { x = 1L } -> 0L = compileerror="Non-exhaustive match expression"
+match MPoint { x = 1L, y = 2L, z = 3L } with | { w } -> w = compileerror="Unknown field 'w' on MPoint"
+
+match 1.5f32 with | 1.5f32 -> 1L | _ -> 0L = 1L
+match -2.0f32 with | 1.5f32 -> 1L | -2.0f32 -> 2L | _ -> 0L = 2L
+match 1.5000001f32 with | 1.5f32 -> 1L | _ -> 0L = 0L
+match 1.5f32 with | 1.5f32 -> 1L = compileerror="Non-exhaustive match expression"
+match 1.10dec with | 1.1dec -> "matched" | _ -> "no" = "matched"
+match -0.5dec with | 0.5dec -> 1L | -0.50dec -> 2L | _ -> 0L = 2L
+match Stdlib.Option.Option.Some 2dec with | Some(1dec) -> 1L | Some(2.000dec) -> 2L | _ -> 0L = 2L
+match 1dec with | 1dec -> 1L = compileerror="Non-exhaustive match expression"
+
 match Stdlib.Option.Option.Some 1L with | Stdlib.Option.Option.Some(x) -> x | _ -> 0L = compileerror="can't compile: uses a qualified enum case pattern"
-match Stdlib.Option.Option.Some (MPoint { x = 1L, y = 2L, z = 3L }) with | Some({ x }) -> x | _ -> 0L = compileerror="can't compile: uses a record pattern inside another pattern"
-match MPoint { x = 1L, y = 2L, z = 3L } with | { x = n, y = 2L } -> n | _ -> 0L = compileerror="can't compile: uses a record pattern field that is not a name"
-match 1.5f32 with | 1.5f32 -> 1L | _ -> 0L = compileerror="can't compile: uses a Float32 literal pattern"
-match [2L] with | [1L | 2L] -> 1L | _ -> 0L = 1L

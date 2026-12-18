@@ -15,6 +15,7 @@ val mergePatternBindings :
   (WrittenTypeSupport.locals, string) result
 
 val checkMatchPattern :
+  ?coverage:bool ->
   WrittenTypeSupport.globals ->
   WrittenCheckingState.t ->
   WrittenTypeSupport.locals option ->

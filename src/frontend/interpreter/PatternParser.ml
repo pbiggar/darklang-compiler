@@ -23,21 +23,26 @@ let upperName name =
    two tuples, NOT a 3-tuple with an or in the middle. Hence `|` is the OUTER
    level here, wrapping tuples (`parsePatternTuple`).
 *)
-(* `p as name` inside another pattern (`Some((a, _) as pair)`,
-   darklang/dark@6a5beac) is read, so its file parses, and refused when
-   compiled: only an arm's top-level `as` is lowered. *)
+(* `p as name`, `p as m as k`: each `as` binds the whole of what is to its left. *)
 let nestedAs state (pattern, next) =
   let rec more pattern next =
     match (tok state next, tok state (next + 1)) with
-    | TIdent "as", TIdent _ ->
+    | TIdent "as", TIdent name ->
+        let nameRange = rng state (next + 1) in
         more
-          (WT.MPUnsupported
-             ( span (WT.mpRange pattern) (rng state (next + 1)),
-               "an `as` pattern inside another pattern" ))
+          (WT.MPAs (span (WT.mpRange pattern) nameRange, pattern, (nameRange, name)))
           (next + 2)
     | _ -> (pattern, next)
   in
   more pattern next
+
+let float32Pattern state index negative range text =
+  let whole, fraction = float32Parts state index text in
+  WT.MPEnum (range, (range, "FLOAT32"), [ WT.MPFloat (range, negative, whole, fraction) ])
+
+let decimalPattern state index negative range text =
+  let unscaled, scale = decimalParts state index text in
+  WT.MPDecimal (range, (if negative then Z.neg unscaled else unscaled), scale)
 
 let rec parseMatchPattern state index =
   let first, next = parsePatternTuple state index in
@@ -224,32 +229,59 @@ and parsePatternBaseInner state index =
       | TFloat value ->
           let whole, fraction = floatParts state (index + 1) value in
           (WT.MPFloat (range, true, whole, fraction), index + 2)
-      | TFloat32 _ -> (WT.MPUnsupported (range, "a Float32 literal pattern"), index + 2)
-      | TDecimal _ -> (WT.MPUnsupported (range, "a Decimal literal pattern"), index + 2)
+      | TFloat32 text ->
+          (float32Pattern state (index + 1) true range text, index + 2)
+      | TDecimal text ->
+          (decimalPattern state (index + 1) true range text, index + 2)
       | _ ->
           errExpected state index "a pattern";
           (WT.MPError (rng state index), index + 1))
   | TFloat value ->
       let whole, fraction = floatParts state index value in
       (WT.MPFloat (rng state index, value < 0., whole, fraction), index + 1)
-  | TFloat32 _ -> (WT.MPUnsupported (rng state index, "a Float32 literal pattern"), index + 1)
-  | TDecimal _ -> (WT.MPUnsupported (rng state index, "a Decimal literal pattern"), index + 1)
-  (* A record pattern below an arm's top level, `Some({ age })`, is read
-     and its compilation refused. *)
+  | TFloat32 text ->
+      (float32Pattern state index false (rng state index) text, index + 1)
+  | TDecimal text ->
+      (decimalPattern state index false (rng state index) text, index + 1)
+  (* `{ name = p, other }`: `other` is short for `other = other`. *)
   | TLBrace ->
-      let rec close at depth =
-        match tok state at with
-        | TEOF -> at
-        | TLParen | TLBracket | TLBrace -> close (at + 1) (depth + 1)
-        | TRParen | TRBracket | TRBrace when depth = 1 -> at + 1
-        | TRParen | TRBracket | TRBrace -> close (at + 1) (depth - 1)
-        | _ -> close (at + 1) depth
+      let opening = rng state index in
+      let fields = RevBuffer.create ()
+      and current = ref (index + 1)
+      and scanning = ref true in
+      while
+        !scanning
+        && tok state !current <> TRBrace
+        && tok state !current <> TEOF
+      do
+        match tok state !current with
+        | TIdent field ->
+            let name = (rng state !current, field) in
+            let pattern, stop =
+              if tok state (!current + 1) = TEquals then
+                nestedAs state (parsePatternOr state (!current + 2))
+              else (WT.MPVariable (rng state !current, field), !current + 1)
+            in
+            RevBuffer.add fields (name, pattern);
+            if tok state stop = TComma then current := stop + 1
+            else begin
+              if tok state stop <> TRBrace then
+                requireElementSeparator state (WT.mpRange pattern) stop
+                  "a comma or newline between record-pattern fields";
+              current := stop
+            end
+        | _ ->
+            errExpected state !current "a record field name";
+            scanning := false
+      done;
+      let closing, stop =
+        if tok state !current = TRBrace then (rng state !current, !current + 1)
+        else begin
+          errUnclosed state !current "}" "{" opening;
+          (zeroWidthAtEnd (rng state !current), !current)
+        end
       in
-      let stop = close (index + 1) 1 in
-      ( WT.MPUnsupported
-          ( span (rng state index) (rng state (stop - 1)),
-            "a record pattern inside another pattern" ),
-        stop )
+      (WT.MPRecord (span opening closing, RevBuffer.toList fields), stop)
   | TTrue -> (WT.MPBool (rng state index, true), index + 1)
   | TFalse -> (WT.MPBool (rng state index, false), index + 1)
   | TStringLit value ->
@@ -410,9 +442,16 @@ and parsePatternBaseInner state index =
       end
       else begin
         let fields = RevBuffer.create () and current = ref next in
+        (* `MDot as d`: `as` ends the case, it is not a field. *)
+        let asFollows at =
+          match (tok state at, tok state (at + 1)) with
+          | TIdent "as", TIdent _ -> true
+          | _ -> false
+        in
         while
           canStartPattern (tok state !current)
           && offsideContinues state index !current
+          && not (asFollows !current)
         do
           let pattern, stop = parsePatternBase state !current in
           RevBuffer.add fields pattern;
