@@ -1,0 +1,20 @@
+// AltJson writes characters past the BMP as themselves and escapes U+2028 and U+2029.
+Stdlib.AltJson.format (Stdlib.AltJson.Json.String "é中😀") = "\"é中😀\""
+Stdlib.AltJson.format (Stdlib.AltJson.Json.String "\b\f\u001F  \\\"") = "\"\\b\\f\\u001F\\u2028\\u2029\\\\\\\"\""
+// Floats use round-trip notation: written out while the exponent is in -4..16.
+Stdlib.AltJson.format (Stdlib.AltJson.Json.Float 1e16) = "10000000000000000"
+Stdlib.AltJson.format (Stdlib.AltJson.Json.Float 1e17) = "1E+17"
+Stdlib.AltJson.format (Stdlib.AltJson.Json.Float 0.00001) = "1E-05"
+Stdlib.AltJson.format (Stdlib.AltJson.Json.Float 5e-324) = "5E-324"
+Stdlib.AltJson.format (Stdlib.AltJson.Json.Float -0.0) = "-0"
+Stdlib.AltJson.format (Stdlib.AltJson.Json.Float 2.5) = "2.5"
+// NaN and the infinities have no JSON form, so they are written as strings.
+Stdlib.AltJson.format (Stdlib.AltJson.Json.Float (Stdlib.Float64.sqrt -1.0)) = "\"NaN\""
+Stdlib.AltJson.format (Stdlib.AltJson.Json.Float (1.0 / 0.0)) = "\"Infinity\""
+Stdlib.AltJson.format (Stdlib.AltJson.Json.Float (-1.0 / 0.0)) = "\"-Infinity\""
+// Comments go wherever whitespace does, except between a key and its colon,
+// and a line comment may not hold a line or paragraph separator.
+Stdlib.AltJson.parse "{\"a\":/* c */1 // c\n}" = Ok(Stdlib.AltJson.Json.Object [("a", Stdlib.AltJson.Json.Integer 1L)])
+Stdlib.AltJson.parse "{\"a\"\n:1}" = Ok(Stdlib.AltJson.Json.Object [("a", Stdlib.AltJson.Json.Integer 1L)])
+Stdlib.AltJson.parse "{\"a\" /* c */:1}" = Error(Stdlib.AltJson.ParseError.ParseError.NotJson)
+Stdlib.AltJson.parse "// a \n1" = Error(Stdlib.AltJson.ParseError.ParseError.NotJson)
