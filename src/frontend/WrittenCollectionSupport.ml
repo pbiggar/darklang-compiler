@@ -455,13 +455,57 @@ let withoutStructuralTests (arms : WT.matchCase list) =
         else [ arm original pattern ])
     arms
 
+(* An unannotated scrutinee, as a package fn's local fn parameter arrives,
+   takes the one enum that has every case the arms name. *)
+let enumOfCases (globals : WrittenTypeSupport.globals)
+    (arms : WT.matchCase list) =
+  let[@warning "-4"] rec names = function
+    | WT.MPEnum (_, (_, name), _) -> [ name ]
+    | WT.MPOr (_, alternatives) -> List.concat_map names alternatives
+    | WT.MPAs (_, pattern, _) -> names pattern
+    | _ -> []
+  in
+  match List.concat_map (fun (arm : WT.matchCase) -> names arm.WT.pat) arms with
+  | [] -> None
+  | wanted -> (
+      let candidates =
+        M.fold
+          (fun canonical (entry : WrittenTypeSupport.typeEntry) found ->
+            match entry.WrittenTypeSupport.definition with
+            | WT.TDEnum cases
+              when entry.WrittenTypeSupport.params = []
+                   && List.for_all
+                        (fun name ->
+                          List.exists
+                            (fun (_, (item : WT.enumCaseSyntax)) ->
+                              snd item.WT.name = name)
+                            cases)
+                        wanted ->
+                canonical :: found
+            | _ -> found)
+          globals.WrittenTypeSupport.types []
+      in
+      match candidates with [ canonical ] -> Some canonical | _ -> None)
+
 let matchExpression checkExpression literal globals locals symbols expected
     scrutinee written =
   let restructured =
     List.exists (fun (arm : WT.matchCase) -> structural arm.WT.pat) written
   in
   let cases = withoutStructuralTests written in
-  bind (checkExpression globals locals symbols None scrutinee)
+  bind
+    (bind (checkExpression globals locals symbols None scrutinee)
+       (fun (scrutineeType, checkedScrutinee, symbols) ->
+         match WrittenCheckingState.resolve symbols scrutineeType with
+         | AST.TInferenceVar _ as unknown -> (
+             match enumOfCases globals written with
+             | Some canonical ->
+                 let known = AST.TSum (canonical, []) in
+                 Result.map
+                   (fun symbols -> (known, checkedScrutinee, symbols))
+                   (WrittenCheckingState.constrain unknown known symbols)
+             | None -> Ok (scrutineeType, checkedScrutinee, symbols))
+         | _ -> Ok (scrutineeType, checkedScrutinee, symbols)))
     (fun (scrutineeType, checkedScrutinee, symbols) ->
       let scrutineeBinding, locals, symbols =
         if restructured then
