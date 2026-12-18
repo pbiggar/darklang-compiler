@@ -126,15 +126,9 @@ let unixSignalNumber signal =
    On non-x86_64 hosts, use the image's pinned QEMU build.
 *)
 let runElfBinary binary =
-  let tempPath = Filename.temp_file "dark-x64-" "" in
+  let tempPath = ProgramFile.create "dark-x64-" "" binary in
   let outcome =
     try
-      Out_channel.with_open_bin tempPath (fun stream ->
-          Out_channel.output_bytes stream binary;
-          Out_channel.flush stream;
-          Unix.fsync (Unix.descr_of_out_channel stream));
-      let permissions = (Unix.stat tempPath).Unix.st_perm in
-      Unix.chmod tempPath (permissions lor 0o100);
       let command, args =
         match Platform.detectArch () with
         | Ok Platform.X86_64 -> (tempPath, [| tempPath |])
@@ -145,7 +139,9 @@ let runElfBinary binary =
       let stdoutRead, stdoutWrite = Unix.pipe ~cloexec:true () in
       let stderrRead, stderrWrite = Unix.pipe ~cloexec:true () in
       let process =
-        try Unix.create_process command args Unix.stdin stdoutWrite stderrWrite
+        try
+          ProgramFile.starting (fun () ->
+              Unix.create_process command args Unix.stdin stdoutWrite stderrWrite)
         with ex ->
           List.iter Unix.close
             [ stdoutRead; stdoutWrite; stderrRead; stderrWrite ];
