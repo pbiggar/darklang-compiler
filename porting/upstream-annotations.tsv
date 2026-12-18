@@ -4756,7 +4756,7 @@ packages/darklang/tests/language/eself.dark	Darklang.Language.Tests.ESelf.letBin
 packages/darklang/tests/language/fastOps.dark	Darklang.Language.Tests.FastOps.quickened	blocked: upstream-dependency diagnostic="Darklang.Language.Tests.FastOps.quickened: Unbound local variable 'd'"
 packages/darklang/tests/language/fastOps.dark	Darklang.Language.Tests.FastOps.insideAPackageFn	xfail compile: "Unknown function or value 'quickened'" class=missing-support reason=upstream-dependency
 packages/darklang/tests/language/lambdas.dark	Darklang.Language.Tests.Lambdas.lambdaAndStringInOneList	xfail compile: "Lambda requires an expected function type" class=missing-support reason=compiler-gap
-packages/darklang/tests/language/lambdas.dark	Darklang.Language.Tests.Lambdas.lambdasOfDifferentArityInOneList	xfail runtime: "[(lambda), (lambda)]" class=missing-support reason=compiler-gap
+packages/darklang/tests/language/lambdas.dark	Darklang.Language.Tests.Lambdas.lambdasOfDifferentArityInOneList	xfail compile: "List elements must have the same type" class=aot-rejection reason=aot-type-error
 packages/darklang/tests/language/lambdas.dark	Darklang.Language.Tests.Lambdas.lambdaAndStringInOneDict	xfail compile: "Lambda requires an expected function type" class=missing-support reason=compiler-gap
 packages/darklang/tests/language/lambdas.dark	Darklang.Language.Tests.Lambdas.lambdaComparedWithString	xfail compile: "Operator is unavailable for this type" class=missing-support reason=compiler-gap
 packages/darklang/tests/language/lambdas.dark	Darklang.Language.Tests.Lambdas.tuplePatternArityRaises	xfail compile: "Tuple pattern does not match the value type" class=missing-support reason=compiler-gap
