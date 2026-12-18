@@ -37,8 +37,8 @@ dispositions:
     run: 2173
   tests:
     blocked: 20
-    run: 1964
-    xfail: 2067
+    run: 1965
+    xfail: 2066
 reasons:
   packages:
     aot-type-error: 10
@@ -70,7 +70,7 @@ reasons:
     aot-name-error: 8
     aot-type-error: 130
     compiler-crash: 4
-    compiler-gap: 238
+    compiler-gap: 237
     compiler-leak: 2
     compiler-timeout: 1
     diagnostic-difference: 15
@@ -117,10 +117,10 @@ expected_failures:
       upstream/packages/darklang/tests/stdlib/string.dark: 3
   missing-support:
     phases:
-      compile: 1814
+      compile: 1813
       runtime: 68
     reasons:
-      compiler-gap: 233
+      compiler-gap: 232
       interpreter-fixture: 1
       test-counter: 6
       upstream-dependency: 1642
@@ -231,7 +231,7 @@ expected_failures:
       upstream/packages/darklang/tests/language/fastOps.dark: 3
       upstream/packages/darklang/tests/language/lambdas.dark: 11
       upstream/packages/darklang/tests/language/letBindings.dark: 1
-      upstream/packages/darklang/tests/language/matchExpressions.dark: 10
+      upstream/packages/darklang/tests/language/matchExpressions.dark: 9
       upstream/packages/darklang/tests/language/nestedFunctions.dark: 2
       upstream/packages/darklang/tests/language/operators.dark: 3
       upstream/packages/darklang/tests/language/pipe.dark: 1
