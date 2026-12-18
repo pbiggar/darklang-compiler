@@ -21,4 +21,4 @@ match Stdlib.Option.Option.Some 1L with | Stdlib.Option.Option.Some(x) -> x | _ 
 match Stdlib.Option.Option.Some (MPoint { x = 1L, y = 2L, z = 3L }) with | Some({ x }) -> x | _ -> 0L = compileerror="can't compile: uses a record pattern inside another pattern"
 match MPoint { x = 1L, y = 2L, z = 3L } with | { x = n, y = 2L } -> n | _ -> 0L = compileerror="can't compile: uses a record pattern field that is not a name"
 match 1.5f32 with | 1.5f32 -> 1L | _ -> 0L = compileerror="can't compile: uses a Float32 literal pattern"
-match [2L] with | [1L | 2L] -> 1L | _ -> 0L = compileerror="can't compile: uses an or-pattern inside a list pattern"
+match [2L] with | [1L | 2L] -> 1L | _ -> 0L = 1L

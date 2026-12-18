@@ -12,7 +12,7 @@ A run disposition means selected, not a passing execution receipt. Replacement c
 | --- | --- |
 | packages | 3,237 blocked, 5 excluded, 16 replace, 2,845 run |
 | stdlib | 734 blocked, 220 replace, 2,173 run |
-| tests | 20 blocked, 1,964 run, 2,067 xfail |
+| tests | 20 blocked, 1,965 run, 2,066 xfail |
 
 ## Expected test failures
 
@@ -24,7 +24,7 @@ Upstream bugs record interpreter behavior or test expectations that the compiler
 | Class | Compile | Runtime | Total |
 | --- | ---: | ---: | ---: |
 | `aot-rejection` | 185 | 0 | 185 |
-| `missing-support` | 1,814 | 68 | 1,882 |
+| `missing-support` | 1,813 | 68 | 1,881 |
 
 | Class | Reason | Tests |
 | --- | --- | ---: |
@@ -34,7 +34,7 @@ Upstream bugs record interpreter behavior or test expectations that the compiler
 | `aot-rejection` | `aot-match-error` | 25 |
 | `aot-rejection` | `aot-name-error` | 8 |
 | `aot-rejection` | `aot-type-error` | 130 |
-| `missing-support` | `compiler-gap` | 233 |
+| `missing-support` | `compiler-gap` | 232 |
 | `missing-support` | `interpreter-fixture` | 1 |
 | `missing-support` | `test-counter` | 6 |
 | `missing-support` | `upstream-dependency` | 1,642 |
@@ -151,7 +151,7 @@ A named test remains one case even when it contains several assertions.
 | [packages/darklang/tests/language/fastOps.dark](https://github.com/darklang/dark/blob/52ab43ea84dca3b17ad2b5ac465de5c9de20d796/packages/darklang/tests/language/fastOps.dark) | 3 |
 | [packages/darklang/tests/language/lambdas.dark](https://github.com/darklang/dark/blob/52ab43ea84dca3b17ad2b5ac465de5c9de20d796/packages/darklang/tests/language/lambdas.dark) | 11 |
 | [packages/darklang/tests/language/letBindings.dark](https://github.com/darklang/dark/blob/52ab43ea84dca3b17ad2b5ac465de5c9de20d796/packages/darklang/tests/language/letBindings.dark) | 1 |
-| [packages/darklang/tests/language/matchExpressions.dark](https://github.com/darklang/dark/blob/52ab43ea84dca3b17ad2b5ac465de5c9de20d796/packages/darklang/tests/language/matchExpressions.dark) | 10 |
+| [packages/darklang/tests/language/matchExpressions.dark](https://github.com/darklang/dark/blob/52ab43ea84dca3b17ad2b5ac465de5c9de20d796/packages/darklang/tests/language/matchExpressions.dark) | 9 |
 | [packages/darklang/tests/language/nestedFunctions.dark](https://github.com/darklang/dark/blob/52ab43ea84dca3b17ad2b5ac465de5c9de20d796/packages/darklang/tests/language/nestedFunctions.dark) | 2 |
 | [packages/darklang/tests/language/operators.dark](https://github.com/darklang/dark/blob/52ab43ea84dca3b17ad2b5ac465de5c9de20d796/packages/darklang/tests/language/operators.dark) | 3 |
 | [packages/darklang/tests/language/pipe.dark](https://github.com/darklang/dark/blob/52ab43ea84dca3b17ad2b5ac465de5c9de20d796/packages/darklang/tests/language/pipe.dark) | 1 |
@@ -302,7 +302,7 @@ Tags are defined in [the glossary](../../../porting/compiler-reasons.json).
 | tests | `aot-name-error` | 8 |
 | tests | `aot-type-error` | 130 |
 | tests | `compiler-crash` | 4 |
-| tests | `compiler-gap` | 238 |
+| tests | `compiler-gap` | 237 |
 | tests | `compiler-leak` | 2 |
 | tests | `compiler-timeout` | 1 |
 | tests | `diagnostic-difference` | 15 |
