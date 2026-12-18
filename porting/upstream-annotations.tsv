@@ -5970,7 +5970,6 @@ packages/darklang/tests/stdlib/float64.dark	Darklang.Stdlib.Float64.Tests.roundD
 packages/darklang/tests/stdlib/float64.dark	Darklang.Stdlib.Float64.Tests.roundRejectsInfinity	xfail runtime: "Uncaught exception: Encountered an out-of-range integer value" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/float64.dark	Darklang.Stdlib.Float64.Tests.truncateRejectsNan	xfail runtime: "Uncaught exception: Encountered an out-of-range integer value" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/float64.dark	Darklang.Stdlib.Float64.Tests.roundTowardsZeroRejectsNegativeInfinity	xfail runtime: "Uncaught exception: Encountered an out-of-range integer value" class=missing-support reason=compiler-gap
-packages/darklang/tests/stdlib/float64.dark	Darklang.Stdlib.Float64.Tests.exp	xfail runtime: "false" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/float64.dark	Darklang.Stdlib.Float64.Tests.toInt64RejectsNan	xfail runtime: "Uncaught exception: Encountered an out-of-range integer value" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/float64.dark	Darklang.Stdlib.Float64.Tests.toInt64RejectsInfinity	xfail runtime: "Uncaught exception: Encountered an out-of-range integer value" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/float64.dark	Darklang.Stdlib.Float64.Tests.toInt64RejectsNegativeInfinity	xfail runtime: "Uncaught exception: Encountered an out-of-range integer value" class=missing-support reason=compiler-gap
@@ -6000,7 +5999,6 @@ packages/darklang/tests/stdlib/ints/bigInt.dark	Darklang.Stdlib.BigInt.Tests.shi
 packages/darklang/tests/stdlib/ints/bigInt.dark	Darklang.Stdlib.BigInt.Tests.randomWideAndEmptyRanges	xfail compile: "Expected TInt, got TInt64" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/ints/bigInt.dark	Darklang.Stdlib.BigInt.Tests.randomFullRangeEveryWidth	xfail compile: "Expected TInt64, got TInt" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/ints/int128.dark	Darklang.Stdlib.Int128.Tests.add	xfail compile: "Expected TInt64, got TInt128" class=missing-support reason=compiler-gap
-packages/darklang/tests/stdlib/ints/int128.dark	Darklang.Stdlib.Int128.Tests.toFloat64	xfail runtime: "Imported test failed" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/ints/int128.dark	Darklang.Stdlib.Int128.Tests.moduloRejectsZero	error-message runtime: "Cannot take the remainder of a division by 0" reason=diagnostic-difference
 packages/darklang/tests/stdlib/ints/int128.dark	Darklang.Stdlib.Int128.Tests.shiftCountWraps	xfail compile: "Expected TInt64, got TInt128" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/ints/int128.dark	Darklang.Stdlib.Int128.Tests.checkedPower	xfail compile: "Unknown function or value 'Stdlib.Int128.checkedPower'" class=missing-support reason=upstream-dependency
@@ -6012,7 +6010,6 @@ packages/darklang/tests/stdlib/ints/int64.dark	Darklang.Stdlib.Int64.Tests.built
 packages/darklang/tests/stdlib/ints/int64.dark	Darklang.Stdlib.Int64.Tests.builtinModuloOfNegativeDivisor	xfail compile: "Unknown function or value 'Builtin.modulo'" class=missing-support reason=upstream-dependency
 packages/darklang/tests/stdlib/ints/int8.dark	Darklang.Stdlib.Int8.Tests.moduloRejectsZero	error-message runtime: "Cannot take the remainder of a division by 0" reason=diagnostic-difference
 packages/darklang/tests/stdlib/ints/uint128.dark	Darklang.Stdlib.UInt128.Tests.add	xfail compile: "Expected TInt64, got TUInt128" class=missing-support reason=compiler-gap
-packages/darklang/tests/stdlib/ints/uint128.dark	Darklang.Stdlib.UInt128.Tests.toFloat64	xfail runtime: "Imported test failed" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/ints/uint128.dark	Darklang.Stdlib.UInt128.Tests.moduloRejectsZero	error-message runtime: "Cannot take the remainder of a division by 0" reason=diagnostic-difference
 packages/darklang/tests/stdlib/ints/uint128.dark	Darklang.Stdlib.UInt128.Tests.bitwiseNot	xfail compile: "Expected TInt64, got TUInt128" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/ints/uint128.dark	Darklang.Stdlib.UInt128.Tests.checkedPower	xfail compile: "Unknown function or value 'Stdlib.UInt128.checkedPower'" class=missing-support reason=upstream-dependency
