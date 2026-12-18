@@ -902,104 +902,50 @@ let emitGpToFp (_ctx : X64CodeGenTypes.funcCtx) (dest : LIR.fReg)
       |> Result.map (fun srcReg -> [ X.MOVQ_from_gp (lirFRegToX86 dp, srcReg) ])
   | _ -> Error "GpToFp with virtual FP register"
 
-let emitLsl (_ctx : X64CodeGenTypes.funcCtx) (dest : LIR.reg) (src : LIR.reg)
+(*  a shift by register needs its count in CL; RCX isn't modeled as clobbered, so it's saved *)
+let emitShiftCl (shiftCl : X.reg -> X.instr) (dest : LIR.reg) (src : LIR.reg)
     (shift : LIR.reg) =
-  (*  SHL by register: shift amount must be in CL (lower byte of RCX) *)
-  (*  Save/restore RCX if it's not the shift operand or dest (clobber not modeled by regalloc) *)
   resolveReg dest
   |> bind (fun d ->
       resolveReg src
       |> bind (fun s ->
           resolveReg shift
           |> Result.map (fun shReg ->
-              let needSaveRCX = shReg <> X.RCX && d <> X.RCX in
-              let save = if needSaveRCX then [ X.PUSH X.RCX ] else [] in
-              let restore = if needSaveRCX then [ X.POP X.RCX ] else [] in
-              if d = shReg && d <> s then
-                (*  dest == shift register: moving src to dest would clobber shift. *)
-                (*  Use scratch to save src, then move shift to RCX, then put src in dest. *)
-                (*  This handles the case where s = RCX (which MOV RCX,shReg would clobber). *)
-                save
-                @ [ X.MOV_reg (scratch, s) ]
-                @ (if shReg <> X.RCX then [ X.MOV_reg (X.RCX, shReg) ] else [])
-                @ [ X.MOV_reg (d, scratch) ]
-                @ [ X.SHL_cl d ] @ restore
-              else if d = X.RCX && shReg <> X.RCX then
-                (*  dest is RCX: MOV d,s then MOV RCX,shReg would clobber src in d. *)
-                (*  Use scratch to hold value, shift there, move result back. *)
-                [
-                  X.MOV_reg (scratch, s);
-                  X.MOV_reg (X.RCX, shReg);
-                  X.SHL_cl scratch;
-                  X.MOV_reg (X.RCX, scratch);
-                ]
+              let toRCX =
+                if shReg <> X.RCX then [ X.MOV_reg (X.RCX, shReg) ] else []
+              in
+              if d = X.RCX then
+                (*  dest is RCX (maybe the count too): shift in scratch *)
+                [ X.MOV_reg (scratch, s) ]
+                @ toRCX
+                @ [ shiftCl scratch; X.MOV_reg (X.RCX, scratch) ]
               else
-                save
-                @ (if d <> s then [ X.MOV_reg (d, s) ] else [])
-                @ (if shReg <> X.RCX then [ X.MOV_reg (X.RCX, shReg) ] else [])
-                @ [ X.SHL_cl d ] @ restore)))
+                let save, restore =
+                  if shReg <> X.RCX then ([ X.PUSH X.RCX ], [ X.POP X.RCX ])
+                  else ([], [])
+                in
+                if d = shReg then
+                  (*  moving src into dest would lose the count *)
+                  save
+                  @ [ X.MOV_reg (scratch, s) ]
+                  @ toRCX
+                  @ [ X.MOV_reg (d, scratch); shiftCl d ]
+                  @ restore
+                else
+                  save
+                  @ (if d <> s then [ X.MOV_reg (d, s) ] else [])
+                  @ toRCX
+                  @ [ shiftCl d ]
+                  @ restore)))
 
-let emitLsr (_ctx : X64CodeGenTypes.funcCtx) (dest : LIR.reg) (src : LIR.reg)
-    (shift : LIR.reg) =
-  resolveReg dest
-  |> bind (fun d ->
-      resolveReg src
-      |> bind (fun s ->
-          resolveReg shift
-          |> Result.map (fun shReg ->
-              let needSaveRCX = shReg <> X.RCX && d <> X.RCX in
-              let save = if needSaveRCX then [ X.PUSH X.RCX ] else [] in
-              let restore = if needSaveRCX then [ X.POP X.RCX ] else [] in
-              if d = shReg && d <> s then
-                (*  dest == shift: save src via scratch to avoid clobbering when s=RCX *)
-                save
-                @ [ X.MOV_reg (scratch, s) ]
-                @ (if shReg <> X.RCX then [ X.MOV_reg (X.RCX, shReg) ] else [])
-                @ [ X.MOV_reg (d, scratch) ]
-                @ [ X.SHR_cl d ] @ restore
-              else if d = X.RCX && shReg <> X.RCX then
-                (*  dest is RCX: use scratch to avoid clobbering *)
-                [
-                  X.MOV_reg (scratch, s);
-                  X.MOV_reg (X.RCX, shReg);
-                  X.SHR_cl scratch;
-                  X.MOV_reg (X.RCX, scratch);
-                ]
-              else
-                save
-                @ (if d <> s then [ X.MOV_reg (d, s) ] else [])
-                @ (if shReg <> X.RCX then [ X.MOV_reg (X.RCX, shReg) ] else [])
-                @ [ X.SHR_cl d ] @ restore)))
+let emitLsl (_ctx : X64CodeGenTypes.funcCtx) dest src shift =
+  emitShiftCl (fun r -> X.SHL_cl r) dest src shift
 
-let emitAsr (_ctx : X64CodeGenTypes.funcCtx) (dest : LIR.reg) (src : LIR.reg)
-    (shift : LIR.reg) =
-  resolveReg dest
-  |> bind (fun d ->
-      resolveReg src
-      |> bind (fun s ->
-          resolveReg shift
-          |> Result.map (fun shReg ->
-              let needSaveRCX = shReg <> X.RCX && d <> X.RCX in
-              let save = if needSaveRCX then [ X.PUSH X.RCX ] else [] in
-              let restore = if needSaveRCX then [ X.POP X.RCX ] else [] in
-              if d = shReg && d <> s then
-                save
-                @ [ X.MOV_reg (scratch, s) ]
-                @ (if shReg <> X.RCX then [ X.MOV_reg (X.RCX, shReg) ] else [])
-                @ [ X.MOV_reg (d, scratch); X.SAR_cl d ]
-                @ restore
-              else if d = X.RCX && shReg <> X.RCX then
-                [
-                  X.MOV_reg (scratch, s);
-                  X.MOV_reg (X.RCX, shReg);
-                  X.SAR_cl scratch;
-                  X.MOV_reg (X.RCX, scratch);
-                ]
-              else
-                save
-                @ (if d <> s then [ X.MOV_reg (d, s) ] else [])
-                @ (if shReg <> X.RCX then [ X.MOV_reg (X.RCX, shReg) ] else [])
-                @ [ X.SAR_cl d ] @ restore)))
+let emitLsr (_ctx : X64CodeGenTypes.funcCtx) dest src shift =
+  emitShiftCl (fun r -> X.SHR_cl r) dest src shift
+
+let emitAsr (_ctx : X64CodeGenTypes.funcCtx) dest src shift =
+  emitShiftCl (fun r -> X.SAR_cl r) dest src shift
 
 let emitUxth (_ctx : X64CodeGenTypes.funcCtx) (dest : LIR.reg) (src : LIR.reg) =
   resolveReg dest
