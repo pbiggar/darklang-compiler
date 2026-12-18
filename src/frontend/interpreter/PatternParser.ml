@@ -319,14 +319,8 @@ and parsePatternBaseInner state index =
         end
         else
         (* An element may be an or-pattern, `[x, 1 | 2]`, as in the
-           interpreter; it is read and its compilation refused. *)
+           interpreter. *)
         let pattern, stop = nestedAs state (parsePatternOr state !current) in
-        let pattern =
-          match pattern with
-          | WT.MPOr (range, _) ->
-              WT.MPUnsupported (range, "an or-pattern inside a list pattern")
-          | _ -> pattern
-        in
         if stop = !current then begin
           err state DiagnosticCode.unexpected !current
             ("unexpected " ^ foundDesc state !current ^ " in list pattern");

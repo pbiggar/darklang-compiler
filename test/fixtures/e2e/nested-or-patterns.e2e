@@ -1,0 +1,10 @@
+// An or-pattern below the top of an arm matches as one alternative per choice.
+(match [2L] with | [1L | 2L] -> "pass" | _ -> "fail") = "pass"
+(match [5L, 3L] with | [x, 3L | 4L] -> x | _ -> 0L) = 5L
+(match [5L, 9L] with | [x, 3L | 4L] -> x | _ -> 0L) = 0L
+(match [1L, 2L] with | [1L | 2L, 2L | 3L] -> "both" | _ -> "no") = "both"
+(match [1L, 2L] with | [_, 2L | 3L] -> "covered" | [_, _] -> "rest" | _ -> "other") = "covered"
+match [7L] with | [1L | 2L] -> 1L = compileerror="Non-exhaustive match expression"
+(match (5L, 2L) with | x, (1L | 2L) -> x | _ -> 0L) = 5L
+(match (5L, 7L) with | x, (1L | 2L) -> x | _ -> 0L) = 0L
+(match (9L, Stdlib.Option.Option.Some 2L) with | x, Some(1L | 2L) -> x | _ -> 0L) = 9L

@@ -168,6 +168,39 @@ let dict checkExpression literal globals locals symbols expected entries =
             (C.DictLiteral (C.checkedType key, C.checkedType value, entries))
       | _ -> Crash.crash "Fresh dictionary type is not a dictionary")
 
+(* An or-pattern below the top of an arm, `[x, 1 | 2]` or `x, (1 | 2)`, becomes one
+   alternative per choice, `[x, 1] | [x, 2]`: they match the same values and bind the
+   same names, and lowering only has to know top-level alternatives. *)
+let rec nestedOr nested = function
+  | C.POr alternatives ->
+      nested || List.exists (nestedOr nested) (NonEmptyList.toList alternatives)
+  | C.PConstructor (_, patterns) | C.PTuple patterns | C.PList patterns ->
+      List.exists (nestedOr true) patterns
+  | C.PListCons (heads, tail) ->
+      List.exists (nestedOr true) heads || nestedOr true tail
+  | _ -> false
+
+let rec alternatives pattern =
+  let product patterns =
+    List.fold_right
+      (fun pattern rests ->
+        List.concat_map
+          (fun choice -> List.map (fun rest -> choice :: rest) rests)
+          (alternatives pattern))
+      patterns [ [] ]
+  in
+  match pattern with
+  | C.POr choices -> List.concat_map alternatives (NonEmptyList.toList choices)
+  | C.PConstructor (id, patterns) ->
+      List.map (fun patterns -> C.PConstructor (id, patterns)) (product patterns)
+  | C.PTuple patterns -> List.map (fun patterns -> C.PTuple patterns) (product patterns)
+  | C.PList patterns -> List.map (fun patterns -> C.PList patterns) (product patterns)
+  | C.PListCons (heads, tail) ->
+      List.concat_map
+        (fun heads -> List.map (fun tail -> C.PListCons (heads, tail)) (alternatives tail))
+        (product heads)
+  | other -> [ other ]
+
 let matchExpression checkExpression literal globals locals symbols expected
     scrutinee cases =
   bind (checkExpression globals locals symbols None scrutinee)
@@ -239,9 +272,12 @@ let matchExpression checkExpression literal globals locals symbols expected
                         in
                         bind joined (fun typ ->
                             let patterns =
-                              match pattern with
-                              | C.POr alternatives -> alternatives
-                              | other -> NonEmptyList.singleton other
+                              if nestedOr false pattern then
+                                NonEmptyList.fromList (alternatives pattern)
+                              else
+                                match pattern with
+                                | C.POr alternatives -> alternatives
+                                | other -> NonEmptyList.singleton other
                             in
                             let arm : C.matchCase = { patterns; guard; body } in
                             checkCases symbols (Some typ) (arm :: reversed) tail))))
