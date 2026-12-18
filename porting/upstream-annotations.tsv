@@ -653,7 +653,6 @@ packages/darklang/cli/packages/test.dark	Darklang.Cli.Packages.Test.runCounted	b
 packages/darklang/cli/packages/test.dark	Darklang.Cli.Packages.Test.touching	blocked: upstream-dependency diagnostic="Darklang.Cli.Packages.Test.touching: Unknown type 'LanguageTools.ProgramTypes.PackageTest.PackageTest'"
 packages/darklang/cli/packages/test.dark	Darklang.Cli.Packages.Test.runTouched	blocked: upstream-dependency diagnostic="Darklang.Cli.Packages.Test.runTouched: Unknown function or value 'touching'"
 packages/darklang/cli/packages/test.dark	Darklang.Cli.Packages.Test.runTestsInRun	blocked: upstream-dependency diagnostic="Unknown type 'Cli.AppState'"
-packages/darklang/cli/packages/test.dark	Darklang.Cli.Packages.Test.printCounts	blocked: upstream-dependency diagnostic="Darklang.Cli.Packages.Test.printCounts: Unknown function or value 'countRows'"
 packages/darklang/cli/packages/test.dark	Darklang.Cli.Packages.Test.countGroups	blocked: upstream-dependency diagnostic="Darklang.Cli.Packages.Test.countGroups: Unknown type 'LanguageTools.ProgramTypes.PackageTest.PackageTest'"
 packages/darklang/cli/packages/test.dark	Darklang.Cli.Packages.Test.countTests	blocked: upstream-dependency diagnostic="Unknown type 'Cli.AppState'"
 packages/darklang/cli/packages/test.dark	Darklang.Cli.Packages.Test.help	blocked: upstream-dependency diagnostic="Unknown type 'Cli.AppState'"
