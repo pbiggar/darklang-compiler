@@ -1483,9 +1483,10 @@ let tryStartProcess info =
       |> Array.of_list
     in
     Ok
-      (Unix.create_process_env info.fileName
-         (Array.of_list (info.fileName :: info.arguments))
-         env info.stdin info.stdout info.stderr)
+      (ProgramFile.starting (fun () ->
+           Unix.create_process_env info.fileName
+             (Array.of_list (info.fileName :: info.arguments))
+             env info.stdin info.stdout info.stderr))
   with
   | Unix.Unix_error (error, _, _) ->
       Error

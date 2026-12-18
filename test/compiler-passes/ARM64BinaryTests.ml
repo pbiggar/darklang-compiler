@@ -415,13 +415,9 @@ let testExecuteLinuxElf () =
     Backend_Arm64_Binary_Generation_ELF.createExecutableWithPools machineCode
       LiteralPool.emptyStringPool LiteralPool.emptyFloatPool false
   in
-  let tempPath = Filename.temp_file "dark-" "" in
+  let tempPath = ProgramFile.create "dark-" "" binary in
   let outcome =
     try
-      Out_channel.with_open_bin tempPath (fun output ->
-          Out_channel.output_bytes output binary);
-      let permissions = (Unix.stat tempPath).Unix.st_perm in
-      Unix.chmod tempPath (permissions lor 0o100);
       let command, args =
         match (Platform.detectOS (), Platform.detectArch ()) with
         | Ok Platform.Linux, Ok Platform.ARM64 -> (tempPath, [])

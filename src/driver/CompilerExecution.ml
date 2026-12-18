@@ -36,17 +36,6 @@ let streamText bytes =
   in
   ContentEncoding.decodeContent encoding bytes
 
-(* A signal must not abort a busy-executable retry or restart its delay. *)
-let pauseForRetry () =
-  let start = Int64.to_float (Mtime_clock.elapsed_ns ()) /. 1e6 in
-  let rec loop () =
-    let remaining = 0.01 -. (elapsed start /. 1000.) in
-    if remaining > 0. then
-      try ignore (Unix.select [] [] [] remaining)
-      with Unix.Unix_error (Unix.EINTR, _, _) -> loop ()
-  in
-  loop ()
-
 let captured info input =
   let stdinRead, stdinWrite = Unix.pipe ~cloexec:true () in
   let stdoutRead, stdoutWrite = Unix.pipe ~cloexec:true () in
@@ -74,16 +63,7 @@ let captured info input =
           stderr = stderrWrite;
         }
       in
-      (* Retry up to 3 times with small delay if we get "Text file busy". *)
-      let rec start attempts =
-        match SourcePreparation.tryStartProcess info with
-        | Error error when attempts > 0 && Text.contains error "Text file busy"
-          ->
-            pauseForRetry ();
-            start (attempts - 1)
-        | result -> result
-      in
-      match start 3 with
+      match SourcePreparation.tryStartProcess info with
       | Error error -> Error error
       | Ok pid ->
           close stdinRead;
@@ -155,32 +135,7 @@ let captured info input =
               streamText (Buffer.contents stdout),
               streamText (Buffer.contents stderr) ))
 
-let writeTemp binary =
-  let path = Filename.temp_file "dark-" "" in
-  (* Write and flush to disk to minimize (but not eliminate) "Text file busy" race. *)
-  (* Do not inherit the writer into concurrently spawned children. *)
-  let fd =
-    Unix.openfile path
-      [ Unix.O_WRONLY; Unix.O_CLOEXEC; Unix.O_CREAT; Unix.O_TRUNC ]
-      0o666
-  in
-  Fun.protect
-    ~finally:(fun () -> Unix.close fd)
-    (fun () ->
-      let rec write offset =
-        if offset < Bytes.length binary then
-          let count =
-            Unix.write fd binary offset (Bytes.length binary - offset)
-          in
-          write (offset + count)
-      in
-      write 0;
-      Unix.fsync fd);
-  path
-
-let permissions path =
-  let stat = Unix.stat path in
-  Unix.chmod path (stat.Unix.st_perm lor 0o100)
+let writeTemp binary = ProgramFile.create "dark-" "" binary
 
 let info path arguments environment =
   {
@@ -232,13 +187,6 @@ let finished verbosity start =
 
 (* Execute a compiled binary with positional arguments and finite stdin while
    capturing both output streams. *)
-(*
-   Flush both stream and OS buffers to disk
-   Code signing or platform detection failed - return error
-   Wait 10ms before retry
-   Now wait for output to be fully read
-   Cleanup - ignore deletion errors
-*)
 let executeCapturedWithArgumentsAndEnvironment target verbosity arguments
     environment input binary =
   let start = Int64.to_float (Mtime_clock.elapsed_ns ()) /. 1e6 in
@@ -258,16 +206,9 @@ let executeCapturedWithArgumentsAndEnvironment target verbosity arguments
   Fun.protect
     ~finally:(fun () -> SourcePreparation.tryDeleteFile path)
     (fun () ->
-      (* Make executable using Unix file mode. *)
-      if verbosity >= 1 then
-        Output.println "    • Setting executable permissions...";
-      permissions path;
-      detail verbosity (elapsed start -. writeTime);
       match codeSign target verbosity start path with
       | Some error -> finish (-1) "" error
       | None -> (
-          (* Execute (with retry for "Text file busy" race condition).
-      Even with flush, kernel may not have fully synced file/permissions in fast test runs. *)
           if verbosity >= 1 then Output.println "    • Running binary...";
           let execStart = elapsed start in
           match captured (info path arguments environment) input with
@@ -305,24 +246,12 @@ let executeAttached target verbosity binary =
   Fun.protect
     ~finally:(fun () -> SourcePreparation.tryDeleteFile path)
     (fun () ->
-      if verbosity >= 1 then
-        Output.println "    • Setting executable permissions...";
-      permissions path;
-      detail verbosity (elapsed start -. writeTime);
       match codeSign target verbosity start path with
       | Some error -> finish (-1) error
       | None -> (
           if verbosity >= 1 then Output.println "    • Running binary...";
           let execStart = elapsed start in
-          let rec retry attempts =
-            match SourcePreparation.tryStartProcess (info path [] []) with
-            | Error error
-              when attempts > 0 && Text.contains error "Text file busy" ->
-                pauseForRetry ();
-                retry (attempts - 1)
-            | result -> result
-          in
-          match retry 3 with
+          match SourcePreparation.tryStartProcess (info path [] []) with
           | Error error -> finish (-1) ("Failed to start process: " ^ error)
           | Ok pid ->
               let code = wait pid in

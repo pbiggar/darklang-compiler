@@ -14,9 +14,10 @@ let spawn (file, argv, environment, stdin, stdout, stderr) =
         | Error (`Msg message) -> invalid_arg message
     in
     let pid =
-      Spawn.spawn ~prog ~argv:(Array.to_list argv)
-        ~env:(Spawn.Env.of_list (Array.to_list environment))
-        ~stdin ~stdout ~stderr ~setpgid:Spawn.Pgid.new_process_group ()
+      ProgramFile.starting (fun () ->
+          Spawn.spawn ~prog ~argv:(Array.to_list argv)
+            ~env:(Spawn.Env.of_list (Array.to_list environment))
+            ~stdin ~stdout ~stderr ~setpgid:Spawn.Pgid.new_process_group ())
     in
     Ok pid
   with
