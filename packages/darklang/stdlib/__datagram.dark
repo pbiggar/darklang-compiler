@@ -11,7 +11,7 @@ type Socket = {
 }
 
 let __send(fd: Int64, ipv6: Bool, lifecycle: Stream<Unit>, peer: Stdlib.__Datagram.Endpoint, payload: Blob, timeoutMs: Int64): Stdlib.Result.Result<Unit, Int64> =
-  match Stdlib.Stream.next(lifecycle) with
+  match Stdlib.Stream.__pull(lifecycle) with
   | None -> Error(9)
   | Some(_) ->
     if Stdlib.Bool.not(Stdlib.__Network.__validAddress(ipv6, peer.address)) ||
@@ -44,7 +44,7 @@ let __decode(ipv6: Bool, peer: RawPtr, buffer: RawPtr, size: Int64): Stdlib.Resu
     Ok(Stdlib.__Datagram.Message { peer = Stdlib.__Datagram.Endpoint { address = address, port = port }, payload = payload })
 
 let __receive(fd: Int64, ipv6: Bool, lifecycle: Stream<Unit>, timeoutMs: Int64): Stdlib.Result.Result<Stdlib.__Datagram.Message, Int64> =
-  match Stdlib.Stream.next(lifecycle) with
+  match Stdlib.Stream.__pull(lifecycle) with
   | None -> Error(9)
   | Some(_) ->
     if timeoutMs < 0 || timeoutMs > 10000 then Error(22)
@@ -97,7 +97,7 @@ let bind6(address: List<Int64>, port: Int64): Stdlib.Result.Result<Stdlib.__Data
 // Readiness is advisory; the receive also uses per-call nonblocking flags so
 // stale readiness cannot block the shared listener or change descriptor mode.
 let readable(socket: Stdlib.__Datagram.Socket): Stdlib.Result.Result<Bool, Int64> =
-  match Stdlib.Stream.next(socket.lifecycle) with
+  match Stdlib.Stream.__pull(socket.lifecycle) with
   | None -> Error(9)
   | Some(_) ->
     match socket.watch with
@@ -116,7 +116,7 @@ let poll(socket: Stdlib.__Datagram.Socket): Stdlib.Result.Result<Stdlib.Option.O
 // A datagram is atomic. False retains the caller's sealed packet unchanged;
 // retrying does not reserve another packet number or encrypt it again.
 let pollSend(socket: Stdlib.__Datagram.Socket, peer: Stdlib.__Datagram.Endpoint, payload: Blob): Stdlib.Result.Result<Bool, Int64> =
-  match Stdlib.Stream.next(socket.lifecycle) with
+  match Stdlib.Stream.__pull(socket.lifecycle) with
   | None -> Error(9)
   | Some() -> match socket.watch with
     | None -> Error(22)

@@ -100,7 +100,7 @@ let __application(connection: Stdlib.__Network.TcpConnection, signals: Stdlib.__
         | None -> Stdlib.__Tls13ServerTcp.__application(connection, signals, deadline, cell))))
 
 let __read(connection: Stdlib.__Network.TcpConnection, signals: Stdlib.__Network.ShutdownSignals, deadline: Stdlib.Option.Option<Int64>, cell: RawPtr, lifecycle: Stream<Unit>): Stdlib.Result.Result<Blob, String> =
-  match Stdlib.Stream.next(lifecycle) with
+  match Stdlib.Stream.__pull(lifecycle) with
   | None -> Error("HTTP transport is closed")
   | Some(_) ->
     let deadline = match deadline with | Some(value) -> Ok(value) | None -> Stdlib.__Network.monotonicMillis() |> Stdlib.Result.map(fun now -> now + 10000) |> Stdlib.Result.mapError(fun _ -> "TLS server clock failed") in
@@ -109,7 +109,7 @@ let __read(connection: Stdlib.__Network.TcpConnection, signals: Stdlib.__Network
 // Publish the advanced sequence before writing, including a partial or failed
 // write. The close alert must never reuse an application record's nonce.
 let __write(connection: Stdlib.__Network.TcpConnection, cell: RawPtr, lifecycle: Stream<Unit>, bytes: Blob, offset: Int64): Stdlib.Result.Result<Unit, String> =
-  match Stdlib.Stream.next(lifecycle) with
+  match Stdlib.Stream.__pull(lifecycle) with
   | None -> Error("HTTP transport is closed")
   | Some(_) ->
     Stdlib.__HttpTransport.__drainSecure(connection, cell, lifecycle) |> Stdlib.Result.andThen(fun _unit ->
@@ -136,7 +136,7 @@ let __dispose(connection: Stdlib.__Network.TcpConnection, cell: RawPtr): Unit =
 // Reuse the directional record poller with server traffic secrets. Shutdown
 // and any fixed request deadline are checked before inspecting application data.
 let __poll(connection: Stdlib.__Network.TcpConnection, signals: Stdlib.__Network.ShutdownSignals, deadline: Stdlib.Option.Option<Int64>, cell: RawPtr, lifecycle: Stream<Unit>): Stdlib.Result.Result<Stdlib.Option.Option<Blob>, String> =
-  match Stdlib.Stream.next(lifecycle) with
+  match Stdlib.Stream.__pull(lifecycle) with
   | None -> Error("HTTP transport is closed")
   | Some(_) ->
     let available = match Stdlib.__Network.shutdownRequested(signals), Stdlib.__Network.monotonicMillis() with

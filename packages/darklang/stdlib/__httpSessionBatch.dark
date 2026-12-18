@@ -155,7 +155,7 @@ let __groups(context: Stdlib.__HttpSessionBatch.Context, pending: List<Stdlib.__
 
 let requestMany(cell: RawPtr, life: Stream<Unit>, trusted: Bool, roots: Stdlib.Option.Option<List<Blob>>, requests: List<Stdlib.HttpClientSession.Request>): Stdlib.Result.Result<List<Stdlib.HttpClientSession.Outcome>, Stdlib.HttpClient.RequestError> =
   let context = Stdlib.__HttpSessionBatch.Context { cell = cell, life = life, trusted = trusted, roots = roots } in
-  match Stdlib.Stream.next(life) with
+  match Stdlib.Stream.__pull(life) with
   | None -> Error(Stdlib.HttpClient.RequestError.NetworkError(Stdlib.HttpClient.NetworkFailure.IoFailure("session", "The session is closed")))
   | Some(_) ->
     let size = Stdlib.List.fold(requests, 0, fun(total, request) -> total + Stdlib.Blob.__byteLength(request.body)) in

@@ -24,7 +24,7 @@ let __idleTcp(connection: Stdlib.__Network.TcpConnection): Bool =
     | Ok(events) -> events == []
 
 let __idleSecure(connection: Stdlib.__Network.TcpConnection, cell: RawPtr, lifecycle: Stream<Unit>): Bool =
-  match Stdlib.Stream.next(lifecycle) with
+  match Stdlib.Stream.__pull(lifecycle) with
   | None -> false
   | Some(_) ->
     let state = Stdlib.Stream.__cellGet<Stdlib.__Tls13Client.ApplicationState>(cell) in
@@ -77,7 +77,7 @@ let __pollWriteSecureStep(cell: RawPtr, bytes: Blob, write: Blob -> Stdlib.Resul
           Stdlib.__HttpTransport.__pollOutput(cell, write) |> Stdlib.Result.map(fun _drained -> Some(size))))
 
 let __pollWriteSecure(connection: Stdlib.__Network.TcpConnection, cell: RawPtr, lifecycle: Stream<Unit>, bytes: Blob): Stdlib.Result.Result<Stdlib.Option.Option<Int64>, String> =
-  match Stdlib.Stream.next(lifecycle) with
+  match Stdlib.Stream.__pull(lifecycle) with
   | None -> Error("HTTP transport is closed")
   | Some(_) ->
     match Stdlib.__HttpTransport.__pollWriteSecureStep(cell, bytes, fun bytes -> Stdlib.__HttpTransport.__pollWriteTcp(connection, bytes)) with
@@ -85,7 +85,7 @@ let __pollWriteSecure(connection: Stdlib.__Network.TcpConnection, cell: RawPtr, 
     | Error(message) -> let _ = Stdlib.Stream.close(lifecycle) in Error(message)
 
 let __flushSecure(connection: Stdlib.__Network.TcpConnection, cell: RawPtr, lifecycle: Stream<Unit>): Stdlib.Result.Result<Bool, String> =
-  match Stdlib.Stream.next(lifecycle) with
+  match Stdlib.Stream.__pull(lifecycle) with
   | None -> Error("HTTP transport is closed")
   | Some(_) ->
     match Stdlib.__HttpTransport.__pollOutput(cell, fun bytes -> Stdlib.__HttpTransport.__pollWriteTcp(connection, bytes)) with
@@ -129,7 +129,7 @@ let __pollSecureStep(connection: Stdlib.__Network.TcpConnection, cell: RawPtr, l
           | _ -> Stdlib.__HttpTransport.__pollSecureStep(connection, cell, lifecycle, budget - 1, write)))
 
 let __pollSecure(connection: Stdlib.__Network.TcpConnection, cell: RawPtr, lifecycle: Stream<Unit>): Stdlib.Result.Result<Stdlib.Option.Option<Blob>, String> =
-  match Stdlib.Stream.next(lifecycle) with
+  match Stdlib.Stream.__pull(lifecycle) with
   | None -> Error("HTTP transport is closed")
   | Some(_) ->
     let result = Stdlib.__HttpTransport.__pollSecureStep(connection, cell, lifecycle, 32, fun bytes -> Stdlib.__HttpTransport.__pollWriteTcp(connection, bytes)) in
@@ -137,7 +137,7 @@ let __pollSecure(connection: Stdlib.__Network.TcpConnection, cell: RawPtr, lifec
     | Ok(available) -> Ok(available)
     | Error(message) -> let _ = Stdlib.Stream.close(lifecycle) in Error(message)
 let __readSecure(connection: Stdlib.__Network.TcpConnection, cell: RawPtr, lifecycle: Stream<Unit>): Stdlib.Result.Result<Blob, String> =
-  match Stdlib.Stream.next(lifecycle) with
+  match Stdlib.Stream.__pull(lifecycle) with
   | None -> Error("HTTP transport is closed")
   | Some(_) ->
     Stdlib.__HttpTransport.__drainSecure(connection, cell, lifecycle) |> Stdlib.Result.andThen(fun _unit ->
@@ -155,7 +155,7 @@ let __readSecure(connection: Stdlib.__Network.TcpConnection, cell: RawPtr, lifec
       Ok(bytes))
 
 let __writeSecure(connection: Stdlib.__Network.TcpConnection, cell: RawPtr, lifecycle: Stream<Unit>, bytes: Blob, offset: Int64): Stdlib.Result.Result<Unit, String> =
-  match Stdlib.Stream.next(lifecycle) with
+  match Stdlib.Stream.__pull(lifecycle) with
   | None -> Error("HTTP transport is closed")
   | Some(_) ->
     Stdlib.__HttpTransport.__drainSecure(connection, cell, lifecycle) |> Stdlib.Result.andThen(fun _unit ->
@@ -219,7 +219,7 @@ let __plain(connection: Stdlib.__Network.TcpConnection, signals: Stdlib.Option.O
     idle = fun _unit -> Stdlib.__HttpTransport.__idleTcp(connection),
     poll = fun _unit -> Stdlib.__HttpTransport.__pollTcp(connection),
     pollWrite = fun bytes -> Stdlib.__HttpTransport.__pollWriteTcp(connection, bytes),
-    flush = fun _unit -> match Stdlib.Stream.next(connection.lifecycle) with | None -> Error("HTTP transport is closed") | Some(_) -> Ok(true),
+    flush = fun _unit -> match Stdlib.Stream.__pull(connection.lifecycle) with | None -> Error("HTTP transport is closed") | Some(_) -> Ok(true),
     read = fun _unit -> Stdlib.__HttpTransport.__plainRead(connection, signals),
     write = fun bytes ->
       match Stdlib.__Network.writeTcp(connection, bytes) with
@@ -236,7 +236,7 @@ let plainWithDeadline(connection: Stdlib.__Network.TcpConnection, signals: Stdli
     idle = fun _unit -> Stdlib.__HttpTransport.__idleTcp(connection),
     poll = fun _unit -> Stdlib.__HttpTransport.__pollTcp(connection),
     pollWrite = fun bytes -> Stdlib.__HttpTransport.__pollWriteTcp(connection, bytes),
-    flush = fun _unit -> match Stdlib.Stream.next(connection.lifecycle) with | None -> Error("HTTP transport is closed") | Some(_) -> Ok(true),
+    flush = fun _unit -> match Stdlib.Stream.__pull(connection.lifecycle) with | None -> Error("HTTP transport is closed") | Some(_) -> Ok(true),
     read = fun _unit -> Stdlib.__HttpTransport.__readPlain(connection, Some(signals), deadline),
     write = fun bytes -> match Stdlib.__Network.writeTcp(connection, bytes) with | Ok() -> Ok() | Error(_) -> Error("HTTP application write failed") }
 

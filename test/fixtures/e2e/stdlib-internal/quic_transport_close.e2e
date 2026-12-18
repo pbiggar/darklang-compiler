@@ -27,7 +27,7 @@ let transportClose (mode: Int64) : Bool =
   let initial = if mode == 4L then match Stdlib.__QuicConnection.openStream initial 3L with | Ok state -> state | Error _ -> Builtin.crash "Test stream" else initial in
   let result = Stdlib.__QuicConnection.poll initial 1L in
   let sent = Stdlib.Stream.__cellGet<List<Blob>> packets in
-  let closed = Stdlib.Option.isNone (Stdlib.Stream.next life) in
+  let closed = Stdlib.Option.isNone (Stdlib.Stream.__pull life) in
   let valid =
     if mode == 5L then Stdlib.Result.isOk result && Stdlib.Bool.not closed && Stdlib.List.length sent == 1L
     else match sent with

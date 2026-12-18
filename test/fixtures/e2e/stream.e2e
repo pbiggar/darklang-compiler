@@ -1,4 +1,4 @@
-// Public Stream parity: opaque typing, laziness, identity, infinite producers,
+// Public Stream parity: value semantics, opaque typing, laziness, identity, infinite producers,
 // draining behavior, callback errors, and AOT rejection of ordering.
 
 let unfoldStep (value: Int64): Option<(Int64 * Int64)> = Some ((value, value + 1L))
@@ -7,7 +7,11 @@ let keepState (_value: Int64): Unit = ()
 let releaseFail (_value: Int64): Unit = Builtin.crash "stream released"
 
 let stream = Stdlib.Stream.unfold 0L unfoldStep in Stdlib.Stream.toList (Stdlib.Stream.take stream 5L) = [0L, 1L, 2L, 3L, 4L] // unfold remains lazy over an infinite producer
-let stream = Stdlib.Stream.fromList ([1L, 2L]) in let first = Stdlib.Stream.toList stream in let second = Stdlib.Stream.toList stream in (first, second) = ([1L, 2L], []) // draining is single-consumer and exhaustion is stable
+let stream = Stdlib.Stream.fromList ([1L, 2L]) in let first = Stdlib.Stream.toList stream in let second = Stdlib.Stream.toList stream in (first, second) = ([1L, 2L], [1L, 2L]) // reading a stream leaves it as it was
+let stream = Stdlib.Stream.fromList ([7L, 8L]) in match Stdlib.Stream.next stream with | Some ((first, rest)) -> (first, Stdlib.Stream.toList rest) | None -> (0L, []) = (7L, [8L]) // next answers the head and the rest
+let stream = Stdlib.Stream.fromList ([1L, 2L, 3L]) in let taken = Stdlib.Stream.toList (Stdlib.Stream.take stream 2L) in (taken, Stdlib.Stream.toList stream) = ([1L, 2L], [1L, 2L, 3L]) // a transform leaves its source
+let stream = Stdlib.Stream.take (Stdlib.Stream.unfold 0L unfoldStep) 3L in (Stdlib.Stream.toList stream, Stdlib.Stream.toList stream) = ([0L, 1L, 2L], [0L, 1L, 2L]) // an unfold read twice gives the same elements
+let stream = Stdlib.Stream.unfoldWithRelease 0L unfoldStep keepState in let first = Stdlib.Stream.toList (Stdlib.Stream.take stream 2L) in let second = Stdlib.Stream.toList (Stdlib.Stream.take stream 3L) in (first, second) = ([0L, 1L], [0L, 1L, 2L]) // a source stream keeps what it produced
 let stream = Stdlib.Stream.fromList<Int64> ([]) in let _ = Stdlib.Stream.next stream in let again = Stdlib.Stream.next stream in let _ = Stdlib.Stream.close stream in again = None // exhausted next and close are stable
 let stream = Stdlib.Stream.fromList ([1L]) in stream == stream = true // equality compares handle identity
 let left = Stdlib.Stream.fromList<Int64> ([]) in let right = Stdlib.Stream.fromList<Int64> ([]) in left == right = false // distinct handles are not equal

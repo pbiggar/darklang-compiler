@@ -22,7 +22,7 @@ let take(state: Stdlib.__Http2Pool.State, origin: Stdlib.__HttpWire.Url, now: In
     if now < entry.idle || now - entry.idle >= 30000 || Stdlib.Option.isSome(entry.state.wire.goAway) || entry.state.next > 2147483647 then
       let _ = Stdlib.__HttpTransport.close(entry.transport) in lease
     else if Stdlib.__Http2Pool.__sameOrigin(entry.origin, origin) then
-      if Stdlib.Option.isSome(lease.entry) || Stdlib.Option.isNone(Stdlib.Stream.next(entry.transport.lifecycle)) then
+      if Stdlib.Option.isSome(lease.entry) || Stdlib.Option.isNone(Stdlib.Stream.__pull(entry.transport.lifecycle)) then
         let _ = Stdlib.__HttpTransport.close(entry.transport) in lease
       else
         // Retire stale/GOAWAY owners before any request write. Reconnecting at
@@ -83,7 +83,7 @@ let __head(transport: Stdlib.__HttpTransport.Transport, work: Stdlib.__Http2Conn
 // Publish every frame, including terminal trailers or an empty terminal DATA
 // frame. The generic producer's None path cannot carry an updated parser state.
 let __bodyNext(lease: Stdlib.__Http2Pool.BodyLease): Stdlib.Option.Option<UInt8> =
-  match Stdlib.Stream.next(lease.lifecycle) with
+  match Stdlib.Stream.__pull(lease.lifecycle) with
   | None -> None
   | Some(_) ->
     let body = Stdlib.Stream.__cellGet<Stdlib.__Http2Pool.Body>(lease.cell) in

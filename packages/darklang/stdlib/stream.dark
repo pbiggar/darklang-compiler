@@ -1,4 +1,5 @@
-// Stdlib.Stream.dark - Lazy single-consumer streams over an opaque native handle.
+// Stdlib.Stream.dark - Lazy streams over an opaque native handle. A stream is a value: reading it
+// keeps what it read, so every holder sees the same elements.
 //
 // Portable producers keep their concrete state in a typed owned cell. The
 // handle exposes only lifecycle transitions and callback invocation; source
@@ -39,7 +40,7 @@ let __cellDispose<'state>(cell: RawPtr): Unit =
     let _ = __raw_free(cell) in
     ()
 
-let __new<'a>(nextFn: Unit -> Stdlib.Option.Option<a>, closeFn: Unit -> Unit): Stream<a> =
+let __newPull<'a>(nextFn: Unit -> Stdlib.Option.Option<a>, closeFn: Unit -> Unit): Stream<a> =
     let ptr = __raw_alloc(Stdlib.Stream.__HANDLE_SIZE()) in
     let _ = __raw_write_word(ptr, Stdlib.Stream.__STATE_OFFSET(), Stdlib.Stream.__STATE_READY()) in
     let _ = __raw_slot_init<Unit -> Stdlib.Option.Option<a>>(ptr, Stdlib.Stream.__NEXT_OFFSET(), nextFn) in
@@ -55,8 +56,18 @@ let __closeReady<'a>(stream: Stream<a>, ptr: RawPtr): Unit =
     let closeFn = __raw_get<Unit -> Unit>(ptr, Stdlib.Stream.__CLOSE_OFFSET()) in
     closeFn()
 
-let close<'a>(stream: Stream<a>): Unit =
-    let ptr = __stream_to_rawptr<a>(stream) in
+// A value stream: what `fromList`, `unfold`, `__new` and the transforms return. Its NEXT slot
+// answers its cell, which holds `(read, kept)`: `read false` gives the first element and the
+// rest, `read true` closes the source behind it, and `kept` is the first answer once read, so
+// reading again gives the same. CLOSE disposes the cell, so dropping one value never ends a
+// source its rest still reads; the source closes when its last reader goes. Tags past CLOSED
+// mark a value; the release path only compares against CLOSED.
+let __STATE_VALUE(): Int64 = 6
+
+let __isValue(ptr: RawPtr): Bool =
+    __raw_get<Int64>(ptr, Stdlib.Stream.__STATE_OFFSET()) >= Stdlib.Stream.__STATE_VALUE()
+
+let __closePull<'a>(stream: Stream<a>, ptr: RawPtr): Unit =
     let state = __raw_get<Int64>(ptr, Stdlib.Stream.__STATE_OFFSET()) in
     if state == Stdlib.Stream.__STATE_READY() || state == Stdlib.Stream.__STATE_EXHAUSTED() || state == Stdlib.Stream.__STATE_FAILED() then
         Stdlib.Stream.__closeReady<a>(stream, ptr)
@@ -64,29 +75,99 @@ let close<'a>(stream: Stream<a>): Unit =
         __raw_write_word(ptr, Stdlib.Stream.__STATE_OFFSET(), Stdlib.Stream.__STATE_CLOSE_REQUESTED())
     else ()
 
-let next<'a>(stream: Stream<a>): Stdlib.Option.Option<a> =
+let __valueCell(ptr: RawPtr): RawPtr =
+    let cellOf = __raw_get<Unit -> RawPtr>(ptr, Stdlib.Stream.__NEXT_OFFSET()) in
+    cellOf()
+
+let __value<'a>(read: Bool -> Stdlib.Option.Option<(a * Stream<a>)>): Stream<a> =
+    let cell = Stdlib.Stream.__cellNew<((Bool -> Stdlib.Option.Option<(a * Stream<a>)>) * Stdlib.Option.Option<Stdlib.Option.Option<(a * Stream<a>)>>)>((read, None)) in
+    let ptr = __raw_alloc(Stdlib.Stream.__HANDLE_SIZE()) in
+    let _ = __raw_write_word(ptr, Stdlib.Stream.__STATE_OFFSET(), Stdlib.Stream.__STATE_VALUE()) in
+    let _ = __raw_slot_init<Unit -> RawPtr>(ptr, Stdlib.Stream.__NEXT_OFFSET(), fun _unit -> cell) in
+    let _ = __raw_slot_init<Unit -> Unit>(ptr, Stdlib.Stream.__CLOSE_OFFSET(), fun _unit -> Stdlib.Stream.__cellDispose<((Bool -> Stdlib.Option.Option<(a * Stream<a>)>) * Stdlib.Option.Option<Stdlib.Option.Option<(a * Stream<a>)>>)>(cell)) in
+    let _ = __raw_write_word(ptr, Stdlib.Stream.__REFCOUNT_OFFSET(), 0) in
+    __rawptr_to_stream<a>(ptr)
+
+let __readValue<'a>(cell: RawPtr): Stdlib.Option.Option<(a * Stream<a>)> =
+    let (read, kept) = Stdlib.Stream.__cellGet<((Bool -> Stdlib.Option.Option<(a * Stream<a>)>) * Stdlib.Option.Option<Stdlib.Option.Option<(a * Stream<a>)>>)>(cell) in
+    match kept with
+    | Some(answer) -> answer
+    | None ->
+        let answer = read(false) in
+        let _ = Stdlib.Stream.__cellSet<((Bool -> Stdlib.Option.Option<(a * Stream<a>)>) * Stdlib.Option.Option<Stdlib.Option.Option<(a * Stream<a>)>>)>(cell, (read, Some(answer))) in
+        answer
+
+let __closeValue<'a>(cell: RawPtr): Unit =
+    let (read, kept) = Stdlib.Stream.__cellGet<((Bool -> Stdlib.Option.Option<(a * Stream<a>)>) * Stdlib.Option.Option<Stdlib.Option.Option<(a * Stream<a>)>>)>(cell) in
+    let _ = read(true) in
+    ()
+
+// A single-consumer pull of the raw source handles darkc's own readers keep: the next element,
+// advancing the handle. On a value it moves the value on to its rest.
+let __pull<'a>(stream: Stream<a>): Stdlib.Option.Option<a> =
     let ptr = __stream_to_rawptr<a>(stream) in
-    let state = __raw_get<Int64>(ptr, Stdlib.Stream.__STATE_OFFSET()) in
-    if state == Stdlib.Stream.__STATE_READY() then
-        let _ = __raw_write_word(ptr, Stdlib.Stream.__STATE_OFFSET(), Stdlib.Stream.__STATE_ADVANCING()) in
-        let nextFn = __raw_get<Unit -> Stdlib.Option.Option<a>>(ptr, Stdlib.Stream.__NEXT_OFFSET()) in
-        let result = nextFn() in
-        let stateAfterCallback = __raw_get<Int64>(ptr, Stdlib.Stream.__STATE_OFFSET()) in
-        if stateAfterCallback == Stdlib.Stream.__STATE_CLOSE_REQUESTED() then
-            let _ = Stdlib.Stream.__closeReady<a>(stream, ptr) in
-            None
-        else
-            match result with
-            | None ->
-                let _ = __raw_write_word(ptr, Stdlib.Stream.__STATE_OFFSET(), Stdlib.Stream.__STATE_EXHAUSTED()) in
+    if Stdlib.Stream.__isValue(ptr) then
+        let cell = Stdlib.Stream.__valueCell(ptr) in
+        match Stdlib.Stream.__readValue<a>(cell) with
+        | None -> None
+        | Some(pair) ->
+            let (value, rest) = pair in
+            let restState = Stdlib.Stream.__cellGet<((Bool -> Stdlib.Option.Option<(a * Stream<a>)>) * Stdlib.Option.Option<Stdlib.Option.Option<(a * Stream<a>)>>)>(Stdlib.Stream.__valueCell(__stream_to_rawptr<a>(rest))) in
+            let _ = Stdlib.Stream.__cellSet<((Bool -> Stdlib.Option.Option<(a * Stream<a>)>) * Stdlib.Option.Option<Stdlib.Option.Option<(a * Stream<a>)>>)>(cell, restState) in
+            Some(value)
+    else
+        let state = __raw_get<Int64>(ptr, Stdlib.Stream.__STATE_OFFSET()) in
+        if state == Stdlib.Stream.__STATE_READY() then
+            let _ = __raw_write_word(ptr, Stdlib.Stream.__STATE_OFFSET(), Stdlib.Stream.__STATE_ADVANCING()) in
+            let nextFn = __raw_get<Unit -> Stdlib.Option.Option<a>>(ptr, Stdlib.Stream.__NEXT_OFFSET()) in
+            let result = nextFn() in
+            let stateAfterCallback = __raw_get<Int64>(ptr, Stdlib.Stream.__STATE_OFFSET()) in
+            if stateAfterCallback == Stdlib.Stream.__STATE_CLOSE_REQUESTED() then
                 let _ = Stdlib.Stream.__closeReady<a>(stream, ptr) in
                 None
-            | Some(value) ->
-                let _ = __raw_write_word(ptr, Stdlib.Stream.__STATE_OFFSET(), Stdlib.Stream.__STATE_READY()) in
-                Some(value)
-    else if state == Stdlib.Stream.__STATE_ADVANCING() || state == Stdlib.Stream.__STATE_CLOSE_REQUESTED() then
-        Builtin.crash("Stream.next cannot overlap or reenter an active pull")
-    else None
+            else
+                match result with
+                | None ->
+                    let _ = __raw_write_word(ptr, Stdlib.Stream.__STATE_OFFSET(), Stdlib.Stream.__STATE_EXHAUSTED()) in
+                    let _ = Stdlib.Stream.__closeReady<a>(stream, ptr) in
+                    None
+                | Some(value) ->
+                    let _ = __raw_write_word(ptr, Stdlib.Stream.__STATE_OFFSET(), Stdlib.Stream.__STATE_READY()) in
+                    Some(value)
+        else if state == Stdlib.Stream.__STATE_ADVANCING() || state == Stdlib.Stream.__STATE_CLOSE_REQUESTED() then
+            Builtin.crash("Stream.next cannot overlap or reenter an active pull")
+        else None
+
+let __sourceRead<'a>(source: Stream<a>): Bool -> Stdlib.Option.Option<(a * Stream<a>)> =
+    fun closing ->
+        if closing then
+            let _ = Stdlib.Stream.__closePull<a>(source, __stream_to_rawptr<a>(source)) in
+            None
+        else
+            match Stdlib.Stream.__pull<a>(source) with
+            | None -> None
+            | Some(value) -> Some((value, Stdlib.Stream.__value<a>(Stdlib.Stream.__sourceRead<a>(source))))
+
+// A value over a native source: <param nextFn> gives one element per call, <param closeFn>
+// releases the source, once, when it is closed, exhausted, or no longer read.
+let __new<'a>(nextFn: Unit -> Stdlib.Option.Option<a>, closeFn: Unit -> Unit): Stream<a> =
+    Stdlib.Stream.__value<a>(Stdlib.Stream.__sourceRead<a>(Stdlib.Stream.__newPull<a>(nextFn, closeFn)))
+
+/// The first element of <param stream> and the rest of the stream, or {{None}} when it is
+/// empty. Reading does not change the stream: calling it again answers the same.
+let next<'a>(stream: Stream<a>): Stdlib.Option.Option<(a * Stream<a>)> =
+    let ptr = __stream_to_rawptr<a>(stream) in
+    if Stdlib.Stream.__isValue(ptr) then Stdlib.Stream.__readValue<a>(Stdlib.Stream.__valueCell(ptr))
+    else
+        match Stdlib.Stream.__pull<a>(stream) with
+        | None -> None
+        | Some(value) -> Some((value, stream))
+
+/// Releases the source behind <param stream> now. What was already read stays; the rest ends here.
+let close<'a>(stream: Stream<a>): Unit =
+    let ptr = __stream_to_rawptr<a>(stream) in
+    if Stdlib.Stream.__isValue(ptr) then Stdlib.Stream.__closeValue<a>(Stdlib.Stream.__valueCell(ptr))
+    else Stdlib.Stream.__closePull<a>(stream, ptr)
 
 let __producerNext<'producerState, 'output>(cell: RawPtr, step: producerState -> Stdlib.Option.Option<(output * producerState)>): Stdlib.Option.Option<output> =
     let current = Stdlib.Stream.__cellGet<producerState>(cell) in
@@ -108,7 +189,21 @@ let __fromProducer<'producerState, 'output>(initial: producerState, step: produc
     let closeFn = fun _unit -> Stdlib.Stream.__producerClose<producerState>(cell, dispose) in
     Stdlib.Stream.__new<output>(nextFn, closeFn)
 
-let __ignoreDispose<'state>(_state: state): Unit = ()
+let __unfoldRead<'state, 'a>(seed: state, step: state -> Stdlib.Option.Option<(a * state)>): Bool -> Stdlib.Option.Option<(a * Stream<a>)> =
+    fun closing ->
+        if closing then None
+        else
+            match step(seed) with
+            | None -> None
+            | Some(pair) ->
+                let (value, nextSeed) = pair in
+                Some((value, Stdlib.Stream.__value<a>(Stdlib.Stream.__unfoldRead<state, a>(nextSeed, step))))
+
+let unfold<'state, 'a>(initial: state, step: state -> Stdlib.Option.Option<(a * state)>): Stream<a> =
+    Stdlib.Stream.__value<a>(Stdlib.Stream.__unfoldRead<state, a>(initial, step))
+
+let unfoldWithRelease<'state, 'a>(initial: state, step: state -> Stdlib.Option.Option<(a * state)>, release: state -> Unit): Stream<a> =
+    Stdlib.Stream.__fromProducer(initial, step, release)
 
 let __fromListStep<'a>(remaining: List<a>): Stdlib.Option.Option<(a * List<a>)> =
     match remaining with
@@ -116,21 +211,14 @@ let __fromListStep<'a>(remaining: List<a>): Stdlib.Option.Option<(a * List<a>)> 
     | head :: tail -> Some((head, tail))
 
 let fromList<'a>(items: List<a>): Stream<a> =
-    let step = fun remaining -> Stdlib.Stream.__fromListStep<a>(remaining) in
-    let dispose = fun _remaining -> () in
-    Stdlib.Stream.__fromProducer(items, step, dispose)
-
-let unfold<'state, 'a>(initial: state, step: state -> Stdlib.Option.Option<(a * state)>): Stream<a> =
-    let dispose = fun _state -> () in
-    Stdlib.Stream.__fromProducer(initial, step, dispose)
-
-let unfoldWithRelease<'state, 'a>(initial: state, step: state -> Stdlib.Option.Option<(a * state)>, release: state -> Unit): Stream<a> =
-    Stdlib.Stream.__fromProducer(initial, step, release)
+    Stdlib.Stream.unfold<List<a>, a>(items, fun remaining -> Stdlib.Stream.__fromListStep<a>(remaining))
 
 let __toList<'a>(stream: Stream<a>, acc: List<a>): List<a> =
     match Stdlib.Stream.next<a>(stream) with
     | None -> Stdlib.List.reverse<a>(acc)
-    | Some(value) -> Stdlib.Stream.__toList<a>(stream, Stdlib.List.push<a>(acc, value))
+    | Some(pair) ->
+        let (value, rest) = pair in
+        Stdlib.Stream.__toList<a>(rest, Stdlib.List.push<a>(acc, value))
 
 let toList<'a>(stream: Stream<a>): List<a> =
     Stdlib.Stream.__toList<a>(stream, [])
@@ -138,54 +226,55 @@ let toList<'a>(stream: Stream<a>): List<a> =
 let toBlob(stream: Stream<UInt8>): Blob =
     Stdlib.Blob.fromList(Stdlib.Stream.toList(stream))
 
-let __closeStream<'a>(stream: Stream<a>): Unit =
-    Stdlib.Stream.close<a>(stream)
-
-let __mapStep<'a, 'b>(state: (Stream<a> * Unit), fn: a -> b): Stdlib.Option.Option<(b * (Stream<a> * Unit))> =
-    let (source, marker) = state in
-    match Stdlib.Stream.next<a>(source) with
-    | None -> None
-    | Some(value) -> Some((fn(value), (source, marker)))
-
-let __closeStreamState<'a>(state: (Stream<a> * Unit)): Unit =
-    let (source, marker) = state in
-    Stdlib.Stream.close<a>(source)
+let __mapRead<'a, 'b>(source: Stream<a>, fn: a -> b): Bool -> Stdlib.Option.Option<(b * Stream<b>)> =
+    fun closing ->
+        if closing then
+            let _ = Stdlib.Stream.close<a>(source) in
+            None
+        else
+            match Stdlib.Stream.next<a>(source) with
+            | None -> None
+            | Some(pair) ->
+                let (value, rest) = pair in
+                Some((fn(value), Stdlib.Stream.__value<b>(Stdlib.Stream.__mapRead<a, b>(rest, fn))))
 
 let map<'a, 'b>(stream: Stream<a>, fn: a -> b): Stream<b> =
-    let step = fun state -> Stdlib.Stream.__mapStep<a, b>(state, fn) in
-    let dispose = fun state -> Stdlib.Stream.__closeStreamState<a>(state) in
-    Stdlib.Stream.__fromProducer((stream, ()), step, dispose)
+    Stdlib.Stream.__value<b>(Stdlib.Stream.__mapRead<a, b>(stream, fn))
 
-let __filterStep<'a>(state: (Stream<a> * Unit), predicate: a -> Bool): Stdlib.Option.Option<(a * (Stream<a> * Unit))> =
-    let (source, marker) = state in
+let __filterNext<'a>(source: Stream<a>, predicate: a -> Bool): Stdlib.Option.Option<(a * Stream<a>)> =
     match Stdlib.Stream.next<a>(source) with
     | None -> None
-    | Some(value) ->
-        if predicate(value) then Some((value, (source, marker)))
-        else Stdlib.Stream.__filterStep<a>(state, predicate)
+    | Some(pair) ->
+        let (value, rest) = pair in
+        if predicate(value) then Some((value, Stdlib.Stream.__value<a>(Stdlib.Stream.__filterRead<a>(rest, predicate))))
+        else Stdlib.Stream.__filterNext<a>(rest, predicate)
+
+let __filterRead<'a>(source: Stream<a>, predicate: a -> Bool): Bool -> Stdlib.Option.Option<(a * Stream<a>)> =
+    fun closing ->
+        if closing then
+            let _ = Stdlib.Stream.close<a>(source) in
+            None
+        else Stdlib.Stream.__filterNext<a>(source, predicate)
 
 let filter<'a>(stream: Stream<a>, predicate: a -> Bool): Stream<a> =
-    let step = fun state -> Stdlib.Stream.__filterStep<a>(state, predicate) in
-    let dispose = fun state -> Stdlib.Stream.__closeStreamState<a>(state) in
-    Stdlib.Stream.__fromProducer((stream, ()), step, dispose)
+    Stdlib.Stream.__value<a>(Stdlib.Stream.__filterRead<a>(stream, predicate))
 
-let __takeStep<'a>(state: (Stream<a> * Int)): Stdlib.Option.Option<(a * (Stream<a> * Int))> =
-    let (source, remaining) = state in
-    if remaining <= 0z then None
-    else
-        match Stdlib.Stream.next<a>(source) with
-        | None -> None
-        | Some(value) -> Some((value, (source, remaining - 1z)))
-
-let __closeTakeState<'a>(state: (Stream<a> * Int)): Unit =
-    let (source, remaining) = state in
-    Stdlib.Stream.close<a>(source)
+let __takeRead<'a>(source: Stream<a>, remaining: Int): Bool -> Stdlib.Option.Option<(a * Stream<a>)> =
+    fun closing ->
+        if closing then
+            let _ = Stdlib.Stream.close<a>(source) in
+            None
+        else if remaining <= 0z then None
+        else
+            match Stdlib.Stream.next<a>(source) with
+            | None -> None
+            | Some(pair) ->
+                let (value, rest) = pair in
+                Some((value, Stdlib.Stream.__value<a>(Stdlib.Stream.__takeRead<a>(rest, remaining - 1z))))
 
 let take<'a>(stream: Stream<a>, count: Int64): Stream<a> =
     let clamped = if count < 0 then 0z else Stdlib.Int.fromInt64(count) in
-    let step = fun state -> Stdlib.Stream.__takeStep<a>(state) in
-    let dispose = fun state -> Stdlib.Stream.__closeTakeState<a>(state) in
-    Stdlib.Stream.__fromProducer((stream, clamped), step, dispose)
+    Stdlib.Stream.__value<a>(Stdlib.Stream.__takeRead<a>(stream, clamped))
 
 let __closeAll<'a>(streams: List<Stream<a>>): Unit =
     match streams with
@@ -194,15 +283,22 @@ let __closeAll<'a>(streams: List<Stream<a>>): Unit =
         let _ = Stdlib.Stream.close<a>(head) in
         Stdlib.Stream.__closeAll<a>(tail)
 
-let __concatStep<'a>(streams: List<Stream<a>>): Stdlib.Option.Option<(a * List<Stream<a>>)> =
+let __concatNext<'a>(streams: List<Stream<a>>): Stdlib.Option.Option<(a * Stream<a>)> =
     match streams with
     | [] -> None
     | head :: tail ->
         match Stdlib.Stream.next<a>(head) with
-        | Some(value) -> Some((value, streams))
-        | None -> Stdlib.Stream.__concatStep<a>(tail)
+        | Some(pair) ->
+            let (value, rest) = pair in
+            Some((value, Stdlib.Stream.__value<a>(Stdlib.Stream.__concatRead<a>(Stdlib.List.prepend<Stream<a>>(tail, rest)))))
+        | None -> Stdlib.Stream.__concatNext<a>(tail)
+
+let __concatRead<'a>(streams: List<Stream<a>>): Bool -> Stdlib.Option.Option<(a * Stream<a>)> =
+    fun closing ->
+        if closing then
+            let _ = Stdlib.Stream.__closeAll<a>(streams) in
+            None
+        else Stdlib.Stream.__concatNext<a>(streams)
 
 let concat<'a>(streams: List<Stream<a>>): Stream<a> =
-    let step = fun remaining -> Stdlib.Stream.__concatStep<a>(remaining) in
-    let dispose = fun remaining -> Stdlib.Stream.__closeAll<a>(remaining) in
-    Stdlib.Stream.__fromProducer(streams, step, dispose)
+    Stdlib.Stream.__value<a>(Stdlib.Stream.__concatRead<a>(streams))

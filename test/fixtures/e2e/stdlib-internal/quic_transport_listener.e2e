@@ -30,10 +30,10 @@ let listenerClose () : Bool =
         | _ -> false in
       let retained = match owner.phase with | Closing closing -> closing.number == 1L && closing.reason == Stdlib.__QuicConnection.CloseReason.TransportCloseReason ((6L, 15L)) | _ -> false in
       let flushed = Stdlib.HttpServer.Quic.__flush context owner == Ok () in
-      retained && decoded && flushed && Stdlib.Stream.__cellGet<List<Blob>> outbox == [] && Stdlib.Stream.next socket.lifecycle == Some ()
+      retained && decoded && flushed && Stdlib.Stream.__cellGet<List<Blob>> outbox == [] && Stdlib.Stream.__pull socket.lifecycle == Some ()
     | _ -> false in
   Stdlib.__Datagram.close socket
-  let parentLive = Stdlib.Stream.next life == Some () in
+  let parentLive = Stdlib.Stream.__pull life == Some () in
   Stdlib.__Datagram.close parent
   valid && parentLive
 listenerClose () = true // leak_check, isolated=true

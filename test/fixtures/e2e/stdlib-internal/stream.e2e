@@ -13,26 +13,28 @@ let streamCountAndFree (counter: RawPtr): Int64 = let count = __raw_get<Int64> c
 let streamAbandon (counter: RawPtr): Unit = let stream = streamProbe counter ([1L, 2L]) in ()
 let streamIncrementCounter (counter: RawPtr): Unit = let count = __raw_get<Int64> counter 0L in __raw_write_word counter 0L (count + 1L)
 let streamCloseDuringStep (ptr: RawPtr) (counter: RawPtr) (_unit: Unit): Option<Int64> = let stream = __rawptr_to_stream<Int64> ptr in let _ = Stdlib.Stream.close stream in Some 1L
-let streamReentrantStep (ptr: RawPtr) (_unit: Unit): Option<Int64> = let stream = __rawptr_to_stream<Int64> ptr in Stdlib.Stream.next stream
+let streamReentrantStep (ptr: RawPtr) (_unit: Unit): Option<Int64> = let stream = __rawptr_to_stream<Int64> ptr in Stdlib.Stream.__pull stream
 let streamSyntheticHandle (counter: RawPtr) (closeDuringStep: Bool): Stream<Int64> = let ptr = __raw_alloc 32L in let nextFn = if closeDuringStep then (fun unit -> streamCloseDuringStep ptr counter unit) else (fun unit -> streamReentrantStep ptr unit) in let closeFn = fun _unit -> streamIncrementCounter counter in let _ = __raw_write_word ptr 0L 0L in let _ = __raw_slot_init<Unit -> Option<Int64>> ptr 8L nextFn in let _ = __raw_slot_init<Unit -> Unit> ptr 16L closeFn in let _ = __raw_write_word ptr 24L 0L in __rawptr_to_stream<Int64> ptr
 let streamAbandonTuple (counter: RawPtr): Unit = let value = (streamProbe counter ([1L]), 1L) in ()
 let streamAbandonRecord (counter: RawPtr): Unit = let value = StreamProbeRecord { stream = streamProbe counter ([1L]) } in ()
 let streamAbandonSum (counter: RawPtr): Unit = let value = StreamProbeCase (streamProbe counter ([1L])) in ()
 let streamAbandonList (counter: RawPtr): Unit = let value = [streamProbe counter ([1L])] in ()
 let streamAbandonDict (counter: RawPtr): Unit = let value = Stdlib.Dict.singleton "stream" (streamProbe counter ([1L])) in ()
-let streamAbandonClosure (counter: RawPtr): Unit = let stream = streamProbe counter ([1L]) in let value = fun _unit -> Stdlib.Stream.next stream in ()
+let streamAbandonClosure (counter: RawPtr): Unit = let stream = streamProbe counter ([1L]) in let value = fun _unit -> Stdlib.Stream.__pull stream in ()
+let streamTakeOne (counter: RawPtr): List<Int64> = let source = streamProbe counter ([1L, 2L, 3L]) in Stdlib.Stream.toList (Stdlib.Stream.take source 1L)
+let streamNestedTakeOne (counter: RawPtr): List<Int64> = let source = streamProbe counter ([1L, 2L, 3L, 4L]) in Stdlib.Stream.toList (Stdlib.Stream.take (Stdlib.Stream.filter (Stdlib.Stream.map source (fun value -> value + 1L)) (fun value -> value % 2L == 0L)) 1L)
 
 let stream = Stdlib.Stream.fromList ([1L, 2L]) in __raw_get<Int64> (__stream_to_rawptr<Int64> stream) 24L = stdout="1\n" stderr="" // stream constructor exposes one owning edge internally
 
 let counter = streamCounter () in let stream = streamProbe counter ([1L, 2L]) in let values = Stdlib.Stream.toList stream in streamCountAndFree counter = stdout="1\n" stderr="" // natural exhaustion disposes once
-let counter = streamCounter () in let stream = streamProbe counter ([]) in let value = Stdlib.Stream.next stream in streamCountAndFree counter = stdout="1\n" stderr="" // empty source disposes on first pull
+let counter = streamCounter () in let stream = streamProbe counter ([]) in let value = Stdlib.Stream.__pull stream in streamCountAndFree counter = stdout="1\n" stderr="" // empty source disposes on first pull
 let counter = streamCounter () in let stream = streamProbe counter ([1L, 2L]) in let _ = Stdlib.Stream.close stream in let _ = Stdlib.Stream.close stream in streamCountAndFree counter = stdout="1\n" stderr="" // repeated close is idempotent
 let counter = streamCounter () in let _ = streamAbandon counter in streamCountAndFree counter = stdout="1\n" stderr="" // partial-drain abandonment finalizes
-let counter = streamCounter () in let source = streamProbe counter ([1L, 2L, 3L]) in let taken = Stdlib.Stream.take source 1L in let values = Stdlib.Stream.toList taken in streamCountAndFree counter = stdout="1\n" stderr="" // early take closes its source
+let counter = streamCounter () in let _ = streamTakeOne counter in streamCountAndFree counter = stdout="1\n" stderr="" // an early take releases its source once nothing reads it
 let leftCounter = streamCounter () in let rightCounter = streamCounter () in let joined = Stdlib.Stream.concat ([streamProbe leftCounter ([1L]), streamProbe rightCounter ([2L])]) in let values = Stdlib.Stream.toList joined in let total = streamCountAndFree leftCounter + streamCountAndFree rightCounter in total = stdout="2\n" stderr="" // concat disposes each source at handoff/exhaustion
-let counter = streamCounter () in let source = streamProbe counter ([1L, 2L, 3L, 4L]) in let nested = Stdlib.Stream.take (Stdlib.Stream.filter (Stdlib.Stream.map source (fun value -> value + 1L)) (fun value -> value % 2L == 0L)) 1L in let values = Stdlib.Stream.toList nested in streamCountAndFree counter = stdout="1\n" stderr="" // nested early termination reaches the resource
-let counter = streamCounter () in let stream = streamSyntheticHandle counter true in let value = Stdlib.Stream.next stream in let count = streamCountAndFree counter in (value, count) = stdout="(None, 1)\n" stderr="" // close during advancement is deferred and suppresses the produced value
-let counter = streamCounter () in let stream = streamSyntheticHandle counter false in Stdlib.Stream.next stream = error="Uncaught exception: Stream.next cannot overlap or reenter an active pull" // overlapping/reentrant pull has one stable runtime error
+let counter = streamCounter () in let _ = streamNestedTakeOne counter in streamCountAndFree counter = stdout="1\n" stderr="" // nested early termination reaches the resource once nothing reads it
+let counter = streamCounter () in let stream = streamSyntheticHandle counter true in let value = Stdlib.Stream.__pull stream in let count = streamCountAndFree counter in (value, count) = stdout="(None, 1)\n" stderr="" // close during advancement is deferred and suppresses the produced value
+let counter = streamCounter () in let stream = streamSyntheticHandle counter false in Stdlib.Stream.__pull stream = error="Uncaught exception: Stream.next cannot overlap or reenter an active pull" // overlapping/reentrant pull has one stable runtime error
 let counter = streamCounter () in let _ = streamAbandonTuple counter in streamCountAndFree counter = stdout="1\n" stderr="" // tuple retains and releases a Stream root
 let counter = streamCounter () in let _ = streamAbandonRecord counter in streamCountAndFree counter = stdout="1\n" stderr="" // record retains and releases a Stream root
 let counter = streamCounter () in let _ = streamAbandonSum counter in streamCountAndFree counter = stdout="1\n" stderr="" // sum retains and releases a Stream root

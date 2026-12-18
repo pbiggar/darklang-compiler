@@ -126,7 +126,7 @@ let __write(context: Stdlib.__Http1Server.Context, owner: Stdlib.__Http1Server.O
       | Some(size) -> Stdlib.__Http1Server.__keep({ owner with phase = Stdlib.__Http1Server.Phase.Output({ output with offset = output.offset + size }) })
 
 let step(context: Stdlib.__Http1Server.Context, owner: Stdlib.__Http1Server.Owner, now: Int64): Stdlib.Result.Result<Stdlib.__Http1Server.Step, String> =
-  match Stdlib.Stream.next(owner.transport.lifecycle) with
+  match Stdlib.Stream.__pull(owner.transport.lifecycle) with
   | None -> Ok(Stdlib.__Http1Server.__close(owner))
   | Some(_) ->
     if now >= owner.deadline then

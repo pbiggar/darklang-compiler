@@ -13,25 +13,27 @@
 (let s = Stdlib.Stream.fromList<Int64> []
  Stdlib.Stream.next s) = Stdlib.Option.Option.None
 
-// next pulls head, leaves rest
+// next answers the head and the rest
 (let s = Stdlib.Stream.fromList [ 7L, 8L ]
- let first = Stdlib.Stream.next s
- let second = Stdlib.Stream.next s
- let third = Stdlib.Stream.next s
- [ first, second, third ]) = [ Stdlib.Option.Option.Some 7L
-                               Stdlib.Option.Option.Some 8L
-                               Stdlib.Option.Option.None ]
+ match Stdlib.Stream.next s with
+ | Some((first, rest)) -> (first, Stdlib.Stream.toList rest)
+ | None -> (0L, [])) = (7L, [ 8L ])
+
+// reading a stream does not change it
+(let s = Stdlib.Stream.fromList [ 1L, 2L, 3L ]
+ let first = Stdlib.Stream.toList s
+ (first, Stdlib.Stream.toList s)) = ([ 1L, 2L, 3L ], [ 1L, 2L, 3L ])
 
 // toBlob drains a Stream<UInt8> into a Blob
 (let s = Stdlib.Stream.fromList [ 104uy, 105uy ]
  let b = Stdlib.Stream.toBlob s
  Stdlib.Blob.toString b) = Stdlib.Result.Result.Ok "hi"
 
-// close is idempotent; subsequent next returns None
+// close on a stream with no source changes nothing
 (let s = Stdlib.Stream.fromList [ 1L, 2L ]
  let _ = Stdlib.Stream.close s
  let _ = Stdlib.Stream.close s
- Stdlib.Stream.next s) = Stdlib.Option.Option.None
+ Stdlib.Stream.toList s) = [ 1L, 2L ]
 
 
 // --- transforms ---

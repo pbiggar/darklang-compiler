@@ -369,7 +369,7 @@ let __beginClose(state: Stdlib.__QuicConnection.State, now: Int64, reason: Stdli
 // once from that state, then abort even if sending failed; never retry a nonce
 // from the pre-failure state hidden by an I/O error.
 let reject(state: Stdlib.__QuicConnection.State, code: Int64): Unit =
-  let _ = match Stdlib.Stream.next(state.transport.socket.lifecycle), Stdlib.__Network.monotonicMillis() with
+  let _ = match Stdlib.Stream.__pull(state.transport.socket.lifecycle), Stdlib.__Network.monotonicMillis() with
     | Some(), Ok(now) -> let _ = Stdlib.__QuicConnection.__beginClose(state, now, Stdlib.__QuicConnection.CloseReason.ApplicationCloseReason(code)) in ()
     | _, _ -> () in
   Stdlib.__QuicConnection.close(state)
@@ -378,7 +378,7 @@ let __reportFailure(failure: Stdlib.__QuicConnection.Failure): String =
   match failure with
   | OpaqueFailure(message) -> message
   | TransportFailure((state, kind, error)) ->
-    let _ = match Stdlib.Stream.next(state.transport.socket.lifecycle), Stdlib.__Network.monotonicMillis() with
+    let _ = match Stdlib.Stream.__pull(state.transport.socket.lifecycle), Stdlib.__Network.monotonicMillis() with
       | Some(), Ok(now) -> let _ = Stdlib.__QuicConnection.__beginClose(state, now, Stdlib.__QuicConnection.CloseReason.TransportCloseReason((error.code, kind))) in ()
       | _, _ -> () in
     Stdlib.__QuicConnection.close(state)
@@ -412,7 +412,7 @@ let __finishDrain(state: Stdlib.__QuicConnection.State, deadline: Int64, remaini
 // for three PTOs (at most thirty seconds). Every repeated close uses a fresh
 // packet number; disposing a child socket leaves its listener alive.
 let finishServer(state: Stdlib.__QuicConnection.State): Stdlib.__QuicConnection.Finished =
-  let result = match Stdlib.Stream.next(state.transport.socket.lifecycle), Stdlib.__Network.monotonicMillis() with
+  let result = match Stdlib.Stream.__pull(state.transport.socket.lifecycle), Stdlib.__Network.monotonicMillis() with
   | Some(), Ok(now) -> Stdlib.__QuicConnection.__finishDrain(state, now + 10000, 4096)
   | _, _ -> Ok(None) in
   Stdlib.__QuicConnection.close(state)
@@ -424,7 +424,7 @@ let finishServer(state: Stdlib.__QuicConnection.State): Stdlib.__QuicConnection.
 // data and close from the latest returned packet-number/key state, retaining
 // closing keys for the same bounded three-PTO interval as the server.
 let finishClient(state: Stdlib.__QuicConnection.State): Unit =
-  match Stdlib.Stream.next(state.transport.socket.lifecycle), Stdlib.__Network.monotonicMillis() with
+  match Stdlib.Stream.__pull(state.transport.socket.lifecycle), Stdlib.__Network.monotonicMillis() with
   | Some(), Ok(now) ->
     match Stdlib.__QuicConnection.__finishDrain(state, now, 0) with
     | Ok(Some(closing)) -> let _ = Stdlib.__QuicConnection.__closing(state, closing.deadline, closing.number, closing.lastSent, 256) in ()
