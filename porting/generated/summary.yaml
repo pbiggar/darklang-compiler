@@ -37,8 +37,8 @@ dispositions:
     run: 2173
   tests:
     blocked: 20
-    run: 1959
-    xfail: 2072
+    run: 1962
+    xfail: 2069
 reasons:
   packages:
     aot-type-error: 10
@@ -70,7 +70,7 @@ reasons:
     aot-name-error: 8
     aot-type-error: 130
     compiler-crash: 4
-    compiler-gap: 243
+    compiler-gap: 240
     compiler-leak: 2
     compiler-timeout: 1
     diagnostic-difference: 15
@@ -117,10 +117,10 @@ expected_failures:
       upstream/packages/darklang/tests/stdlib/string.dark: 3
   missing-support:
     phases:
-      compile: 1817
+      compile: 1814
       runtime: 70
     reasons:
-      compiler-gap: 238
+      compiler-gap: 235
       interpreter-fixture: 1
       test-counter: 6
       upstream-dependency: 1642
@@ -318,7 +318,7 @@ expected_failures:
       upstream/packages/darklang/tests/stdlib/http.dark: 4
       upstream/packages/darklang/tests/stdlib/httpclient.dark: 2
       upstream/packages/darklang/tests/stdlib/httpserver.dark: 1
-      upstream/packages/darklang/tests/stdlib/ints/bigInt.dark: 12
+      upstream/packages/darklang/tests/stdlib/ints/bigInt.dark: 9
       upstream/packages/darklang/tests/stdlib/ints/int128.dark: 4
       upstream/packages/darklang/tests/stdlib/ints/int64.dark: 2
       upstream/packages/darklang/tests/stdlib/ints/uint128.dark: 4
