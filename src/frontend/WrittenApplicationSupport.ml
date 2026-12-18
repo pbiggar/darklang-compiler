@@ -3,7 +3,6 @@
 
 module WT = WrittenTypes
 module C = CheckedAST
-open! C
 
 let bind = Result.bind
 let map = Result.map
@@ -188,60 +187,33 @@ let indirect checkExpression literal globals locals symbols expected range
                 (checkArgs symbols args
                    (List.map Option.some (take (List.length args) parameters)))
                 (fun (arguments, symbols) ->
-                  let targetId, symbols =
-                    WrittenCheckingState.allocateBinding "__partial_target"
-                      symbols
+                  let wanted = List.length parameters
+                  and given = List.length arguments in
+                  let message =
+                    match target with
+                    | C.FuncRef id | C.GenericFuncRef (id, _, _) -> (
+                        match
+                          C.functionName id
+                            (WrittenCheckingState.symbols symbols)
+                        with
+                        | Some name ->
+                            WrittenTypeSupport.tooFewArgumentsForFn name wanted
+                              given
+                        | None ->
+                            WrittenTypeSupport.tooFewArgumentsForLambda wanted
+                              given)
+                    | _ ->
+                        WrittenTypeSupport.tooFewArgumentsForLambda wanted given
                   in
-                  let captures, symbols =
-                    List.fold_left
-                      (fun (reversed, symbols) (index, (_, argument)) ->
-                        let id, symbols =
-                          WrittenCheckingState.allocateBinding
-                            ("__partial_capture_" ^ string_of_int index)
-                            symbols
-                        in
-                        ((id, argument) :: reversed, symbols))
-                      ([], symbols)
-                      (List.mapi (fun index value -> (index, value)) arguments)
+                  let typ =
+                    AST.TFunction
+                      (drop (List.length args) parameters, returnType)
                   in
-                  let captures = List.rev captures
-                  and remaining = drop (List.length args) parameters in
-                  let parameters, symbols =
-                    List.fold_left
-                      (fun (reversed, symbols) (index, typ) ->
-                        let id, symbols =
-                          WrittenCheckingState.allocateBinding
-                            ("__partial_arg_" ^ string_of_int index)
-                            symbols
-                        in
-                        let param : C.lambdaParameter =
-                          { pattern = C.LPVariable id; typ = C.checkedType typ }
-                        in
-                        ((id, param) :: reversed, symbols))
-                      ([], symbols)
-                      (List.mapi (fun index typ -> (index, typ)) remaining)
-                  in
-                  let parameters = List.rev parameters in
-                  let arguments =
-                    NonEmptyList.fromList
-                      (List.map (fun (id, _) -> C.Local id) captures
-                      @ List.map (fun (id, _) -> C.Local id) parameters)
-                  in
-                  let lambda =
-                    C.Lambda
-                      ( NonEmptyList.fromList (List.map snd parameters),
-                        Some (C.checkedType returnType),
-                        C.Apply (C.Local targetId, arguments) )
-                  in
-                  let partial =
-                    List.fold_right
-                      (fun (id, argument) body ->
-                        C.Let (C.LPVariable id, argument, body))
-                      captures lambda
-                  in
-                  literal expected symbols
-                    (AST.TFunction (remaining, returnType))
-                    (C.Let (C.LPVariable targetId, target, partial)))
+                  literal expected symbols typ
+                    (List.fold_right
+                       (fun argument rest -> C.Sequence (argument, rest))
+                       (target :: List.map snd arguments)
+                       (WrittenTypeSupport.raiseAsFunction message typ)))
           | AST.TFunction (parameters, returnType)
             when List.length parameters = List.length args ->
               bind

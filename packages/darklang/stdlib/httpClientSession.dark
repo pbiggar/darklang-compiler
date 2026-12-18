@@ -202,16 +202,16 @@ let __createState(initial: Stdlib.HttpClientSession.__State, trusted: Bool, root
       Stdlib.__HttpSessionBatch.requestMany(cell, lifecycle, trusted, roots, requests)
       |> Stdlib.Result.map(fun outcomes -> Stdlib.List.map(outcomes, fun outcome ->
         match Stdlib.List.getAt(requests, outcome.index) with
-        | Some(request) -> { outcome with response = Stdlib.Result.mapError(outcome.response, Stdlib.HttpClient.__withAuthority(request.url)) }
+        | Some(request) -> { outcome with response = Stdlib.Result.mapError(outcome.response, (fun rest -> Stdlib.HttpClient.__withAuthority(request.url, rest))) }
         | None -> outcome)),
     request = fun(method, url, headers, body) ->
       Stdlib.HttpClientSession.__request(cell, lifecycle, trusted, roots, method, url, headers, body)
-      |> Stdlib.Result.map(Stdlib.HttpClient.__response(url))
-      |> Stdlib.Result.mapError(Stdlib.HttpClient.__withAuthority(url)),
+      |> Stdlib.Result.map((fun rest -> Stdlib.HttpClient.__response(url, rest)))
+      |> Stdlib.Result.mapError((fun rest -> Stdlib.HttpClient.__withAuthority(url, rest))),
     stream = fun(method, url, headers, body) ->
       Stdlib.HttpClientSession.__stream(cell, lifecycle, trusted, roots, method, url, headers, body)
-      |> Stdlib.Result.map(Stdlib.HttpClient.__streamResponse(url))
-      |> Stdlib.Result.mapError(Stdlib.HttpClient.__withAuthority(url)),
+      |> Stdlib.Result.map((fun rest -> Stdlib.HttpClient.__streamResponse(url, rest)))
+      |> Stdlib.Result.mapError((fun rest -> Stdlib.HttpClient.__withAuthority(url, rest))),
     clear = fun _unit -> Stdlib.HttpClientSession.__clear(cell, lifecycle),
     close = fun _unit -> Stdlib.Stream.close(lifecycle) }
 

@@ -99,14 +99,14 @@ let receive(state: Stdlib.__QuicFlow.State, frame: Stdlib.__QuicApplication.Stre
     match channel.receive with
     | None -> Error(Stdlib.__QuicWire.protocol(5, "Peer sent data on a send-only QUIC stream"))
     | Some(previous) -> Stdlib.__QuicStreams.insert(previous, frame.offset, frame.bytes, frame.fin)
-        |> Stdlib.Result.andThen(Stdlib.__QuicFlow.__received(state, channel, previous)))
+        |> Stdlib.Result.andThen((fun rest -> Stdlib.__QuicFlow.__received(state, channel, previous, rest))))
 
 let reset(state: Stdlib.__QuicFlow.State, frame: Stdlib.__QuicApplication.Reset): Stdlib.Result.Result<Stdlib.__QuicFlow.State, Stdlib.__QuicWire.Failure> =
   Stdlib.__QuicFlow.__incoming(state, frame.id) |> Stdlib.Result.andThen(fun channel ->
     match channel.receive with
     | None -> Error(Stdlib.__QuicWire.protocol(5, "Peer reset a send-only QUIC stream"))
     | Some(previous) -> Stdlib.__QuicStreams.reset(previous, frame.finalSize, frame.code)
-        |> Stdlib.Result.andThen(Stdlib.__QuicFlow.__received(state, channel, previous)))
+        |> Stdlib.Result.andThen((fun rest -> Stdlib.__QuicFlow.__received(state, channel, previous, rest))))
 
 let write(state: Stdlib.__QuicFlow.State, id: Int64, bytes: Blob, fin: Bool): Stdlib.Result.Result<Stdlib.__QuicFlow.Write, String> =
   if Stdlib.Blob.__byteLength(bytes) > 900 then Error("QUIC write requires a bounded chunk")

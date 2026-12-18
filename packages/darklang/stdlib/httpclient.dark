@@ -350,7 +350,7 @@ let __requestWithAlternatives(trusted: Bool, roots: Stdlib.Option.Option<List<Bl
 
 let __request(trusted: Bool, roots: Stdlib.Option.Option<List<Blob>>, method: String, url: String, headers: List<(String * String)>, body: Blob): Stdlib.Result.Result<Stdlib.HttpClient.__Received, Stdlib.HttpClient.RequestError> =
   Stdlib.HttpClient.__requestWithAlternatives(trusted, roots, [], method, url, headers, body)
-  |> Stdlib.Result.mapError(Stdlib.HttpClient.__withAuthority(url))
+  |> Stdlib.Result.mapError((fun rest -> Stdlib.HttpClient.__withAuthority(url, rest)))
 
 let __requestTrusted(method: String, url: String, headers: List<(String * String)>, body: Blob): Stdlib.Result.Result<Stdlib.HttpClient.__Received, Stdlib.HttpClient.RequestError> =
   Stdlib.HttpClient.__request(true, None, method, url, headers, body)
@@ -664,7 +664,7 @@ let __streamWithAlternatives(trusted: Bool, roots: Stdlib.Option.Option<List<Blo
 
 let __stream(trusted: Bool, roots: Stdlib.Option.Option<List<Blob>>, method: String, url: String, headers: List<(String * String)>, body: Blob): Stdlib.Result.Result<Stdlib.HttpClient.__StreamReceived, Stdlib.HttpClient.RequestError> =
   Stdlib.HttpClient.__streamWithAlternatives(trusted, roots, [], method, url, headers, body)
-  |> Stdlib.Result.mapError(Stdlib.HttpClient.__withAuthority(url))
+  |> Stdlib.Result.mapError((fun rest -> Stdlib.HttpClient.__withAuthority(url, rest)))
 
 let __streamTrusted(method: String, url: String, headers: List<(String * String)>, body: Blob): Stdlib.Result.Result<Stdlib.HttpClient.__StreamReceived, Stdlib.HttpClient.RequestError> =
   Stdlib.HttpClient.__stream(true, None, method, url, headers, body)

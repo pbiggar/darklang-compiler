@@ -46,7 +46,7 @@ let events(request: Stdlib.__Http3Server.Request, events: List<Stdlib.__Http3Mes
     | ResponseHead(_) -> Error("Response event on HTTP/3 server request")))
 
 let __stopUpload(state: Stdlib.__Http3Server.State, id: Int64, code: Int64): Stdlib.Result.Result<Stdlib.__Http3Server.State, String> =
-  Stdlib.__QuicApplication.streamLimit(5, id, code) |> Stdlib.Result.andThen(Stdlib.__QuicConnection.__queue(state.wire.connection)) |> Stdlib.Result.map(fun connection -> { state with wire = { state.wire with connection = connection } })
+  Stdlib.__QuicApplication.streamLimit(5, id, code) |> Stdlib.Result.andThen((fun rest -> Stdlib.__QuicConnection.__queue(state.wire.connection, rest))) |> Stdlib.Result.map(fun connection -> { state with wire = { state.wire with connection = connection } })
 
 let cancel(state: Stdlib.__Http3Server.State, id: Int64, code: Int64): Stdlib.Result.Result<Stdlib.__Http3Server.State, String> =
   Stdlib.__Http3.__stopOutput(state.wire, id, code) |> Stdlib.Result.andThen(fun wire ->
@@ -151,13 +151,13 @@ let __retire(state: Stdlib.__Http3Server.State): Stdlib.Result.Result<Stdlib.__H
       else
         let count = if read.state.flow.local.streamsBidi >= 1024 then 1024 else read.state.flow.local.streamsBidi + 1 in
         let connection = Stdlib.__QuicConnection.__flow(read.state, { read.state.flow with local = { read.state.flow.local with streamsBidi = count } }) in
-        Stdlib.__QuicApplication.limit(18, count) |> Stdlib.Result.andThen(Stdlib.__QuicConnection.__queue(connection)) |> Stdlib.Result.map(fun connection -> { state with wire = { state.wire with connection = connection }, granted = state.granted @ [channel.id] }))))
+        Stdlib.__QuicApplication.limit(18, count) |> Stdlib.Result.andThen((fun rest -> Stdlib.__QuicConnection.__queue(connection, rest))) |> Stdlib.Result.map(fun connection -> { state with wire = { state.wire with connection = connection }, granted = state.granted @ [channel.id] }))))
 
 // Stop advertising new stream slots at the transport history bound. GOAWAY is
 // an exclusive request-ID boundary; retain its send until control credit exists.
 let goAway(state: Stdlib.__Http3Server.State): Stdlib.Result.Result<Stdlib.__Http3Server.State, String> =
   if state.goAwaySent || Stdlib.List.__lengthInt(state.seen) < 1024z then Ok(state)
-  else Stdlib.__QuicWire.integer(4096) |> Stdlib.Result.andThen(Stdlib.__Http3Wire.serialize(7)) |> Stdlib.Result.andThen(fun bytes ->
+  else Stdlib.__QuicWire.integer(4096) |> Stdlib.Result.andThen((fun rest -> Stdlib.__Http3Wire.serialize(7, rest))) |> Stdlib.Result.andThen(fun bytes ->
     if Stdlib.__Http3.sendCredit({ state.wire with stream = 3 }) < Stdlib.Blob.__byteLength(bytes) then Ok(state)
     else Stdlib.__QuicConnection.write(state.wire.connection, 3, bytes, false) |> Stdlib.Result.map(fun connection -> { state with wire = { state.wire with connection = connection }, goAwaySent = true }))
 

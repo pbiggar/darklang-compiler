@@ -7,6 +7,7 @@ type literalChecker =
   (WrittenTypeSupport.checkedExpression, string) result
 
 val checkNamed :
+  ?receiverValue:bool ->
   WrittenLambdaSupport.expressionChecker ->
   literalChecker ->
   WrittenTypeSupport.globals ->

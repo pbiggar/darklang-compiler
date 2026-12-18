@@ -155,7 +155,7 @@ let apply = fun f x -> f(x)
 in apply (fun x -> x * 2) 21  // 42
 ```
 
-### Partial Application
+### Functions Returning Functions
 ```dark
 let add = fun x -> fun y -> x + y
 in add(10)(32)  // 42

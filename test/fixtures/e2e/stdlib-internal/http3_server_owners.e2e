@@ -19,7 +19,7 @@ let fixture () : Stdlib.__Http3Server.State =
 let context () : Stdlib.__Http3Server.Context =
   Stdlib.__Http3Server.Context { config = { Stdlib.HttpServer.Config.defaults Stdlib.Net.Port.https with middleware = [] }, handler = fun request -> Stdlib.Http.responseWithText 200L (Stdlib.Blob.toString request.body |> Stdlib.Result.withDefault "invalid"), limit = 4L }
 let request (state: Stdlib.__Http3Server.State) (id: Int64) (body: String) (length: Int64) (finished: Bool) : Stdlib.Result.Result<Stdlib.__Http3Server.State, String> =
-  Stdlib.__Qpack.encode [(":method", "POST"), (":scheme", "https"), (":authority", "localhost"), (":path", "/echo"), ("content-length", Stdlib.Int64.toString length)] |> Stdlib.Result.andThen (Stdlib.__Http3Wire.serialize 1L) |> Stdlib.Result.andThen (fun headers ->
+  Stdlib.__Qpack.encode [(":method", "POST"), (":scheme", "https"), (":authority", "localhost"), (":path", "/echo"), ("content-length", Stdlib.Int64.toString length)] |> Stdlib.Result.andThen (fun rest -> Stdlib.__Http3Wire.serialize 1L rest) |> Stdlib.Result.andThen (fun headers ->
     Stdlib.__Http3Wire.serialize 0L (Stdlib.String.toBlob body) |> Stdlib.Result.andThen (fun data ->
       receiveFrame state.wire.connection.flow (Stdlib.__QuicApplication.StreamData { id = id, offset = 0L, bytes = Stdlib.Blob.concat [headers, data], fin = finished }) |> Stdlib.Result.map (fun flow -> { state with wire = { state.wire with connection = Stdlib.__QuicConnection.__flow state.wire.connection flow } })))
 let summary (state: Stdlib.__Http3Server.State) : List<(Int64 * String)> =
@@ -206,7 +206,7 @@ let malformedBatch (declared: Int64) (finished: Bool) : Stdlib.Result.Result<(Li
         let fields = [(":method", "GET"), (":scheme", "https"), (":authority", "localhost"), (":path", "/")] in
         let request = Stdlib.__Http3Connection.Request { method = "GET", fields = fields, body = Stdlib.Blob.empty } in
         let active = fun id -> Stdlib.__Http3Connection.Active { index = id / 4L, id = id, request = request, message = Stdlib.__Http3Message.create (Response false), head = None, bytes = Stdlib.Blob.empty, offset = 0L, position = 0L, blocks = [] } in
-        let response = fun length body -> Stdlib.__Qpack.encode [(":status", "200"), ("content-length", Stdlib.Int64.toString length)] |> Stdlib.Result.andThen (Stdlib.__Http3Wire.serialize 1L) |> Stdlib.Result.andThen (fun head ->
+        let response = fun length body -> Stdlib.__Qpack.encode [(":status", "200"), ("content-length", Stdlib.Int64.toString length)] |> Stdlib.Result.andThen (fun rest -> Stdlib.__Http3Wire.serialize 1L rest) |> Stdlib.Result.andThen (fun head ->
           Stdlib.__Http3Wire.serialize 0L (Stdlib.String.toBlob body) |> Stdlib.Result.map (fun data -> Stdlib.Blob.concat [head, data])) in
         Stdlib.__Http3.encodeHeaders wire 0L fields |> Stdlib.Result.andThen (fun encoded -> Stdlib.__Http3.write encoded.state encoded.bytes true) |> Stdlib.Result.andThen (fun wire ->
           Stdlib.__Http3.nextRequest wire 4L false 10000L |> Stdlib.Result.andThen (fun wire -> Stdlib.__Http3.encodeHeaders wire 4L fields) |> Stdlib.Result.andThen (fun encoded -> Stdlib.__Http3.write encoded.state encoded.bytes true)) |> Stdlib.Result.andThen (fun wire ->

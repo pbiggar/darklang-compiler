@@ -72,7 +72,8 @@ let makeCall id types args =
   if types = [] then C.Call (id, args)
   else C.TypeApp (id, C.checkedTypeArgs types, args)
 
-(* Supplied expressions run once, in order, when the partial is constructed. *)
+(* `p.method` names a method with `p` bound as its first argument: a lambda
+   taking the rest. *)
 let buildPartial id types remaining return arguments symbols =
   let captures, symbols =
     List.fold_left
@@ -120,6 +121,16 @@ let buildPartial id types remaining return arguments symbols =
       captures lambda,
     symbols )
 
+(* Dark has no partial application: the supplied arguments run, in order, and
+   then the call raises. *)
+let tooFewArguments name expected typ arguments =
+  List.fold_right
+    (fun argument rest -> C.Sequence (argument, rest))
+    arguments
+    (raiseAsFunction
+       (tooFewArgumentsForFn name expected (List.length arguments))
+       typ)
+
 (* A later use can fix a partial's remaining type arguments. Concrete bounds
    are checked now; the retained TypeApp checks every bound at specialization. *)
 let checkPartialBounds (globals : globals) symbols
@@ -147,8 +158,9 @@ let checkPartialBounds (globals : globals) symbols
               globals.bounds (name, args)))
     (Ok ()) signature.bounds
 
-let[@warning "-4"] checkNamed checkExpression checkedLiteral globals locals
-    symbols expected range (name : WT.qualifiedFnIdentifier) typeArgs args =
+let[@warning "-4"] checkNamed ?(receiverValue = false) checkExpression
+    checkedLiteral globals locals symbols expected range
+    (name : WT.qualifiedFnIdentifier) typeArgs args =
   let check symbols expected expr =
     checkExpression globals locals symbols expected expr
   in
@@ -539,7 +551,7 @@ let[@warning "-4"] checkNamed checkExpression checkedLiteral globals locals
                                             | [] ->
                                                 ( makeCall id typeArgs args,
                                                   symbols )
-                                            | remaining ->
+                                            | remaining when receiverValue ->
                                                 buildPartial id typeArgs
                                                   (List.map
                                                      (Types.applySubst
@@ -549,6 +561,22 @@ let[@warning "-4"] checkNamed checkExpression checkedLiteral globals locals
                                                      signature.return)
                                                   (NonEmptyList.toList args)
                                                   symbols
+                                            | _ ->
+                                                ( tooFewArguments
+                                                    (Option.value
+                                                       (functionName globals
+                                                          (qualifiedFnName name))
+                                                       ~default:
+                                                         (String.concat "."
+                                                            (qualifiedFnName
+                                                               name)))
+                                                    (List.length
+                                                       signature.parameters)
+                                                    (Types.applySubst
+                                                       substitution
+                                                       applicationReturn)
+                                                    (NonEmptyList.toList args),
+                                                  symbols )
                                           in
                                           checkedLiteral expected symbols
                                             returnType call))))))

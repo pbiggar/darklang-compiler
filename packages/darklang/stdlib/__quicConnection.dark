@@ -107,13 +107,13 @@ let __frame(state: Stdlib.__QuicConnection.State, frame: Stdlib.__QuicApplicatio
     if close.code != 256 then Error(Stdlib.__QuicWire.Failure.LocalFailure("Peer closed HTTP/3 with an application error"))
     else Ok(Stdlib.__QuicConnection.__copy(state, state.space, state.flow, state.receiveKeys, state.sending, state.ids,
       { state.meta with handshake = None, closed = Some(close.code) }))
-  | Stream(stream) -> Stdlib.__QuicFlow.receive(state.flow, stream) |> Stdlib.Result.map(Stdlib.__QuicConnection.__flow(state))
-  | ResetStream(reset) -> Stdlib.__QuicFlow.reset(state.flow, reset) |> Stdlib.Result.map(Stdlib.__QuicConnection.__flow(state))
+  | Stream(stream) -> Stdlib.__QuicFlow.receive(state.flow, stream) |> Stdlib.Result.map((fun rest -> Stdlib.__QuicConnection.__flow(state, rest)))
+  | ResetStream(reset) -> Stdlib.__QuicFlow.reset(state.flow, reset) |> Stdlib.Result.map((fun rest -> Stdlib.__QuicConnection.__flow(state, rest)))
   | StopSending(stop) -> Stdlib.__QuicFlow.stop(state.flow, stop) |> Stdlib.Result.andThen(fun stopped -> Stdlib.__QuicConnection.__queue(Stdlib.__QuicConnection.__flow(state, stopped.state), stopped.frames) |> Stdlib.Result.mapError(Stdlib.__QuicWire.localFailure))
-  | MaxData(credit) -> Stdlib.__QuicFlow.maxData(state.flow, credit) |> Stdlib.Result.mapError(Stdlib.__QuicWire.localFailure) |> Stdlib.Result.map(Stdlib.__QuicConnection.__flow(state))
-  | MaxStreamData(credit) -> Stdlib.__QuicFlow.maxStreamData(state.flow, credit) |> Stdlib.Result.map(Stdlib.__QuicConnection.__flow(state))
-  | MaxStreamsBidi(count) -> Stdlib.__QuicFlow.maxStreams(state.flow, false, count) |> Stdlib.Result.map(Stdlib.__QuicConnection.__flow(state))
-  | MaxStreamsUni(count) -> Stdlib.__QuicFlow.maxStreams(state.flow, true, count) |> Stdlib.Result.map(Stdlib.__QuicConnection.__flow(state))
+  | MaxData(credit) -> Stdlib.__QuicFlow.maxData(state.flow, credit) |> Stdlib.Result.mapError(Stdlib.__QuicWire.localFailure) |> Stdlib.Result.map((fun rest -> Stdlib.__QuicConnection.__flow(state, rest)))
+  | MaxStreamData(credit) -> Stdlib.__QuicFlow.maxStreamData(state.flow, credit) |> Stdlib.Result.map((fun rest -> Stdlib.__QuicConnection.__flow(state, rest)))
+  | MaxStreamsBidi(count) -> Stdlib.__QuicFlow.maxStreams(state.flow, false, count) |> Stdlib.Result.map((fun rest -> Stdlib.__QuicConnection.__flow(state, rest)))
+  | MaxStreamsUni(count) -> Stdlib.__QuicFlow.maxStreams(state.flow, true, count) |> Stdlib.Result.map((fun rest -> Stdlib.__QuicConnection.__flow(state, rest)))
   | NewConnectionId(id) -> Stdlib.__QuicConnection.__newId(state, id) |> Stdlib.Result.mapError(Stdlib.__QuicWire.localFailure)
   | RetireConnectionId(_) -> Error(Stdlib.__QuicWire.protocol(10, "Peer retired an unissued or currently addressed QUIC connection ID"))
   | PathChallenge(challenge) -> Stdlib.__QuicApplication.pathResponse(challenge) |> Stdlib.Result.mapError(Stdlib.__QuicWire.localFailure) |> Stdlib.Result.andThen(fun bytes -> Stdlib.__QuicConnection.__queue(state, bytes) |> Stdlib.Result.mapError(Stdlib.__QuicWire.localFailure))
@@ -162,7 +162,7 @@ let __application(state: Stdlib.__QuicConnection.State, packet: Stdlib.__QuicPac
         // can be the first packet in a new phase. The close must use that phase.
         let authenticated = Stdlib.__QuicConnection.__copy(state, state.space, state.flow, opened.state, sending, state.ids, { state.meta with idle = Stdlib.__QuicIdle.received(state.meta.idle, now) }) in
         Stdlib.__QuicApplication.parse(state.flow.role == Stdlib.__QuicFlow.Role.Client, opened.packet.payload)
-          |> Stdlib.Result.mapError(Stdlib.__QuicConnection.__decodeFailure(authenticated))
+          |> Stdlib.Result.mapError((fun rest -> Stdlib.__QuicConnection.__decodeFailure(authenticated, rest)))
           |> Stdlib.Result.andThen(fun frames ->
             let eliciting = Stdlib.List.any(frames, fun frame -> match frame.frame with | Handshake(Padding(_)) -> false | Handshake(Ack(_)) -> false | Handshake(Close(_)) -> false | ApplicationClose(_) -> false | _ -> true) in
             Stdlib.__QuicSpace.receive(authenticated.space, opened.packet.number, eliciting) |> Stdlib.Result.mapError(Stdlib.__QuicConnection.__opaque) |> Stdlib.Result.andThen(fun receipt ->
@@ -238,7 +238,7 @@ let __shutdown(state: Stdlib.__QuicConnection.State): Stdlib.Result.Result<Unit,
     | Error(_) -> Error("QUIC server shutdown check failed")
 
 let openStream(state: Stdlib.__QuicConnection.State, id: Int64): Stdlib.Result.Result<Stdlib.__QuicConnection.State, String> =
-  Stdlib.__QuicFlow.openStream(state.flow, id) |> Stdlib.Result.map(Stdlib.__QuicConnection.__flow(state))
+  Stdlib.__QuicFlow.openStream(state.flow, id) |> Stdlib.Result.map((fun rest -> Stdlib.__QuicConnection.__flow(state, rest)))
 
 let write(state: Stdlib.__QuicConnection.State, id: Int64, bytes: Blob, fin: Bool): Stdlib.Result.Result<Stdlib.__QuicConnection.State, String> =
   Stdlib.__QuicFlow.write(state.flow, id, bytes, fin) |> Stdlib.Result.andThen(fun written ->

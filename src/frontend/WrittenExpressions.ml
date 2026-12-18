@@ -334,8 +334,9 @@ let rec checkExpression (globals : globals) locals symbols expected expression =
                 (function
                   | None -> Error original
                   | Some traitName ->
-                      WrittenCallSupport.checkNamed checkExpression
-                        checkedLiteral globals locals symbols expected range
+                      WrittenCallSupport.checkNamed ~receiverValue:true
+                        checkExpression checkedLiteral globals locals symbols
+                        expected range
                         (WrittenTraitSupport.namedMethod range traitName name)
                         [] [ record ])))
   | WT.ERecordUpdate (_, record, updates, _, _, _) ->

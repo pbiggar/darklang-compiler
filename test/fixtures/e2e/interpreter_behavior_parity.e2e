@@ -22,8 +22,8 @@ let sameLambda = fun x -> x in sameLambda == sameLambda = stdout="true\n"
 [fun x -> x] == [fun x -> x] = stdout="false\n"
 let sameCompoundLambda = fun x -> x in (sameCompoundLambda, [sameCompoundLambda]) == (sameCompoundLambda, [sameCompoundLambda]) = stdout="true\n"
 let parityAdd (left: Int64) (right: Int64): Int64 = left + right
-parityAdd 1L == parityAdd 1L = stdout="true\n"
-parityAdd 1L == parityAdd 2L = stdout="false\n"
+parityAdd 1L == parityAdd 1L = error="parityAdd expects 2 arguments, but got 1 argument; to supply the rest later, write a lambda"
+parityAdd 1L == parityAdd 2L = error="parityAdd expects 2 arguments, but got 1 argument; to supply the rest later, write a lambda"
 
 // Shared numeric operators report both actual operand types.
 5L + true = compileerror="Expected TInt64, got TBool"
@@ -50,5 +50,5 @@ RenderValue ((7L, "seven")) = stdout="RenderEnum<Int64>.RenderValue((7, \"seven\
 
 let renderedNamedFunction (x: Int64): Int64 = x
 renderedNamedFunction = stdout="renderedNamedFunction\n"
-parityAdd 1L = stdout="parityAdd\n"
+parityAdd 1L = error="parityAdd expects 2 arguments, but got 1 argument; to supply the rest later, write a lambda"
 (fun x -> x) = stdout="(lambda)\n"

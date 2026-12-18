@@ -63,7 +63,7 @@ let __bootstrap(state: Stdlib.HttpServer.Quic.__Bootstrap, now: Int64): Stdlib.R
       else
         let bytes =
           if state.index == 0 then
-            Stdlib.__Http3Wire.settingsWithQpack(4096, 1) |> Stdlib.Result.andThen(Stdlib.__Http3Wire.serialize(4)) |> Stdlib.Result.map(fun settings -> Stdlib.Blob.concat([Stdlib.Blob.__fromInt64List([0]), settings]))
+            Stdlib.__Http3Wire.settingsWithQpack(4096, 1) |> Stdlib.Result.andThen((fun rest -> Stdlib.__Http3Wire.serialize(4, rest))) |> Stdlib.Result.map(fun settings -> Stdlib.Blob.concat([Stdlib.Blob.__fromInt64List([0]), settings]))
           else Ok(Stdlib.Blob.__fromInt64List([if state.index == 1 then 2 else 3])) in
         bytes |> Stdlib.Result.andThen(fun bytes ->
           let id = 3 + state.index * 4 in

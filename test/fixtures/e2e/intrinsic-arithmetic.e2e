@@ -7,7 +7,7 @@ Stdlib.Int64.divide 21L 3L = 21L / 3L
 let operation = Stdlib.Int64.add in operation 2L 3L = 5L
 let operation = Stdlib.Int64.divide in operation 21L 3L = 7L
 let operation = Stdlib.Int64.divide in operation 1L 0L = error="Cannot divide by 0"
-Stdlib.List.map [1L, 2L, 3L] (Stdlib.Int64.add 4L) = [5L, 6L, 7L]
+Stdlib.List.map [1L, 2L, 3L] (fun x -> Stdlib.Int64.add 4L x) = [5L, 6L, 7L]
 let operation = Stdlib.Int8.add in operation 120y 10y = 120y + 10y
 let operation = Stdlib.Int16.subtract in operation 9s16 4s16 = 9s16 - 4s16
 let operation = Stdlib.Int32.multiply in operation 6l 7l = 6l * 7l

@@ -635,3 +635,37 @@ let[@warning "-4"] convertStructuralRecord globals targetType actualType
             ^ StructuralFormat.semanticType target)
   in
   convert targetType actualType expression symbols
+
+let argumentCount count =
+  string_of_int count ^ if count = 1 then " argument" else " arguments"
+
+let tooFewArgumentsForFn name expected actual =
+  name ^ " expects " ^ argumentCount expected ^ ", but got "
+  ^ argumentCount actual ^ "; to supply the rest later, write a lambda"
+
+let tooFewArgumentsForLambda expected actual =
+  "Lambda expects " ^ argumentCount expected ^ ", but got "
+  ^ argumentCount actual
+  ^
+  if actual = 1 then
+    "; a tuple is one argument, taken apart with `fun((a, b)) -> ...`"
+  else ""
+
+(* The raise comes first; the lambda after it is never reached and only keeps
+   the expression's lowered type a function, so a later call still lowers. *)
+let[@warning "-4"] raiseAsFunction message typ =
+  match typ with
+  | AST.TFunction (parameter :: parameters, return) ->
+      let wildcard typ =
+        {
+          CheckedAST.pattern = CheckedAST.LPWildcard;
+          typ = CheckedAST.checkedType typ;
+        }
+      in
+      CheckedAST.Sequence
+        ( CheckedAST.RuntimeError message,
+          CheckedAST.Lambda
+            ( NonEmptyList.fromList (List.map wildcard (parameter :: parameters)),
+              Some (CheckedAST.checkedType return),
+              CheckedAST.RuntimeError message ) )
+  | _ -> CheckedAST.RuntimeError message

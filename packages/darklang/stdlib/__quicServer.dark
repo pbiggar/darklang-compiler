@@ -20,7 +20,7 @@ let __parameters(source: Blob, original: Blob): Stdlib.Result.Result<Blob, Strin
   let values = [(1, 30000), (3, 1200), (4, local.data), (5, local.bidiLocal), (6, local.bidiRemote), (7, local.uni), (8, local.streamsBidi), (9, local.streamsUni), (10, 0), (11, 0), (14, 2)] in
   Stdlib.List.fold(values, Ok([]), fun(result, pair) -> result |> Stdlib.Result.andThen(fun chunks ->
     let (id, value) = pair in
-    Stdlib.__QuicWire.integer(value) |> Stdlib.Result.andThen(Stdlib.__QuicClient.__parameter(id)) |> Stdlib.Result.map(fun bytes -> Stdlib.List.push(chunks, bytes))))
+    Stdlib.__QuicWire.integer(value) |> Stdlib.Result.andThen((fun rest -> Stdlib.__QuicClient.__parameter(id, rest))) |> Stdlib.Result.map(fun bytes -> Stdlib.List.push(chunks, bytes))))
     |> Stdlib.Result.andThen(fun chunks ->
       match Stdlib.__QuicClient.__parameter(0, original), Stdlib.__QuicClient.__parameter(15, source), Stdlib.__QuicClient.__parameter(16, source), Stdlib.__QuicClient.__parameter(12, Stdlib.Blob.empty) with
       | Ok(original), Ok(source), Ok(retry), Ok(migration) -> Ok(Stdlib.Blob.concat(Stdlib.List.concat(Stdlib.List.reverse(chunks), [original, source, retry, migration])))
@@ -31,7 +31,7 @@ let __queueCrypto(space: Stdlib.__QuicSpace.State, bytes: Blob, base: Int64, off
   if offset == length then Ok(space)
   else
     let size = if length - offset > 900 then 900 else length - offset in
-    Stdlib.__QuicFrames.crypto(base + offset, Stdlib.__Http2Wire.__slice(bytes, offset, size)) |> Stdlib.Result.andThen(Stdlib.__QuicSpace.queue(space))
+    Stdlib.__QuicFrames.crypto(base + offset, Stdlib.__Http2Wire.__slice(bytes, offset, size)) |> Stdlib.Result.andThen((fun rest -> Stdlib.__QuicSpace.queue(space, rest)))
       |> Stdlib.Result.andThen(fun next -> Stdlib.__QuicServer.__queueCrypto(next, bytes, base, offset + size))
 
 let __bounded(space: Stdlib.__QuicSpace.State, opened: Stdlib.__QuicCrypto.Opened, now: Int64, limit: Int64): Stdlib.Result.Result<Stdlib.__QuicSpace.State, String> =

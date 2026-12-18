@@ -77,7 +77,7 @@ let __head(transport: Stdlib.__HttpTransport.Transport, work: Stdlib.__Http2Conn
       Stdlib.__Http2Connection.__admit(transport, work) |> Stdlib.Result.andThen(fun work ->
         Stdlib.__Http2Connection.__sendRound(transport, work.active, Stdlib.__Http2Connection.Round { work = work, progressed = false }) |> Stdlib.Result.andThen(fun round ->
           let received = if round.progressed then Stdlib.__Http2Connection.__poll(transport, round.work) |> Stdlib.Result.map(fun round -> round.work) else Stdlib.__Http2Connection.__receive(transport, round.work) in
-          received |> Stdlib.Result.andThen(Stdlib.__Http2Pool.__head(transport))))
+          received |> Stdlib.Result.andThen((fun rest -> Stdlib.__Http2Pool.__head(transport, rest)))))
   | _ -> Builtin.crash("Multiple outcomes in lazy HTTP/2 exchange")
 
 // Publish every frame, including terminal trailers or an empty terminal DATA

@@ -149,3 +149,11 @@ val convertStructuralRecord :
   (CheckedAST.expr * WrittenCheckingState.t, string) result
 
 val dictKeyAdmissibleType : globals -> AST.semanticType -> bool
+
+(* Dark has no partial application: a call given too few arguments raises when
+   it runs. These are the interpreter's messages for it. *)
+val tooFewArgumentsForFn : string -> int -> int -> string
+val tooFewArgumentsForLambda : int -> int -> string
+
+(* An expression of type [typ] that raises [message]. *)
+val raiseAsFunction : string -> AST.semanticType -> CheckedAST.expr

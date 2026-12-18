@@ -1,4 +1,4 @@
-(* Contextual lambda inference and currying from WrittenLambdaSupport.ml. *)
+(* Contextual lambda inference from WrittenLambdaSupport.ml. *)
 open WrittenTypeSupport
 module WT = WrittenTypes
 module C = CheckedAST
@@ -44,13 +44,30 @@ let[@warning "-4"] check checkExpression (globals : globals) locals symbols
             (fun index _ -> index >= List.length argumentTypes)
             patterns
         in
-        check symbols expected
-          (WT.ELambda
-             ( range,
-               outer,
-               WT.ELambda (range, inner, body, keywordFun, symbolArrow),
-               keywordFun,
-               symbolArrow ))
+        (* Called with fewer arguments than it takes, it raises. The rest
+           are still checked, so the lambda's type is what it was written as. *)
+        Result.map
+          (function
+            | ( (AST.TFunction (_, inner) as typ),
+                C.Lambda (parameters, returnType, _),
+                symbols ) ->
+                ( typ,
+                  C.Lambda
+                    ( parameters,
+                      returnType,
+                      raiseAsFunction
+                        (tooFewArgumentsForLambda (List.length patterns)
+                           (List.length argumentTypes))
+                        inner ),
+                  symbols )
+            | _ -> Crash.crash "A checked lambda is not a lambda")
+          (check symbols expected
+             (WT.ELambda
+                ( range,
+                  outer,
+                  WT.ELambda (range, inner, body, keywordFun, symbolArrow),
+                  keywordFun,
+                  symbolArrow )))
     | _ -> (
         let lambdaExpected =
           match expected with

@@ -4641,7 +4641,6 @@ packages/darklang/tests/language/aliases.dark	Darklang.Language.Tests.Aliases.En
 packages/darklang/tests/language/aliases.dark	Darklang.Language.Tests.Aliases.EnumWithTypeArgsDifferentName.wrongPayloadARaises	xfail compile: "Expected TInt64, got TString" class=aot-rejection reason=aot-type-error
 packages/darklang/tests/language/aliases.dark	Darklang.Language.Tests.Aliases.EnumWithTypeArgsDifferentName.wrongPayloadBRaises	xfail compile: "Expected TString, got TInt64" class=aot-rejection reason=aot-type-error
 packages/darklang/tests/language/apply.dark	Darklang.Language.Tests.Apply.bytesValueIsNotCallable	error-message compile: "Expression is not callable" reason=diagnostic-difference
-packages/darklang/tests/language/apply.dark	Darklang.Language.Tests.Apply.callbackGivenTooFewArguments	blocked: compiler-gap diagnostic="Expected compilation error but compilation succeeded"
 packages/darklang/tests/language/apply.dark	Darklang.Language.Tests.Apply.shouldReturnStringButDoesNot	blocked: aot-type-error diagnostic="Darklang.Language.Tests.Apply.shouldReturnStringButDoesNot: Expected TString, got TInt64"
 packages/darklang/tests/language/apply.dark	Darklang.Language.Tests.Apply.derrorFn	blocked: aot-type-error diagnostic="Darklang.Language.Tests.Apply.derrorFn: Expected TString, got TInt64"
 packages/darklang/tests/language/apply.dark	Darklang.Language.Tests.Apply.InferFromParts.aRecordMismatchRaises	xfail compile: "Expected TInt64, got TString" class=aot-rejection reason=aot-type-error
@@ -4660,7 +4659,6 @@ packages/darklang/tests/language/apply.dark	Darklang.Language.Tests.Apply.Invali
 packages/darklang/tests/language/apply.dark	Darklang.Language.Tests.Apply.InvalidFnCalls.wrongTypedReturnRaises	xfail compile: "Expected TString, got TInt64" class=aot-rejection reason=aot-type-error
 packages/darklang/tests/language/apply.dark	Darklang.Language.Tests.Apply.InvalidFnCalls.typeArgErrorComesFirst	xfail compile: "Function 'fnWithTypeArgAndOneParam' expects 1 type arguments" class=aot-rejection reason=aot-arity-error
 packages/darklang/tests/language/apply.dark	Darklang.Language.Tests.Apply.InvalidFnCalls.runtimeErrorPropagates	xfail compile: "Unknown function or value 'derrorFn'" class=missing-support reason=upstream-dependency
-packages/darklang/tests/language/apply.dark	Darklang.Language.Tests.Apply.GenericTypeArgsAreOK.tooFewArguments	blocked: compiler-gap diagnostic="Expected compilation error but compilation succeeded"
 packages/darklang/tests/language/apply.dark	Darklang.Language.Tests.Apply.aTupleThatDoesNotFitRaises	xfail compile: "Expected TSum (\"Darklang.Language.Tests.Apply.ArgMode\", []), got TInt64" class=aot-rejection reason=aot-type-error
 packages/darklang/tests/language/apply.dark	Darklang.Language.Tests.Apply.aListOfTuplesThatDoesNotFitRaises	xfail compile: "Expected TSum (\"Darklang.Language.Tests.Apply.ArgMode\", []), got TInt64" class=aot-rejection reason=aot-type-error
 packages/darklang/tests/language/apply.dark	Darklang.Language.Tests.Apply.anOptionThatDoesNotFitRaises	xfail compile: "Expected TSum (\"Darklang.Language.Tests.Apply.ArgMode\", []), got TInt64" class=aot-rejection reason=aot-type-error
@@ -4828,7 +4826,6 @@ packages/darklang/tests/language/operators.dark	Darklang.Language.Tests.Operator
 packages/darklang/tests/language/operators.dark	Darklang.Language.Tests.Operators.floatBitwiseNotRaises	xfail compile: "Unary operator is unavailable for TFloat64" class=aot-rejection reason=aot-type-error
 packages/darklang/tests/language/operators.dark	Darklang.Language.Tests.Operators.mixedBitwiseWidthsRaises	xfail compile: "Expected TInt64, got TInt8" class=aot-rejection reason=aot-type-error
 packages/darklang/tests/language/operators.dark	Darklang.Language.Tests.Operators.mixedShiftWidthsRaises	xfail compile: "Expected TInt64, got TInt" class=aot-rejection reason=aot-type-error
-packages/darklang/tests/language/pipe.dark	Darklang.Language.Tests.Pipe.pipeIntoTwoParameterLambdaRaises	blocked: compiler-gap diagnostic="Expected compilation error but compilation succeeded"
 packages/darklang/tests/language/pipe.dark	Darklang.Language.Tests.Pipe.nonFunctionStageRaises	xfail compile: "Expression is not callable" class=missing-support reason=compiler-gap
 packages/darklang/tests/language/records.dark	Darklang.Language.Tests.Records.InvalidCols.duplicateFieldRaises	xfail compile: "Duplicate record field 'col1'" class=aot-rejection reason=aot-invalid-field
 packages/darklang/tests/language/records.dark	Darklang.Language.Tests.Records.InvalidCols.duplicateOfALaterNameRaises	xfail compile: "Duplicate record field 'col2'" class=missing-support reason=compiler-gap

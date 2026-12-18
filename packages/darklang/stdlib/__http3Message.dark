@@ -133,7 +133,7 @@ let __events(table: Stdlib.__QpackDecoder.State, id: Int64, state: Stdlib.__Http
       if kind != 1 then Stdlib.__Http3Message.__events(table, id, state, rest, events, feedback)
       else
         let bytes = Stdlib.Blob.concat(Stdlib.List.reverse(state.headers)) in
-        match Stdlib.__QpackDecoder.decode(table, bytes) |> Stdlib.Result.mapError(Stdlib.__Http3Wire.connectionFailure(512)) with
+        match Stdlib.__QpackDecoder.decode(table, bytes) |> Stdlib.Result.mapError((fun rest -> Stdlib.__Http3Wire.connectionFailure(512, rest))) with
         | Error(message) -> Error(message)
         | Ok(Blocked(prefix)) ->
           let waiting = Stdlib.__Http3Message.Waiting { bytes = bytes, prefix = prefix } in
@@ -147,7 +147,7 @@ let resume(table: Stdlib.__QpackDecoder.State, id: Int64, state: Stdlib.__Http3M
   match state.waiting with
   | None -> Ok(Stdlib.__Http3Message.Received { state = state, events = [], feedback = Stdlib.Blob.empty })
   | Some(waiting) ->
-    Stdlib.__QpackDecoder.decodeReady(table, waiting.bytes, waiting.prefix) |> Stdlib.Result.mapError(Stdlib.__Http3Wire.connectionFailure(512)) |> Stdlib.Result.andThen(fun section ->
+    Stdlib.__QpackDecoder.decodeReady(table, waiting.bytes, waiting.prefix) |> Stdlib.Result.mapError((fun rest -> Stdlib.__Http3Wire.connectionFailure(512, rest))) |> Stdlib.Result.andThen(fun section ->
       match section with
       | Blocked(_) -> Ok(Stdlib.__Http3Message.Received { state = state, events = [], feedback = Stdlib.Blob.empty })
       | Decoded(fields) -> Stdlib.__Http3Message.__decodedHeaders(state, fields.fields) |> Stdlib.Result.andThen(fun parsed ->
@@ -162,7 +162,7 @@ let feedWithTable(table: Stdlib.__QpackDecoder.State, id: Int64, state: Stdlib._
         |> Stdlib.Result.map(fun next -> { next with events = resumed.events @ next.events, feedback = Stdlib.Blob.concat([resumed.feedback, next.feedback]) })))
 
 let feed(state: Stdlib.__Http3Message.State, data: Blob): Stdlib.Result.Result<Stdlib.__Http3Message.Received, Stdlib.__Http3Wire.Failure> =
-  Stdlib.__QpackDecoder.create(0) |> Stdlib.Result.mapError(Stdlib.__Http3Wire.connectionFailure(512)) |> Stdlib.Result.andThen(fun table -> Stdlib.__Http3Message.feedWithTable(table, 0, state, data))
+  Stdlib.__QpackDecoder.create(0) |> Stdlib.Result.mapError((fun rest -> Stdlib.__Http3Wire.connectionFailure(512, rest))) |> Stdlib.Result.andThen(fun table -> Stdlib.__Http3Message.feedWithTable(table, 0, state, data))
 
 let finish(state: Stdlib.__Http3Message.State): Stdlib.Result.Result<Unit, Stdlib.__Http3Wire.Failure> =
   if Stdlib.Option.isSome(state.waiting) then Error(Stdlib.__Http3Wire.Failure { scope = Stream, code = 270, message = "HTTP/3 headers are blocked" })
