@@ -111,8 +111,8 @@ let builtin checkExpression literal globals locals symbols expected name
 let take count list = List.filteri (fun index _ -> index < count) list
 let drop count list = List.filteri (fun index _ -> index >= count) list
 
-let indirect checkExpression literal globals locals symbols expected range
-    target typeArgs args =
+let indirect checkExpression literal (globals : WrittenTypeSupport.globals)
+    locals symbols expected range target typeArgs args =
   let check = checkExpression globals locals in
   let checkArgs symbols args types =
     List.fold_left
@@ -179,7 +179,18 @@ let indirect checkExpression literal globals locals symbols expected range
               | _ -> Error "An indirect call requires at least one argument"))
   | _ when typeArgs <> [] -> Error "Type arguments require a named function"
   | _ ->
+      let apply symbols target parameters returnType =
+        bind
+          (checkArgs symbols args (List.map Option.some parameters))
+          (fun (arguments, symbols) ->
+            match NonEmptyList.tryFromList (List.map snd arguments) with
+            | Some arguments ->
+                literal expected symbols returnType
+                  (C.Apply (target, arguments))
+            | None -> Error "An indirect call requires at least one argument")
+      in
       bind (check symbols None target) (fun (targetType, target, symbols) ->
+          let targetType = WrittenCheckingState.resolve symbols targetType in
           match targetType with
           | AST.TFunction (parameters, returnType)
             when args <> [] && List.length args < List.length parameters ->
@@ -216,14 +227,28 @@ let indirect checkExpression literal globals locals symbols expected range
                        (WrittenTypeSupport.raiseAsFunction message typ)))
           | AST.TFunction (parameters, returnType)
             when List.length parameters = List.length args ->
-              bind
-                (checkArgs symbols args (List.map Option.some parameters))
-                (fun (arguments, symbols) ->
-                  match NonEmptyList.tryFromList (List.map snd arguments) with
-                  | Some arguments ->
-                      literal expected symbols returnType
-                        (C.Apply (target, arguments))
-                  | None ->
-                      Error "An indirect call requires at least one argument")
+              apply symbols target parameters returnType
           | AST.TFunction _ -> Error "Indirect call argument count mismatch"
+          | AST.TInferenceVar _ when args <> [] ->
+              (* a package fn's local `let f(g: A -> B) = g(a)` arrives without
+                 its annotations, so calling `g` is what makes it a function *)
+              let shape =
+                AST.TFunction
+                  ( List.mapi
+                      (fun index _ ->
+                        let name = "t$called_argument_" ^ string_of_int index in
+                        AST.TInferenceVar (name, name))
+                      args,
+                    AST.TInferenceVar ("t$called_return", "t$called_return") )
+              in
+              let shape, symbols =
+                WrittenCheckingState.freshenType
+                  globals.WrittenTypeSupport.typeParams shape symbols
+              in
+              bind (WrittenCheckingState.constrain targetType shape symbols)
+                (fun symbols ->
+                  match WrittenCheckingState.resolve symbols targetType with
+                  | AST.TFunction (parameters, returnType) ->
+                      apply symbols target parameters returnType
+                  | _ -> Error "Expression is not callable")
           | _ -> Error "Expression is not callable")

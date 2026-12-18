@@ -1,0 +1,19 @@
+// A local fn's parameter that the body calls is a function, though the local
+// arrives without its annotations, as a package fn's local does.
+type CalledLine = { kind: String, name: String }
+let calledWidths (lines: List<CalledLine>) : Int64 =
+  let widest(f: CalledLine -> String): Int64 =
+    lines
+    |> Stdlib.List.map(fun l -> Stdlib.String.length(f(l)))
+    |> Stdlib.List.max
+    |> Stdlib.Option.withDefault(0L)
+  widest(fun l -> l.kind) * 10L + widest(fun l -> l.name)
+type CalledField = { text: String }
+let calledPairs (pairs: List<(CalledField * CalledField)>) (field: CalledField) : List<String> =
+  let pairSet(at: Int64, set: (CalledField * CalledField) -> (CalledField * CalledField)): List<String> =
+    pairs
+    |> Stdlib.List.indexedMap(fun(i, pair) -> if i == at then set(pair) else pair)
+    |> Stdlib.List.map(fun pair -> (Stdlib.Tuple2.first(pair)).text + (Stdlib.Tuple2.second(pair)).text)
+  pairSet(1L, fun pair -> (field, Stdlib.Tuple2.second(pair)))
+calledWidths [CalledLine { kind = "fn", name = "abc" }, CalledLine { kind = "val", name = "x" }] = 33L
+calledPairs [(CalledField { text = "a" }, CalledField { text = "b" }), (CalledField { text = "c" }, CalledField { text = "d" })] (CalledField { text = "z" }) = ["ab", "zd"]
