@@ -5,6 +5,19 @@ module Builtin
 let runtimeAuthorizeReadPath(path: String): Stdlib.Option.Option<String> =
     Some(path)
 
+// The interpreter's default store: `.darklang/data.db` in the home directory, which is $HOME
+// unless that is empty, then the passwd entry's. A test instance is a process with its own HOME.
+let localDbPath(): String =
+    let fromEnv = Stdlib.Option.withDefault(Stdlib.Cli.__getenv("HOME"), "") in
+    let home =
+        if fromEnv != "" then fromEnv
+        else
+            let uid = Stdlib.Cli.Posix.__decimal(Builtin.syscallGetuid()) in
+            Stdlib.Option.withDefault(Stdlib.Cli.Posix.__accountLookup(uid, 5), "")
+    in
+    let separator = if home == "" || Stdlib.String.endsWith(home, "/") then "" else "/" in
+    home + separator + ".darklang/data.db"
+
 let runtimeTargetOS(): String =
     let target = Stdlib.Cli.__hostOSCode() in
     if target == 1 then "linux" else if target == 2 then "darwin"

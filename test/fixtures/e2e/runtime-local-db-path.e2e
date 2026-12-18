@@ -1,0 +1,3 @@
+// The interpreter's default store, under HOME (a test instance is a process with its own HOME).
+Builtin.localDbPath () = "/tmp/dark-home/.darklang/data.db" env="HOME=/tmp/dark-home"
+Builtin.localDbPath () = "/tmp/dark-home/.darklang/data.db" env="HOME=/tmp/dark-home/"
