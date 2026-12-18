@@ -324,6 +324,7 @@ type fnDecl = {
 type valueDecl = {
   range : range;
   name : identifier;
+  typ : typeReference option;
   body : expr;
   keywordVal : range;
   symbolEquals : range;

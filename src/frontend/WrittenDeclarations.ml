@@ -753,8 +753,20 @@ let checkItems (checkExpression : expressionChecker) baseEnvironment
                                           reversed,
                                           entryType )
                                   | None ->
+                                      let declared =
+                                        match value.WT.typ with
+                                        | None -> Ok None
+                                        | Some typ ->
+                                            map Option.some
+                                              (resolveWrittenType internalAccess
+                                                 types path S.empty typ)
+                                      in
+                                      bind declared (fun declared ->
                                       map
                                         (fun (typ, body, symbols) ->
+                                          let typ =
+                                            Option.value declared ~default:typ
+                                          in
                                           let id, symbols =
                                             C.internValue name symbols
                                           in
@@ -777,7 +789,8 @@ let checkItems (checkExpression : expressionChecker) baseEnvironment
                                             entryType ))
                                         (checkExpression
                                            { globals with modulePath = path }
-                                           M.empty symbols None value.WT.body))
+                                           M.empty symbols declared
+                                           value.WT.body)))
                               | WS.Expression (path, expr) -> (
                                   match entryType with
                                   | Some _ ->

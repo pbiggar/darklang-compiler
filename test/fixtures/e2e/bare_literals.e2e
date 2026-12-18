@@ -3,6 +3,10 @@ let month (n: UInt8) : String = match n with | 1 -> "January" | 12 -> "December"
 let small (n: UInt8) : UInt8 = if n == 1 then 2 else 3
 let wide (n: UInt16) : UInt16 = 1 + n * 2
 let half (f: Float32) : Float32 = f * 0.5
+let topBit () : UInt64 = 1 << 63
+let lowBits () : UInt64 = (1 << 52) - 1
+val signBit : UInt64 = 1 << 63
+let nextDownFromZero () : UInt64 = signBit | 1
 
 month 12uy = "December"
 month 5uy = "other"
@@ -10,6 +14,9 @@ small 1uy = 2uy
 wide 4us = 9us
 Stdlib.List.length [1, 2, 3] = 3L
 half 3.0f32 = 1.5f32
+topBit () = 9223372036854775808UL
+lowBits () = 4503599627370495UL
+nextDownFromZero () = 9223372036854775809UL
 
 // Stdlib names resolve without `Stdlib.`
 List.length [1L, 2L] = 2L
