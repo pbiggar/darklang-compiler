@@ -47,7 +47,22 @@ let uniqueSets =
       unique = "Darklang.Stdlib.List.__setAtUnique";
       flagIndex = 3;
     };
+    {
+      helper = "Darklang.Stdlib.List.__pushBackHelper";
+      unique = "Darklang.Stdlib.List.__pushBackUnique";
+      flagIndex = 2;
+    };
     (* where the flag's helper was inlined *)
+    {
+      helper = "Darklang.Stdlib.List.__pushBack";
+      unique = "Darklang.Stdlib.List.__pushBackUnique";
+      flagIndex = 2;
+    };
+    {
+      helper = "Darklang.Stdlib.List.__vectorPushBack";
+      unique = "Darklang.Stdlib.List.__pushBackUnique";
+      flagIndex = 2;
+    };
     {
       helper = "Darklang.Stdlib.List.__digitsSetAt";
       unique = "Darklang.Stdlib.List.__setAtUnique";

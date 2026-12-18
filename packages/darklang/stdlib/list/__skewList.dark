@@ -343,8 +343,11 @@ let __reverseWords(buffer: RawPtr, low: Int64, high: Int64): Unit =
         let _ = __raw_write_word(buffer, high, word) in
         Stdlib.List.__reverseWords(buffer, low + 8, high - 8)
 
+// A vector takes a value at the end by copying one path; a longer list
+// becomes a vector, so appending in a loop stays O(log n) per value.
 let __pushBack<'a>(list: List<a>, value: a): List<a> =
-    Stdlib.List.__reverse<a>(Stdlib.List.__push<a>(Stdlib.List.__reverse<a>(list), value))
+    if __list_get_tag<a>(list) == 4 then Stdlib.List.__vectorPushBack<a>(list, value)
+    else Stdlib.List.__concat<a>(list, Stdlib.List.__push<a>(__list_empty<a>(), value))
 
 let __prependReversed<'a>(reversed: List<a>, suffix: List<a>): List<a> =
     if Stdlib.List.__isNull<a>(reversed) then suffix
@@ -606,6 +609,123 @@ let __vectorCopyChildren<'a>(from: RawPtr, to: RawPtr, i: Int64, n: Int64, skip:
     else
         let _ = if i == skip then () else __raw_slot_init<List<a>>(to, 8 + i * 8, __raw_get<List<a>>(from, 8 + i * 8)) in
         Stdlib.List.__vectorCopyChildren<a>(from, to, i + 1, n, skip)
+
+let __vectorPushBack<'a>(root: List<a>, value: a): List<a> =
+    let r = __list_to_rawptr<a>(root) in
+    let start = __raw_get<Int64>(r, 0) in
+    let length = __raw_get<Int64>(r, 8) in
+    let shift = __raw_get<Int64>(r, 24) in
+    let slot = start + length in
+    if Stdlib.Int64.shiftRight(slot, shift + 5) == 0 then
+        let tree = Stdlib.List.__vectorTreePush<a>(__raw_get<List<a>>(r, 16), shift, slot, value) in
+        Stdlib.List.__vectorRoot<a>(start, length + 1, tree, shift)
+    else
+        let top = __raw_alloc(272) in
+        let _ = __raw_write_word(top, 0, 2) in
+        let _ = __raw_slot_init<List<a>>(top, 8, __raw_get<List<a>>(r, 16)) in
+        let _ = __raw_slot_init<List<a>>(top, 16, Stdlib.List.__vectorPath<a>(shift, value)) in
+        let _ = __raw_write_word(top, 264, 1) in
+        Stdlib.List.__vectorRoot<a>(start, length + 1, __rawptr_to_list<a>(top, 5), shift + 5)
+
+// A copy of `tree` up to `slot`, with `value` at `slot`.
+let __vectorTreePush<'a>(tree: List<a>, shift: Int64, slot: Int64, value: a): List<a> =
+    let node = __list_to_rawptr<a>(tree) in
+    let i = Stdlib.Int64.bitwiseAnd(Stdlib.Int64.shiftRight(slot, shift), 31) in
+    let copy = __raw_alloc(272) in
+    let _ = __raw_write_word(copy, 0, i + 1) in
+    let _ = __raw_write_word(copy, 264, 1) in
+    if shift == 0 then
+        let _ = Stdlib.List.__vectorCopyValues<a>(node, copy, 0, i, -1) in
+        let _ = __raw_slot_init<a>(copy, 8 + i * 8, value) in
+        __rawptr_to_list<a>(copy, 6)
+    else
+        let _ = Stdlib.List.__vectorCopyChildren<a>(node, copy, 0, i, -1) in
+        let child =
+            if i < __raw_get<Int64>(node, 0) then
+                Stdlib.List.__vectorTreePush<a>(__raw_get<List<a>>(node, 8 + i * 8), shift - 5, slot, value)
+            else Stdlib.List.__vectorPath<a>(shift - 5, value) in
+        let _ = __raw_slot_init<List<a>>(copy, 8 + i * 8, child) in
+        __rawptr_to_list<a>(copy, 5)
+
+// A tree of height `shift` holding only `value`, in its first slot.
+let __vectorPath<'a>(shift: Int64, value: a): List<a> =
+    let node = __raw_alloc(272) in
+    let _ = __raw_write_word(node, 0, 1) in
+    let _ = __raw_write_word(node, 264, 1) in
+    if shift == 0 then
+        let _ = __raw_slot_init<a>(node, 8, value) in
+        __rawptr_to_list<a>(node, 6)
+    else
+        let _ = __raw_slot_init<List<a>>(node, 8, Stdlib.List.__vectorPath<a>(shift - 5, value)) in
+        __rawptr_to_list<a>(node, 5)
+
+// The compiler passes `unique` only when the caller releases `list` right
+// after this call and reads nothing in between that could alias it.
+let __pushBackHelper<'a>(list: List<a>, value: a, unique: Bool): List<a> =
+    if unique then Stdlib.List.__pushBackUnique<a>(list, value)
+    else Stdlib.List.__pushBack<a>(list, value)
+
+// __pushBack for a list nothing else references once the caller lets go of
+// it: a vector whose path to the end has count 1 takes the value in place.
+let __pushBackUnique<'a>(list: List<a>, value: a): List<a> =
+    if __list_get_tag<a>(list) != 4 then Stdlib.List.__pushBack<a>(list, value)
+    else
+        let r = __list_to_rawptr<a>(list) in
+        let length = __raw_get<Int64>(r, 8) in
+        let shift = __raw_get<Int64>(r, 24) in
+        let slot = __raw_get<Int64>(r, 0) + length in
+        if __raw_get<Int64>(r, 32) != 1 || Stdlib.Int64.shiftRight(slot, shift + 5) != 0 then
+            Stdlib.List.__vectorPushBack<a>(list, value)
+        else
+            let tree = Stdlib.List.__vectorTreePushUnique<a>(__raw_get<List<a>>(r, 16), shift, slot, value) in
+            let _ = __raw_take<List<a>>(r, 16) in
+            let _ = __raw_write_word(r, 16, 0) in
+            let _ = __raw_slot_init<List<a>>(r, 16, tree) in
+            let _ = __raw_write_word(r, 8, length + 1) in
+            list
+
+let __vectorTreePushUnique<'a>(tree: List<a>, shift: Int64, slot: Int64, value: a): List<a> =
+    let node = __list_to_rawptr<a>(tree) in
+    let n = __raw_get<Int64>(node, 0) in
+    let i = Stdlib.Int64.bitwiseAnd(Stdlib.Int64.shiftRight(slot, shift), 31) in
+    if __raw_get<Int64>(node, 264) != 1 then Stdlib.List.__vectorTreePush<a>(tree, shift, slot, value)
+    else if i == n then
+        let _ =
+            if shift == 0 then __raw_slot_init<a>(node, 8 + i * 8, value)
+            else __raw_slot_init<List<a>>(node, 8 + i * 8, Stdlib.List.__vectorPath<a>(shift - 5, value)) in
+        let _ = __raw_write_word(node, 0, n + 1) in
+        tree
+    else if shift > 0 && i == n - 1 then
+        let offset = 8 + i * 8 in
+        let child = Stdlib.List.__vectorTreePushUnique<a>(__raw_get<List<a>>(node, offset), shift - 5, slot, value) in
+        let _ = __raw_take<List<a>>(node, offset) in
+        let _ = __raw_write_word(node, offset, 0) in
+        let _ = __raw_slot_init<List<a>>(node, offset, child) in
+        tree
+    else Stdlib.List.__vectorTreePush<a>(tree, shift, slot, value)
+
+// The list's elements, owned, in a buffer of length words.
+let __ownedBuffer<'a>(list: List<a>, length: Int64): RawPtr =
+    let buffer = __raw_alloc(length * 8) in
+    let _ = Stdlib.List.__fillOwnedWords<a>(list, buffer, 0) in
+    buffer
+
+// The first keptBytes of a buffer of length words as a vector; frees the buffer.
+let __keptVector<'a>(buffer: RawPtr, length: Int64, keptBytes: Int64): List<a> =
+    let result = Stdlib.List.__vectorFromOwnedBuffer<a>(buffer, keptBytes / 8) in
+    let _ = __raw_free_sized(buffer, length * 8) in
+    result
+
+// Moves the words fn keeps to the front of the buffer; answers their bytes.
+let __keepWords<'a>(buffer: RawPtr, fn: (a) -> Bool, offset: Int64, end_: Int64, kept: Int64): Int64 =
+    if offset >= end_ then kept
+    else
+        let value = __raw_take<a>(buffer, offset) in
+        let _ = __raw_write_word(buffer, offset, 0) in
+        if fn(value) then
+            let _ = __raw_slot_init<a>(buffer, kept, value) in
+            Stdlib.List.__keepWords<a>(buffer, fn, offset + 8, end_, kept + 8)
+        else Stdlib.List.__keepWords<a>(buffer, fn, offset + 8, end_, kept)
 
 let __vectorSetAt<'a>(root: List<a>, index: Int64, replacement: a): List<a> =
     let r = __list_to_rawptr<a>(root) in
