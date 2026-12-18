@@ -1,0 +1,4 @@
+// Lambdas of different arity are different types in one list or dict.
+[ (fun x -> x), (fun a b -> a) ] = compileerror="List elements must have the same type"
+Dict { "a": (fun x -> x), "b": (fun a b -> a) } = compileerror="Dictionary entries must have the same key and value types"
+Stdlib.List.length [ (fun x -> x + 1L), (fun y -> y * 2L) ] = 2L

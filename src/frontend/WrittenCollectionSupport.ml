@@ -12,6 +12,15 @@ let map = Result.map
 let orElse first fallback =
   match first with Some _ -> first | None -> fallback
 
+(* in a collection, a lambda taking more arguments than the elements' type is
+   another type, not one that raises when called short *)
+let siblingExpected expected item =
+  match (expected, item) with
+  | Some (AST.TFunction (arguments, _)), WT.ELambda (_, patterns, _, _, _)
+    when List.length arguments < List.length patterns ->
+      None
+  | _ -> expected
+
 let tuple checkExpression literal globals locals symbols expected elements =
   let types =
     match expected with
@@ -60,7 +69,8 @@ let list checkExpression literal globals locals symbols expected
   let rec elements symbols inferred reversed = function
     | [] -> Ok (List.rev reversed, inferred, symbols)
     | (item, _) :: tail ->
-        bind (check symbols inferred item) (fun (typ, expr, symbols) ->
+        bind (check symbols (siblingExpected inferred item) item)
+          (fun (typ, expr, symbols) ->
             let next =
               match inferred with
               | Some current -> Unification.reconcileTypes None current typ
@@ -101,7 +111,9 @@ let dict checkExpression literal globals locals symbols expected entries =
           (check symbols (Option.map fst types) key)
           (fun (keyType, checkedKey, symbols) ->
             bind
-              (check symbols (Option.map snd types) value)
+              (check symbols
+                 (siblingExpected (Option.map snd types) value)
+                 value)
               (fun (valueType, checkedValue, symbols) ->
                 match types with
                 | None ->
