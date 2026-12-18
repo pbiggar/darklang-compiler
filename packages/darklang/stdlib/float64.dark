@@ -518,6 +518,81 @@ let __exp(value: Float): Float =
                 1.0 - ((low - (reduced * correction) / (2.0 - correction)) - high) in
         Stdlib.Float64.__scaleByPowerOfTwo(unscaled, exponent)
 
+// Double-double arithmetic: a value held as hi + lo, |lo| at most half an ulp of hi, so a
+// series can be summed to about 106 bits and rounded to a Float once.
+let __twoSum(a: Float, b: Float): (Float * Float) =
+    let sum = a + b in
+    let bVirtual = sum - a in
+    let aVirtual = sum - bVirtual in
+    (sum, (a - aVirtual) + (b - bVirtual))
+
+let __split(a: Float): (Float * Float) =
+    let scaled = 134217729.0 * a in
+    let high = scaled - (scaled - a) in
+    (high, a - high)
+
+let __twoProduct(a: Float, b: Float): (Float * Float) =
+    let product = a * b in
+    let (aHigh, aLow) = Stdlib.Float64.__split(a) in
+    let (bHigh, bLow) = Stdlib.Float64.__split(b) in
+    (product, ((aHigh * bHigh - product) + aHigh * bLow + aLow * bHigh) + aLow * bLow)
+
+let __ddAdd(a: (Float * Float), b: (Float * Float)): (Float * Float) =
+    let (aHigh, aLow) = a in
+    let (bHigh, bLow) = b in
+    let (sum, error) = Stdlib.Float64.__twoSum(aHigh, bHigh) in
+    Stdlib.Float64.__twoSum(sum, error + aLow + bLow)
+
+let __ddMultiply(a: (Float * Float), b: (Float * Float)): (Float * Float) =
+    let (aHigh, aLow) = a in
+    let (bHigh, bLow) = b in
+    let (product, error) = Stdlib.Float64.__twoProduct(aHigh, bHigh) in
+    Stdlib.Float64.__twoSum(product, error + aHigh * bLow + aLow * bHigh)
+
+let __ddDivideBy(a: (Float * Float), divisor: Float): (Float * Float) =
+    let (aHigh, aLow) = a in
+    let quotient = aHigh / divisor in
+    let (product, error) = Stdlib.Float64.__twoProduct(quotient, divisor) in
+    Stdlib.Float64.__twoSum(quotient, (aHigh - product - error + aLow) / divisor)
+
+// e^r for |r| <= ln(2)/2 as a double-double, by its Taylor series: the 23rd term is below 2^-106.
+let __expSeries(r: (Float * Float), term: (Float * Float), sum: (Float * Float), n: Float): (Float * Float) =
+    if n > 23.0 then sum
+    else
+        let next = Stdlib.Float64.__ddDivideBy(Stdlib.Float64.__ddMultiply(term, r), n) in
+        Stdlib.Float64.__expSeries(r, next, Stdlib.Float64.__ddAdd(sum, next), n + 1.0)
+
+// e^value rounded once: value = k*ln2 + r with r and ln2 carried to about 106 bits, then
+// e^r * 2^k. This gives the correctly rounded result glibc's exp gives, which dark's runtime uses.
+let __expRounded(value: Float): Float =
+    if Stdlib.Float64.isNaN(value) then value
+    else if value > 709.782712893384 then Stdlib.Float64.__infinity()
+    else if value < -745.1332191019411 then 0.0
+    else
+        let exponent = Stdlib.Float64.round(value * 1.4426950408889634) in
+        let k = Stdlib.Int64.toFloat64(exponent) in
+        let (productHigh, productLow) = Stdlib.Float64.__twoProduct(k, 0.6931471805599453) in
+        let reduced =
+            Stdlib.Float64.__ddAdd(
+                Stdlib.Float64.__twoSum(value, 0.0 - productHigh),
+                (0.0 - productLow, 0.0 - k * 2.3190468138462996e-17)) in
+        let (high, low) = Stdlib.Float64.__expSeries(reduced, (1.0, 0.0), (1.0, 0.0), 1.0) in
+        if exponent >= -1021 then Stdlib.Float64.__scaleByPowerOfTwo(high + low, exponent)
+        else Stdlib.Float64.__scaleSubnormal(high, low, exponent)
+
+// (high + low) * 2^exponent for a result below the normal range, rounded once to the
+// subnormal grid: scaling high alone rounds it, and low may decide that rounding.
+let __scaleSubnormal(high: Float, low: Float, exponent: Int64): Float =
+    let scaled = Stdlib.Float64.__scaleByPowerOfTwo(high, exponent) in
+    let candidate = Stdlib.Float64.__scaleByPowerOfTwo(scaled, 0 - exponent) in
+    let grid = Stdlib.Float64.__scaleByPowerOfTwo(1.0, -1074 - exponent) in
+    let remainder = (high - candidate) + low in
+    let adjusted =
+        if remainder > grid * 0.5 then candidate + grid
+        else if remainder < 0.0 - grid * 0.5 then candidate - grid
+        else candidate in
+    Stdlib.Float64.__scaleByPowerOfTwo(adjusted, exponent)
+
 let power(base: Float, exponent: Float): Float =
     if exponent == 0.0 || base == 1.0 then 1.0
     else if Stdlib.Float64.isNaN(base) || Stdlib.Float64.isNaN(exponent) then Stdlib.Float64.__nan()

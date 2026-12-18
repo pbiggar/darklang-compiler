@@ -51,7 +51,7 @@ let listReverse(list: List<'a>): List<'a> = Stdlib.List.reverse(list)
 
 let int64ToString(value: Int64): String = Stdlib.Int64.toString(value)
 
-let float64Exp(value: Float): Float = Stdlib.Float64.__exp(value)
+let float64Exp(value: Float): Float = Stdlib.Float64.__expRounded(value)
 
 let float64Log(value: Float): Float = Stdlib.Float64.__log(value)
 

@@ -1,0 +1,8 @@
+// Float64.exp rounds once to the nearest Float64, as the C library's exp does.
+Stdlib.Float64.toString (Stdlib.Float64.exp 1.0) = "2.718281828459045"
+Stdlib.Float64.toString (Stdlib.Float64.exp -1.0) = "0.36787944117144233"
+Stdlib.Float64.toString (Stdlib.Float64.exp 0.5) = "1.6487212707001282"
+Stdlib.Float64.toString (Stdlib.Float64.exp 10.0) = "22026.465794806718"
+Stdlib.Float64.toString (Stdlib.Float64.exp -20.0) = "2.061153622438558e-9"
+Stdlib.Float64.toString (Stdlib.Float64.exp 700.0) = "1.0142320547350045e+304"
+Stdlib.Float64.exp 0.0 = 1.0

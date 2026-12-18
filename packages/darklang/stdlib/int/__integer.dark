@@ -547,14 +547,20 @@ let __toInt128(value: Int): Stdlib.Option.Option<Int128> =
 let __toUInt128(value: Int): Stdlib.Option.Option<UInt128> =
     if Stdlib.Int.__isNegative(value) || Stdlib.Int.__greaterThan(value, Stdlib.Int.__value("340282366920938463463374607431768211455")) then None else Some(Stdlib.UInt128.__fromInt(value))
 
-let __magnitudeToFloatAt(value: Int, index: Int64, acc: Float): Float =
-    if index < 0 then acc else Stdlib.Int.__magnitudeToFloatAt(value, index - 1, acc * 2147483648.0 + Stdlib.Int64.toFloat64(Stdlib.Int.__limb(value, index)))
+// The magnitude's top 62 bits, with the lowest set when any bit below them is, round once
+// to a Float; scaling by the power of two that was shifted out is then exact.
 let __toFloat(value: Int): Float =
     if Stdlib.Int.__isSmall(value) then Stdlib.Int64.toFloat64(Stdlib.Int.__smallValue(value))
     else
-        let negative = Stdlib.Int.__isNegative(value) in
-        let magnitude = Stdlib.Int.__magnitudeToFloatAt(value, Stdlib.Int.__absCount(value) - 1, 0.0) in
-        if negative then 0.0 - magnitude else magnitude
+        let shift = Stdlib.Int.__bitLength(value) - 62 in
+        let shift = if shift < 0 then 0 else shift in
+        let top = Stdlib.Int.__shiftRightMagnitudeByInt64(value, shift) in
+        let topBits = Stdlib.Int.__limb(top, 1) * 2147483648 + Stdlib.Int.__limb(top, 0) in
+        let sticky = if Stdlib.Int.__hasDiscardedBits(value, shift) then 1 else 0 in
+        let magnitude =
+            Stdlib.Float64.__scaleByPowerOfTwo(
+                Stdlib.Int64.toFloat64(Stdlib.Int64.bitwiseOr(topBits, sticky)), shift) in
+        if Stdlib.Int.__isNegative(value) then 0.0 - magnitude else magnitude
 let __sqrt(value: Int): Float = Stdlib.Float64.sqrt(Stdlib.Int.__toFloat(value))
 
 let __fromFloat(value: Float): Int =
