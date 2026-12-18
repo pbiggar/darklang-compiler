@@ -56,24 +56,60 @@ let scalarAggregate typeReg sumReg types = function
       Some { fields }
   | _ -> None
 
-let aliasesOf operations source =
-  let rec collect known =
-    let next =
-      List.fold_left
-        (fun current (id, operation) ->
-          match operation with
-          | (A.Atom (A.Var origin) | A.TypedAtom (A.Var origin, _))
-            when Set.mem origin current ->
-              Set.add id current
-          | _ -> current)
-        known operations
-    in
-    if Set.equal next known then known else collect next
-  in
-  collect (Set.singleton source)
+(* Which temps each temp is copied to, which operations read it, and which
+   temps the terminators read, built once per function: an aggregate's checks
+   then visit its own uses instead of every operation. *)
+type uses = {
+  copies : A.tempId list M.t;
+  users : (A.tempId * A.cExpr) list M.t;
+  inTerminators : Set.t;
+}
 
-let aggregateHasOnlyLocalUses (func : S.functionDef) operations source =
-  let tracked = aliasesOf operations source in
+let push key value map =
+  M.update key (fun known -> Some (value :: Option.value ~default:[] known)) map
+
+let indexUses (func : S.functionDef) operations =
+  List.fold_left
+    (fun index ((id, operation) as entry) ->
+      let copies =
+        match operation with
+        | A.Atom (A.Var origin) | A.TypedAtom (A.Var origin, _) ->
+            push origin id index.copies
+        | _ -> index.copies
+      in
+      let users =
+        Set.fold
+          (fun used users -> push used entry users)
+          (ANFEffects.cexprTempUses operation)
+          index.users
+      in
+      { index with copies; users })
+    {
+      copies = M.empty;
+      users = M.empty;
+      inTerminators =
+        S.LabelMap.fold
+          (fun _ block temps ->
+            match block.S.terminator with
+            | S.Return atom | S.Branch (atom, _, _) ->
+                ANFEffects.addAtomUse atom temps
+            | S.Jump (_, args) -> List.fold_right ANFEffects.addAtomUse args temps)
+          func.S.blocks Set.empty;
+    }
+    operations
+
+let aliasesOf index source =
+  let rec collect known = function
+    | [] -> known
+    | id :: rest when Set.mem id known -> collect known rest
+    | id :: rest ->
+        collect (Set.add id known)
+          (Option.value ~default:[] (M.find_opt id index.copies) @ rest)
+  in
+  collect Set.empty [ source ]
+
+let aggregateHasOnlyLocalUses index source =
+  let tracked = aliasesOf index source in
   let valid (id, operation) =
     if
       id = source
@@ -91,12 +127,11 @@ let aggregateHasOnlyLocalUses (func : S.functionDef) operations source =
           not (Set.exists (fun id -> ANFEffects.atomsUseTemp id fields) tracked)
       | _ -> false
   in
-  List.for_all valid operations
-  && S.LabelMap.for_all
-       (fun _ block ->
-         not
-           (Set.exists (fun id -> terminatorUses id block.S.terminator) tracked))
-       func.S.blocks
+  Set.for_all
+    (fun id ->
+      List.for_all valid (Option.value ~default:[] (M.find_opt id index.users)))
+    tracked
+  && not (Set.exists (fun id -> Set.mem id index.inTerminators) tracked)
 
 let tryField index aggregate =
   match if index < 0 then None else List.nth_opt aggregate.fields index with
@@ -108,13 +143,14 @@ let tryField index aggregate =
 
 let replaceScalars typeReg sumReg (func : S.functionDef) =
   let operations = allOperations func in
+  let index = indexUses func operations in
   let aggregates =
     List.filter_map
       (fun (id, operation) ->
         Option.bind
           (scalarAggregate typeReg sumReg func.S.freshValueTypes operation)
           (fun aggregate ->
-            if aggregateHasOnlyLocalUses func operations id then
+            if aggregateHasOnlyLocalUses index id then
               Some (id, aggregate)
             else None))
       operations
@@ -125,7 +161,7 @@ let replaceScalars typeReg sumReg (func : S.functionDef) =
       (fun source aggregate known ->
         Set.fold
           (fun id current -> M.add id aggregate current)
-          (aliasesOf operations source)
+          (aliasesOf index source)
           known)
       aggregates M.empty
   in

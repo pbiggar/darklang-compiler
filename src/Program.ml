@@ -1115,6 +1115,7 @@ let compileBatch ?progress (options : batchCliOptions) =
                 let cli =
                   {
                     defaultOptions with
+                    isExpression = item.kind = "expression";
                     inputs = [ item.sourceFile ];
                     outputFile = Some item.outputFile;
                     verbosity = options.verbosity;
