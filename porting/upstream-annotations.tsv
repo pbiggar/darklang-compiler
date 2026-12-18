@@ -5811,7 +5811,6 @@ packages/darklang/tests/stdlib/bytes.dark	Darklang.Stdlib.Bytes.Tests.workerCarr
 packages/darklang/tests/stdlib/char.dark	Darklang.Stdlib.Char.Tests.isLessThan	xfail runtime: "false" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/cli/dir.dark	Darklang.Stdlib.Cli.Dir.Tests.recursiveListingCanBeReadWithSymlinks	xfail runtime: "expected Ok(Ok((3, true))), got Ok(Ok((3, false)))" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/cli/file.dark	Darklang.Stdlib.Cli.File.Bytes.Tests.watchEventsWalksSeveralEvents	xfail compile: "Expected TList TInt64, got TList TUInt8" class=missing-support reason=compiler-gap
-packages/darklang/tests/stdlib/cli/posix.dark	Darklang.Stdlib.Cli.Posix.Tests.pidAndExitCodeInspect	xfail runtime: "false" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/cli/process.dark	Darklang.Stdlib.Cli.Process.Tests.missingProgramsAreErrors	xfail runtime: "false" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/cli/process.dark	Darklang.Stdlib.Cli.Process.Tests.timesOut	xfail compile: "Unknown function or value 'Stdlib.Test.onRealClock'" class=missing-support reason=upstream-dependency
 packages/darklang/tests/stdlib/cli/stdin.dark	Darklang.Stdlib.Cli.Stdin.Tests.Input.first	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Cli.Stdin.Tests.Input.first: Unknown function or value 'Stdlib.Cli.Stdin.Input.decode'"
@@ -5959,7 +5958,6 @@ packages/darklang/tests/stdlib/float64.dark	Darklang.Stdlib.Float64.Tests.toStri
 packages/darklang/tests/stdlib/float64.dark	Darklang.Stdlib.Float64.Tests.scaleByPowerOfTwo	xfail compile: "Unknown function or value 'Stdlib.Float64.scaleByPowerOfTwo'" class=missing-support reason=upstream-dependency
 packages/darklang/tests/stdlib/http.dark	Darklang.Stdlib.Http.Tests.parseQueryString	xfail runtime: "false" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/http.dark	Darklang.Stdlib.Http.Tests.queryParams	xfail runtime: "false" class=missing-support reason=compiler-gap
-packages/darklang/tests/stdlib/http.dark	Darklang.Stdlib.Http.Tests.statusInspect	xfail runtime: "false" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/http.dark	Darklang.Stdlib.Http.Tests.formParams	xfail compile: "Unknown function or value 'Stdlib.Http.Request.formParam'" class=missing-support reason=upstream-dependency
 packages/darklang/tests/stdlib/httpclient.dark	Darklang.Stdlib.HttpClient.Tests.rejectsWrongHeaderType	xfail compile: "Expected TTuple [TString; TString], got TInt64" class=aot-rejection reason=aot-type-error
 packages/darklang/tests/stdlib/httpclient.dark	Darklang.Stdlib.HttpClient.Tests.streamRejectsAKeyThatTrimsToNothing	xfail compile: "Unknown function or value 'Stdlib.HttpClient.stream'" class=missing-support reason=upstream-dependency
@@ -6031,14 +6029,8 @@ packages/darklang/tests/stdlib/json/unsignedInts.dark	Darklang.Stdlib.Json.Tests
 packages/darklang/tests/stdlib/json/userTypes.dark	Darklang.Stdlib.Json.Tests.UserDefinedAliases.serialize	xfail compile: "Expected TRecord (\"Darklang.Stdlib.Json.Tests.UserDefinedAliases.Person2\", []), got TRecord (\"Darklang.Stdlib.Json.Tests.UserDefinedAliases.Person1\", [])" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/json/userTypes.dark	Darklang.Stdlib.Json.Tests.UserDefinedAliases.rejects1	xfail compile: "Expected TSum (\"Darklang.Stdlib.Result.Result\", [TInt64; TString]), got TSum" class=aot-rejection reason=aot-type-error
 packages/darklang/tests/stdlib/json/userTypes.dark	Darklang.Stdlib.Json.Tests.Package.parse	xfail compile: "Expected TSum" class=missing-support reason=compiler-gap
-packages/darklang/tests/stdlib/json/userTypes.dark	Darklang.Stdlib.Json.Tests.RangedInts.serializeAsNumbers	xfail runtime: "false" class=missing-support reason=compiler-gap
-packages/darklang/tests/stdlib/json/userTypes.dark	Darklang.Stdlib.Json.Tests.RangedInts.parseNumbers	xfail runtime: "false" class=missing-support reason=compiler-gap
-packages/darklang/tests/stdlib/json/userTypes.dark	Darklang.Stdlib.Json.Tests.RangedInts.rangesMatchFromInt64	xfail runtime: "false" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/json/userTypes.dark	Darklang.Stdlib.Json.Tests.RangedInts.Errors.parseErrors	xfail runtime: "false" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/json/userTypes.dark	Darklang.Stdlib.Json.Tests.Tree.toTree	xfail compile: "No implementation of trait 'Darklang.Stdlib.Display' for Darklang.Stdlib.Json.SerializeError.SerializeError" class=missing-support reason=compiler-gap
-packages/darklang/tests/stdlib/json/userTypes.dark	Darklang.Stdlib.Json.Tests.Traits.serialize	xfail runtime: "Imported test failed" class=missing-support reason=compiler-gap
-packages/darklang/tests/stdlib/json/userTypes.dark	Darklang.Stdlib.Json.Tests.Traits.parse	xfail runtime: "Imported test failed" class=missing-support reason=compiler-gap
-packages/darklang/tests/stdlib/json/userTypes.dark	Darklang.Stdlib.Json.Tests.Traits.parseErrors	xfail runtime: "Imported test failed" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/list.dark	Darklang.Stdlib.List.Tests.filter	xfail compile: "Non-exhaustive match expression" class=aot-rejection reason=aot-match-error
 packages/darklang/tests/stdlib/list.dark	Darklang.Stdlib.List.Tests.filterMap	xfail compile: "Expected TSum" class=aot-rejection reason=aot-type-error
 packages/darklang/tests/stdlib/list.dark	Darklang.Stdlib.List.Tests.fold	xfail compile: "got TInt64" class=aot-rejection reason=aot-type-error
@@ -6083,7 +6075,6 @@ packages/darklang/tests/stdlib/math.dark	Darklang.Stdlib.Math.Tests.logarithms	x
 packages/darklang/tests/stdlib/math.dark	Darklang.Stdlib.Math.Tests.hypotAtUnderflow	xfail compile: "Expected TUInt64, got TInt64" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/math.dark	Darklang.Stdlib.Math.Tests.remainders	xfail compile: "Unknown function or value 'Stdlib.Math.remainder'" class=missing-support reason=upstream-dependency
 packages/darklang/tests/stdlib/math.dark	Darklang.Stdlib.Math.Tests.signAndFusedMultiplyAdd	xfail compile: "Unknown function or value 'Stdlib.Math.copySign'" class=missing-support reason=upstream-dependency
-packages/darklang/tests/stdlib/net.dark	Darklang.Stdlib.Net.Tests.portInspect	xfail runtime: "false" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/option.dark	Darklang.Stdlib.Option.Tests.mapWithDefault	xfail compile: "Expected TInt64, got TSum" class=aot-rejection reason=aot-type-error
 packages/darklang/tests/stdlib/regex.dark	Darklang.Stdlib.Regex.Tests.codepointRangeIsExact	xfail runtime: "Imported test failed" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/regex.dark	Darklang.Stdlib.Regex.Tests.invalidUnicodeMatch	xfail runtime: "false" class=missing-support reason=compiler-gap

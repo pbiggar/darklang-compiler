@@ -25,7 +25,11 @@ module ParseError =
       JsonPath.JsonPath
     | RecordDuplicateField of fieldName: String * JsonPath.JsonPath
     | RecordMissingField of fieldName: String * JsonPath.JsonPath
+    /// A number outside the range of a type such as Stdlib.Net.Port
+    | OutOfRange of Math.OutOfRange * JsonPath.JsonPath
     | NotJson of line: Int64 * column: Int64
+    /// The type's FromJson impl refused the JSON, saying why
+    | Rejected of message: String * JsonPath.JsonPath
 
   let __copyString(value: String): String =
       Stdlib.String.__byteSlice(value, 0, Stdlib.String.__byteLength(value))
@@ -81,7 +85,11 @@ module ParseError =
           Stdlib.Json.ParseError.ParseError.RecordDuplicateField(fieldName, Stdlib.Json.ParseError.__withOuter(path, part))
       | RecordMissingField(fieldName, path) ->
           Stdlib.Json.ParseError.ParseError.RecordMissingField(fieldName, Stdlib.Json.ParseError.__withOuter(path, part))
+      | OutOfRange(range, path) ->
+          Stdlib.Json.ParseError.ParseError.OutOfRange(range, Stdlib.Json.ParseError.__withOuter(path, part))
       | NotJson(_, _) -> e
+      | Rejected(message, path) ->
+          Stdlib.Json.ParseError.ParseError.Rejected(message, Stdlib.Json.ParseError.__withOuter(path, part))
 
   let __withOuter(path: List<Stdlib.Json.ParseError.JsonPath.Part.Part>, part: Stdlib.Json.ParseError.JsonPath.Part.Part): List<Stdlib.Json.ParseError.JsonPath.Part.Part> =
       Stdlib.List.reverse(Stdlib.List.push(Stdlib.List.reverse(path), part))
@@ -151,6 +159,14 @@ module ParseError =
       + "` is defined more than once at path: `"
       + JsonPath.toString(path)
       + "`"
+
+    // Can't parse JSON: 70000 is not a valid port (0 to 65535) at path: `root.port`
+    | OutOfRange(range, path) ->
+      "Can't parse JSON: " + Stdlib.display(range) + " at path: `" + JsonPath.toString(path) + "`"
+
+    // Can't parse JSON: expected a temperature like "21.5C" at path: `root.temp`
+    | Rejected(message, path) ->
+      "Can't parse JSON: " + message + " at path: `" + JsonPath.toString(path) + "`"
 
     // Not JSON at line 1, column 4
     | NotJson(line, column) ->
