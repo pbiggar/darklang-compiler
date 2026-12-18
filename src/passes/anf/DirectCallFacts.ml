@@ -446,7 +446,7 @@ let boundedCloneGroups groups =
   in
   List.rev selected
 
-let buildLiteralClones existingIds existingNames groups =
+let buildLiteralClones nextOrdinal existingIds existingNames groups =
   let specs =
     List.concat_map
       (fun (id, name, patterns) ->
@@ -463,7 +463,9 @@ let buildLiteralClones existingIds existingNames groups =
          (fun name -> not (StringOrder.Set.mem name existingNames))
          names
   then
-    let allocated = AST.allocateFunctionIds existingIds (List.to_seq names) in
+    let allocated =
+      AST.allocateFunctionIdsAfter nextOrdinal existingIds (List.to_seq names)
+    in
     List.map
       (fun (originalId, cloneName, pattern) ->
         let cloneId =

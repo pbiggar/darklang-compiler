@@ -299,7 +299,7 @@ let buildAnf ?compiledApart verbosity (options : compilerOptions) elapsed
       }
     else
       SSADirectCallSpecialization.specializeProgramWithFunctionNames
-        ?compiledApart registries.AST_to_ANF.functionNames
+        ?compiledApart registries.AST_to_ANF.functionNames nextFunctionOrdinal
         higherOrder.SSAHigherOrderSpecialization.functions
   in
   let specializationElapsed = elapsed () -. specializationStart in

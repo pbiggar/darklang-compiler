@@ -337,6 +337,10 @@ val owningFunctionId : functionId -> functionId
 val allocateFunctionIds :
   functionId Seq.t -> string Seq.t -> functionId StringOrder.Map.t
 
+(* As allocateFunctionIds, starting no lower than the given ordinal. *)
+val allocateFunctionIdsAfter :
+  int64 -> functionId Seq.t -> string Seq.t -> functionId StringOrder.Map.t
+
 val typeId : int -> typeId
 val constructorId : typeId -> string -> int -> constructorId
 val constructorIdOwner : constructorId -> typeId

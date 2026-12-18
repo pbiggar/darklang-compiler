@@ -300,10 +300,11 @@ let compileUserWithPlan ?writtenSources (plan : P.userCompilePlan) =
           (select plan.P.stdlib.X.callGraphSummaries)
           (select plan.P.prebuiltCallGraphSummaries)
       in
-      (* Functions made during the build (closure specializations, accumulator
-         helpers) take ids after every function that already has one: ownership
-         variants are numbered past the symbols, and the dependencies are built
-         apart from the program that calls them. *)
+      (* Functions made during the build (closure specializations, literal
+         clones, accumulator helpers) take ids after every function that
+         already has one: ownership variants are numbered past the symbols,
+         and the dependencies are built apart from the program that calls
+         them. *)
       let after next id =
         let next' = AST.nextFunctionIdOrdinal (AST.functionIdValue id) in
         if Int64.unsigned_compare next next' >= 0 then next else next'

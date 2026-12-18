@@ -654,15 +654,17 @@ let owningFunctionId identity =
   in
   functionId (Int64.logor value bit)
 
-let allocateFunctionIds existing names =
+let allocateFunctionIdsAfter first existing names =
   let first =
     Seq.fold_left
       (fun next identity ->
         let after = nextFunctionIdOrdinal (functionIdValue identity) in
         if Int64.unsigned_compare next after >= 0 then next else after)
-      0L existing
+      first existing
   in
   allocateFunctionIdsFromOrdinal first names
+
+let allocateFunctionIds existing names = allocateFunctionIdsAfter 0L existing names
 
 let typeId ordinal = TypeId ordinal
 let constructorId owner name tag = ConstructorId (owner, name, tag)

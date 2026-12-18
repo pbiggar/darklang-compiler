@@ -467,7 +467,7 @@ let cloneFunction names clones originals (clone : F.literalClone) =
     }
 
 let specializeProgramWithFunctionNames ?(compiledApart = fun _ -> false) names
-    functions =
+    nextOrdinal functions =
   let names =
     List.fold_left
       (fun names (func : S.functionDef) ->
@@ -490,7 +490,7 @@ let specializeProgramWithFunctionNames ?(compiledApart = fun _ -> false) names
   let clones =
     if candidates = [] then []
     else
-      F.buildLiteralClones
+      F.buildLiteralClones nextOrdinal
         (List.to_seq
            (F.FunctionSet.elements localIds
            @ List.of_seq (FunctionIdMap.keys names)))
