@@ -219,7 +219,6 @@ packages/darklang/cli/execution/run.dark	Darklang.Cli.Run.parseAndExecute	blocke
 packages/darklang/cli/execution/run.dark	Darklang.Cli.Run.execute	blocked: upstream-dependency diagnostic="Unknown type 'AppState'"
 packages/darklang/cli/execution/run.dark	Darklang.Cli.Run.executeOptions	blocked: upstream-dependency diagnostic="Unknown type 'AppState'"
 packages/darklang/cli/execution/run.dark	Darklang.Cli.Run.executeStdinScript	blocked: upstream-dependency diagnostic="Darklang.Cli.Run.executeStdinScript: Unknown type 'AppState'"
-packages/darklang/cli/execution/run.dark	Darklang.Cli.Run.isNotFound	blocked: upstream-dependency diagnostic="Darklang.Cli.Run.isNotFound: Unknown function or value 'Stdlib.Cli.Posix.Error.kind'"
 packages/darklang/cli/execution/run.dark	Darklang.Cli.Run.executeScript	blocked: upstream-dependency diagnostic="Unknown type 'AppState'"
 packages/darklang/cli/execution/run.dark	Darklang.Cli.Run.Entry	blocked: upstream-dependency diagnostic="Darklang.Cli.Run.Entry: Unknown type 'LanguageTools.ProgramTypes.TypeReference'"
 packages/darklang/cli/execution/run.dark	Darklang.Cli.Run.entry	blocked: upstream-dependency diagnostic="Darklang.Cli.Run.entry: Unknown function or value 'TraceVerbs.canonicalFnName'"
@@ -2795,8 +2794,8 @@ packages/darklang/stdlib/alt-json.dark	Darklang.Stdlib.AltJson.format	replace: p
 packages/darklang/stdlib/alt-json.dark	Darklang.Stdlib.AltJson.formatPretty	blocked: upstream-dependency diagnostic="Darklang.Stdlib.AltJson.formatPretty: Unknown function or value 'Format.pretty'"
 packages/darklang/stdlib/alt-json.dark	Darklang.Stdlib.AltJson.parse	replace: packages/darklang/stdlib/altJson.dark#Darklang.Stdlib.AltJson.parse reason=perf
 packages/darklang/stdlib/alt-json.dark	Darklang.Stdlib.AltJson.Format.pretty	blocked: upstream-dependency diagnostic="Darklang.Stdlib.AltJson.Format.pretty: Unknown function or value 'stringText'"
-packages/darklang/stdlib/alt-json.dark	Darklang.Stdlib.AltJson.Format.stringText	blocked: upstream-dependency diagnostic="Darklang.Stdlib.AltJson.Format.stringText: Unknown function or value 'controlEscape'"
-packages/darklang/stdlib/alt-json.dark	Darklang.Stdlib.AltJson.Format.escapeBytes	blocked: upstream-dependency diagnostic="Darklang.Stdlib.AltJson.Format.escapeBytes: Unknown function or value 'byteEscape'"
+packages/darklang/stdlib/alt-json.dark	Darklang.Stdlib.AltJson.Format.stringText	blocked: upstream-dependency diagnostic="Darklang.Stdlib.AltJson.Format.stringText: Unknown function or value 'escapeBytes'"
+packages/darklang/stdlib/alt-json.dark	Darklang.Stdlib.AltJson.Format.escapeBytes	blocked: compiler-gap diagnostic="Darklang.Stdlib.AltJson.Format.escapeBytes: Unknown function or value 'byteEscape'"
 packages/darklang/stdlib/alt-json.dark	Darklang.Stdlib.AltJson.Parse.document	blocked: upstream-dependency diagnostic="Darklang.Stdlib.AltJson.Parse.document: Unknown function or value 'value'"
 packages/darklang/stdlib/alt-json.dark	Darklang.Stdlib.AltJson.Parse.value	blocked: upstream-dependency diagnostic="Darklang.Stdlib.AltJson.Parse.value: Unknown function or value 'items'"
 packages/darklang/stdlib/alt-json.dark	Darklang.Stdlib.AltJson.Parse.number	blocked: upstream-dependency diagnostic="Darklang.Stdlib.AltJson.Parse.number: Unknown constructor 'Darklang.Stdlib.AltJson.Json.Float'"
@@ -3114,7 +3113,7 @@ packages/darklang/stdlib/http.dark	Darklang.Stdlib.Http.parseQueryString	replace
 packages/darklang/stdlib/http.dark	Darklang.Stdlib.Http.parseHeaders	replace: packages/darklang/stdlib/http.dark#Darklang.Stdlib.Http.parseHeaders reason=perf
 packages/darklang/stdlib/http.dark	Darklang.Stdlib.Http.urlDecode	replace: packages/darklang/stdlib/http.dark#Darklang.Stdlib.Http.urlDecode reason=perf
 packages/darklang/stdlib/http.dark	Darklang.Stdlib.Http.Request.queryParams	replace: packages/darklang/stdlib/http/request.dark#Darklang.Stdlib.Http.Request.queryParams reason=perf
-packages/darklang/stdlib/http.dark	Darklang.Stdlib.Http.Request.formParam	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Http.Request.formParam: Unknown function or value 'formParams'"
+packages/darklang/stdlib/http.dark	Darklang.Stdlib.Http.Request.formParam	blocked: compiler-gap diagnostic="Darklang.Stdlib.Http.Request.formParam: Unknown function or value 'formParams'"
 packages/darklang/stdlib/httpclient.dark	Darklang.Stdlib.HttpClient.toString	replace: packages/darklang/stdlib/httpclient.dark#Darklang.Stdlib.HttpClient.toString reason=compiler-gap
 packages/darklang/stdlib/httpclient.dark	Darklang.Stdlib.HttpClient.Exchange.streamed	blocked: compiler-gap diagnostic="Darklang.Stdlib.HttpClient.Exchange.streamed: Field access requires a record value"
 packages/darklang/stdlib/httpclient.dark	Darklang.Stdlib.HttpClient.Exchange.gunzipStream	blocked: compiler-gap diagnostic="Darklang.Stdlib.HttpClient.Exchange.gunzipStream: Tuple pattern does not match the scrutinee type"
