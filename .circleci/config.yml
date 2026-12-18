@@ -12,7 +12,9 @@ jobs:
   test:
     machine:
       image: ubuntu-2404:current
-    resource_class: large
+    # xlarge (8 CPUs) and eight shards: about a third less wall time than large and four, for
+    # about a third more credits.
+    resource_class: xlarge
     steps:
       - checkout
       # The image is cached under a hash of its build context. The month in the
@@ -41,10 +43,12 @@ jobs:
           key: devcontainer-v1-{{ checksum "/tmp/image-inputs" }}
           paths:
             - /tmp/image
+      # /tmp in memory: the tests write and run thousands of executables there.
       - run:
           name: Start container
           command: |
             docker run -d --name dark-ci \
+              --tmpfs /tmp:rw,exec,size=12g \
               -v "$PWD":/workspace \
               -w /workspace \
               dark-compiler-ci \
@@ -55,9 +59,9 @@ jobs:
       - run:
           name: Build (debug)
           command: docker exec dark-ci ./build --ai
-      # The checks run side by side to keep all four cores busy: the porting check,
-      # dune runtest (which prepares the stdlib its tests share), and the test suite
-      # as four shards, since it runs mostly on one core. Each log prints when it finishes.
+      # The checks run side by side to keep every core busy: the porting check, dune
+      # runtest (which prepares the stdlib its tests share), and the test suite as eight
+      # shards, since it runs mostly on one core. Each log prints when it finishes.
       - run:
           name: Run the porting check, native regression checks and the test suite
           command: |
@@ -66,8 +70,8 @@ jobs:
             declare -A names
             bash scripts/check-porting > TestResults/ci/check-porting.log 2>&1 & names[$!]=check-porting
             dune runtest > TestResults/ci/runtest.log 2>&1 & names[$!]=runtest
-            for k in 1 2 3 4; do
-              ./run-tests --ai --shard=$k/4 > TestResults/ci/shard-$k.log 2>&1 & names[$!]=shard-$k
+            for k in $(seq 8); do
+              ./run-tests --ai --shard=$k/8 > TestResults/ci/shard-$k.log 2>&1 & names[$!]=shard-$k
             done
             status=0
             for _ in "${!names[@]}"; do
