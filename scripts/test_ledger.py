@@ -124,6 +124,13 @@ class SourceLedger(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'unique and sorted'):
             ledger.imported_paths(self.root)
 
+    def test_annotations_sort_by_path_then_item_line(self):
+        rows = [{'source': 'upstream/' + path, 'items': [dict(name=name, line=line)]}
+                for path, name, line in [('b.dark', 'B.early', 1), ('b.dark', 'B.late', 9), ('a.dark', 'A.x', 5)]]
+        text = '# header\nb.dark\tB.late\tblocked: x\nb.dark\tB.early\tblocked: x\na.dark\tA.x\tblocked: x'
+        self.assertEqual(ledger.in_item_order(text, rows),
+                         '# header\na.dark\tA.x\tblocked: x\nb.dark\tB.early\tblocked: x\nb.dark\tB.late\tblocked: x\n')
+
 
 if __name__ == '__main__':
     unittest.main()
