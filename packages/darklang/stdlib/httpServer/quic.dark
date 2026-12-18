@@ -19,7 +19,7 @@ let __socket(peer: Stdlib.__Datagram.Endpoint): (Stdlib.__Datagram.Socket * RawP
   let lifecycle = Stdlib.Stream.__new((fun _unit -> Some()), fun _unit -> Stdlib.Stream.__cellDispose<List<Blob>>(outbox)) in
   let socket = Stdlib.__Datagram.Socket { lifecycle = lifecycle, watch = None,
     send = fun(target, bytes, _timeout) ->
-      match Stdlib.Stream.next(lifecycle) with
+      match Stdlib.Stream.__pull(lifecycle) with
       | None -> Error(9)
       | Some() ->
         let pending = Stdlib.Stream.__cellGet<List<Blob>>(outbox) in

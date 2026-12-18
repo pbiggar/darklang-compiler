@@ -36,7 +36,7 @@ let parseClose (mode: Int64) : Bool =
   let initial = match Stdlib.__QuicConnection.fromServer ready (Stdlib.__Network.ShutdownSignals { lifecycle = life }) with | Ok state -> state | Error _ -> Builtin.crash "Test connection" in
   let result = Stdlib.__QuicConnection.poll initial 1L in
   let sent = Stdlib.Stream.__cellGet<List<Blob>> packets in
-  let closed = Stdlib.Option.isNone (Stdlib.Stream.next life) in
+  let closed = Stdlib.Option.isNone (Stdlib.Stream.__pull life) in
   let valid =
     if mode == 7L || mode == 9L then (if mode == 7L then Stdlib.Result.isOk result else Stdlib.Result.isError result) && Stdlib.Bool.not closed && Stdlib.List.length sent == 1L
     else match sent with

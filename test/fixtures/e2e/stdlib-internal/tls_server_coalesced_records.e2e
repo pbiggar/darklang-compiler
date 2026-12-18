@@ -11,7 +11,7 @@ let coalescedRecords (split: Bool) : Bool =
         let incoming = Stdlib.Stream.fromList chunks in
         let owner = Stdlib.Stream.__new (fun _unit -> Some ()) (fun _unit -> ()) in
         let connection = Stdlib.__Network.TcpConnection { lifecycle = owner, watch = None,
-          read = fun _length -> Ok (Stdlib.Stream.next incoming |> Stdlib.Option.withDefault Stdlib.Blob.empty),
+          read = fun _length -> Ok (Stdlib.Stream.__pull incoming |> Stdlib.Option.withDefault Stdlib.Blob.empty),
           write = fun _bytes -> Ok () } in
         let secrets = Stdlib.__Tls13ServerHandshake.Secrets { handshakeClient = secret, handshakeServer = secret, applicationClient = secret, applicationServer = secret } in
         let flight = Stdlib.__Tls13ServerHandshake.Flight { hello = Stdlib.Blob.empty, encrypted = Stdlib.Blob.empty, transcript = Stdlib.Blob.empty,

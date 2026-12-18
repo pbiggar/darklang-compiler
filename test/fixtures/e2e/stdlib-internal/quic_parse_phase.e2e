@@ -20,7 +20,7 @@ let phaseClose () : Bool =
   let result = Stdlib.__QuicConnection.poll initial 1L in
 
   let sent = Stdlib.Stream.__cellGet<List<Blob>> packets in
-  let closed = Stdlib.Option.isNone (Stdlib.Stream.next life) in
+  let closed = Stdlib.Option.isNone (Stdlib.Stream.__pull life) in
   let valid =
     match sent with
     | [first, last] ->

@@ -24,7 +24,7 @@ let queued (blocked: Bool) : Bool =
     let result = sent == Ok () && flushed == Ok () && Stdlib.List.map pending Stdlib.Blob.toHex == expected in
     let _ = Stdlib.__Datagram.close child in
     let closed = Stdlib.__Datagram.send child peer Stdlib.Blob.empty 1000L == Error 9L in
-    let parentLive = Stdlib.Stream.next parent.lifecycle == Some () in
+    let parentLive = Stdlib.Stream.__pull parent.lifecycle == Some () in
     let _ = Stdlib.__Datagram.close parent in
     let _ = Stdlib.__Network.closeShutdownSignals signals in
     result && closed && parentLive

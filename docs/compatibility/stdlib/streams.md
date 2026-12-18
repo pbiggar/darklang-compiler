@@ -19,14 +19,14 @@ are `packages/darklang/stdlib/stream.dark`, `src/AST.ml`,
 |---|---|---|
 | `fromList : List<'a> -> Stream<'a>` | Lazy list producer; source ownership moves into producer state. | `Stream.dark:fromList`; `e2e/upstream/stdlib/stream.dark` |
 | `unfold : 's * ('s -> Option<('a * 's)>) -> Stream<'a>` | Does not call `step` until pulled; each `Some` replaces the hidden state. | `Stream.dark:unfold`; `e2e/stream.e2e` |
-| `next : Stream<'a> -> Option<'a>` | Single-consumer pull. `None` exhausts and closes; later pulls return `None`. | `Stream.dark:next`; both Stream E2E files |
-| `toList : Stream<'a> -> List<'a>` | Tail-recursively drains the remaining values. A second drain is empty. | `Stream.dark:toList`; both public Stream corpora |
+| `next : Stream<'a> -> Option<('a * Stream<'a>)>` | The head and the rest. The answer is kept, so reading again gives the same; reading never changes the stream. | `Stream.dark:next`; both Stream E2E files |
+| `toList : Stream<'a> -> List<'a>` | Tail-recursively reads every element. A second read gives the same list. | `Stream.dark:toList`; both public Stream corpora |
 | `toBlob : Stream<UInt8> -> Blob` | Drains through `Blob.fromList`. | `Stream.dark:toBlob`; upstream Stream corpus |
 | `close : Stream<'a> -> Unit` | Idempotent. It disposes hidden state once and makes future pulls empty. | `Stream.dark:close`; internal lifecycle corpus |
 | `map` | Lazy, order-preserving transformation; closing it closes the source. | `Stream.dark:map`; both Stream corpora |
 | `filter` | Pulls only as needed to find the next accepted value; closing it closes the source. | `Stream.dark:filter`; both Stream corpora |
-| `take` | Lazy bounded view; zero/negative counts pull nothing; termination closes the source. | `Stream.dark:take`; both Stream corpora |
-| `concat` | Drains sources in order, closing each at handoff and all remaining sources on early close. | `Stream.dark:concat`; both Stream corpora |
+| `take` | Lazy bounded view; zero/negative counts pull nothing; the source stays as it was. | `Stream.dark:take`; both Stream corpora |
+| `concat` | Reads sources in order; closing it closes every source. | `Stream.dark:concat`; both Stream corpora |
 
 The portable combinators are Dark source, matching the interpreter's public
 algorithm where its representation permits. Typed raw-slot construction,
@@ -65,6 +65,18 @@ preserve the handle through aliases and containers. On the last release both
 backends run the same idempotent close boundary, release callback captures,
 return fixed-size storage to free lists, and balance leak accounting.
 
+## Values over sources
+
+Every stream a program sees is a value handle (lifecycle tag 6). Its step slot
+answers a typed owned cell holding `(read, kept)`: `read false` produces the
+first element and the rest as a new value, `read true` closes the source, and
+`kept` holds the first answer once read. Its close slot disposes the cell, so
+releasing one value never closes a source another value still reads. A native
+source (`__new`, `__fromProducer`, `unfoldWithRelease`) is a raw handle behind
+a value, with the lifecycle below; it closes when exhausted, explicitly closed,
+or when the last value reading it is released. darkc's own one-pass readers use
+`Stdlib.Stream.__pull`, which on a value moves that value on to its rest.
+
 ## Lifecycle transitions
 
 | Current state | Event | Next state and effect |
@@ -94,8 +106,7 @@ in-process disposal.
 ## Classified differences
 
 - **Compiler extension:** last-owner release deterministically closes an
-  abandoned Stream. The pinned interpreter relies on GC finalization and notes
-  that concurrent single-consumer enforcement is latent.
+  abandoned Stream's source. The interpreter relies on GC finalization.
 - **Intentional AOT divergence:** statically invalid Stream operations fail at
   compilation rather than after evaluation begins.
 - **Behavior-neutral omission:** the interpreter has a chunked byte-reading

@@ -32,7 +32,7 @@ let take(state: Stdlib.__Http3Pool.State, origin: Stdlib.__HttpWire.Url, now: In
     if now < entry.idle || now - entry.idle >= 30000 || Stdlib.Bool.not(Stdlib.__Http3Pool.reusable(entry.state)) then
       let _ = Stdlib.__Http3.close(entry.state.wire) in lease
     else if Stdlib.__Http3Pool.__sameOrigin(entry.origin, origin) then
-      if Stdlib.Option.isSome(lease.entry) || Stdlib.Option.isNone(Stdlib.Stream.next(entry.state.wire.connection.transport.socket.lifecycle)) then
+      if Stdlib.Option.isSome(lease.entry) || Stdlib.Option.isNone(Stdlib.Stream.__pull(entry.state.wire.connection.transport.socket.lifecycle)) then
         let _ = Stdlib.__Http3.close(entry.state.wire) in lease
       else
         // Service received close/GOAWAY/decoder feedback before attempting a write.
@@ -91,7 +91,7 @@ let __finishUpload(wire: Stdlib.__Http3.State): Stdlib.Result.Result<Stdlib.__Ht
   stopped |> Stdlib.Result.andThen(fun wire -> Stdlib.__QuicConnection.flush(wire.connection) |> Stdlib.Result.map(fun connection -> { wire with connection = connection }))
 
 let __bodyNext(lease: Stdlib.__Http3Pool.BodyLease): Stdlib.Option.Option<UInt8> =
-  match Stdlib.Stream.next(lease.lifecycle) with | None -> None | Some(_) -> Stdlib.__Http3Client.__bodyNext(lease.cell)
+  match Stdlib.Stream.__pull(lease.lifecycle) with | None -> None | Some(_) -> Stdlib.__Http3Client.__bodyNext(lease.cell)
 
 let __bodyClose(lease: Stdlib.__Http3Pool.BodyLease): Unit =
   let body = Stdlib.Stream.__cellGet<Stdlib.__Http3Client.Body>(lease.cell) in

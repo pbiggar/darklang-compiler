@@ -669,7 +669,6 @@ packages/darklang/cli/packages/test.dark	Darklang.Cli.Packages.Test.runCounted	b
 packages/darklang/cli/packages/test.dark	Darklang.Cli.Packages.Test.touching	blocked: upstream-dependency diagnostic="Darklang.Cli.Packages.Test.touching: Unknown type 'LanguageTools.ProgramTypes.PackageTest.PackageTest'"
 packages/darklang/cli/packages/test.dark	Darklang.Cli.Packages.Test.runTouched	blocked: upstream-dependency diagnostic="Darklang.Cli.Packages.Test.runTouched: Unknown function or value 'touching'"
 packages/darklang/cli/packages/test.dark	Darklang.Cli.Packages.Test.runTestsInRun	blocked: upstream-dependency diagnostic="Unknown type 'Cli.AppState'"
-packages/darklang/cli/packages/test.dark	Darklang.Cli.Packages.Test.countRows	blocked: upstream-dependency diagnostic="Darklang.Cli.Packages.Test.countRows: Tuple pattern does not match the value type"
 packages/darklang/cli/packages/test.dark	Darklang.Cli.Packages.Test.printCounts	blocked: upstream-dependency diagnostic="Darklang.Cli.Packages.Test.printCounts: Unknown function or value 'countRows'"
 packages/darklang/cli/packages/test.dark	Darklang.Cli.Packages.Test.countGroups	blocked: upstream-dependency diagnostic="Darklang.Cli.Packages.Test.countGroups: Unknown type 'LanguageTools.ProgramTypes.PackageTest.PackageTest'"
 packages/darklang/cli/packages/test.dark	Darklang.Cli.Packages.Test.countTests	blocked: upstream-dependency diagnostic="Unknown type 'Cli.AppState'"
@@ -3468,7 +3467,6 @@ packages/darklang/stdlib/secret.dark	Darklang.Stdlib.Secret.basic	blocked: upstr
 packages/darklang/stdlib/secret.dark	Darklang.Stdlib.Secret.hmac	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Secret.hmac: Unknown function or value 'Builtin.secretHmac'"
 packages/darklang/stdlib/stream.dark	Darklang.Stdlib.Stream.fromList	replace: packages/darklang/stdlib/stream.dark#Darklang.Stdlib.Stream.fromList reason=builtin
 packages/darklang/stdlib/stream.dark	Darklang.Stdlib.Stream.unfold	replace: packages/darklang/stdlib/stream.dark#Darklang.Stdlib.Stream.unfold reason=builtin
-packages/darklang/stdlib/stream.dark	Darklang.Stdlib.Stream.next	blocked: compiler-contract diagnostic="Replacement contract mismatch for Darklang.Stdlib.Stream.next: upstream Stream<#0> -> Darklang.Stdlib.Option.Option<(#0, Stream<#0>)>, replacement Stream<#0> -> Darklang.Stdlib.Option.Option<#0>"
 packages/darklang/stdlib/stream.dark	Darklang.Stdlib.Stream.toList	replace: packages/darklang/stdlib/stream.dark#Darklang.Stdlib.Stream.toList reason=builtin
 packages/darklang/stdlib/stream.dark	Darklang.Stdlib.Stream.toBytes	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Stream.toBytes: Unknown function or value 'Builtin.streamToBytes'"
 packages/darklang/stdlib/stream.dark	Darklang.Stdlib.Stream.close	replace: packages/darklang/stdlib/stream.dark#Darklang.Stdlib.Stream.close reason=builtin
@@ -4426,7 +4424,6 @@ packages/darklang/tests/cli/terminalEscapes.dark	Darklang.Cli.Tests.TerminalEsca
 packages/darklang/tests/cli/terminalEscapes.dark	Darklang.Cli.Tests.TerminalEscapes.argumentsReachTheTerminalIntact	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
 packages/darklang/tests/cli/terminalEscapes.dark	Darklang.Cli.Tests.TerminalEscapes.noColorFlagTakesTheColourOut	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
 packages/darklang/tests/cli/terminalEscapes.dark	Darklang.Cli.Tests.TerminalEscapes.stdoutBytesAreWrittenAsTheyAre	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
-packages/darklang/tests/cli/testCount.dark	Darklang.Cli.Tests.TestCount.rowsPerSubmoduleOrPerTest	xfail compile: "Unknown function or value 'Cli.Packages.Test.countRows'" class=missing-support reason=upstream-dependency
 packages/darklang/tests/cli/testCount.dark	Darklang.Cli.Tests.TestCount.define	blocked: upstream-dependency diagnostic="Darklang.Cli.Tests.TestCount.define: Unknown function or value 'Instance.ran'"
 packages/darklang/tests/cli/testCount.dark	Darklang.Cli.Tests.TestCount.countRollsUpOneModuleDown	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
 packages/darklang/tests/cli/testCount.dark	Darklang.Cli.Tests.TestCount.countForKeepsTheTestsThatUseIt	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
@@ -6237,13 +6234,7 @@ packages/darklang/tests/stdlib/sse.dark	Darklang.Stdlib.HttpClient.Sse.Tests.blo
 packages/darklang/tests/stdlib/sse.dark	Darklang.Stdlib.HttpClient.Sse.Tests.eventsSplitAcrossChunks	xfail compile: "Unknown function or value 'parseChunks'" class=missing-support reason=upstream-dependency
 packages/darklang/tests/stdlib/sse.dark	Darklang.Stdlib.HttpClient.Sse.Tests.emptyChunksIgnored	xfail compile: "Unknown function or value 'parseChunks'" class=missing-support reason=upstream-dependency
 packages/darklang/tests/stdlib/sse.dark	Darklang.Stdlib.HttpClient.Sse.Tests.aBrokenBodyEndsWithItsError	xfail compile: "Expected TUInt8, got TSum" class=missing-support reason=compiler-gap
-packages/darklang/tests/stdlib/stream.dark	Darklang.Stdlib.Stream.Tests.nextAnswersHeadAndRest	xfail compile: "Tuple pattern does not match the scrutinee type" class=missing-support reason=compiler-gap
-packages/darklang/tests/stdlib/stream.dark	Darklang.Stdlib.Stream.Tests.firstTwo	blocked: compiler-gap diagnostic="Darklang.Stdlib.Stream.Tests.firstTwo: Tuple pattern does not match the scrutinee type"
-packages/darklang/tests/stdlib/stream.dark	Darklang.Stdlib.Stream.Tests.readingDoesNotChangeTheStream	xfail compile: "Unknown function or value 'firstTwo'" class=missing-support reason=upstream-dependency
-packages/darklang/tests/stdlib/stream.dark	Darklang.Stdlib.Stream.Tests.transformLeavesSource	xfail runtime: "Imported test failed" class=missing-support reason=compiler-gap
-packages/darklang/tests/stdlib/stream.dark	Darklang.Stdlib.Stream.Tests.unfoldReadTwice	xfail runtime: "Imported test failed" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/stream.dark	Darklang.Stdlib.Stream.Tests.toBytesJoinsChunks	xfail compile: "Unknown function or value 'Stdlib.Stream.toBytes'" class=missing-support reason=upstream-dependency
-packages/darklang/tests/stdlib/stream.dark	Darklang.Stdlib.Stream.Tests.closeWithoutSourceChangesNothing	xfail runtime: "Imported test failed" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/stream.dark	Darklang.Stdlib.Stream.Tests.takeOverUnboundedSourcePullsOnlyN	xfail compile: "Unknown function or value 'Stdlib.Test.incrementCounter'" class=missing-support reason=upstream-dependency
 packages/darklang/tests/stdlib/string.dark	Darklang.Stdlib.String.Tests.fromListRejectsStrings	xfail compile: "Expected TChar, got TString" class=aot-rejection reason=aot-type-error
 packages/darklang/tests/stdlib/string.dark	Darklang.Stdlib.String.Tests.joinRejectsNonStrings	xfail compile: "Expected TString, got TInt64" class=aot-rejection reason=aot-type-error
@@ -6316,3 +6307,4 @@ packages/internal/tests.dark	Darklang.Internal.Test.WTTest	blocked: upstream-dep
 packages/internal/tests.dark	Darklang.Internal.Test.PTTest	blocked: upstream-dependency diagnostic="Darklang.Internal.Test.PTTest: Unknown type 'LanguageTools.ProgramTypes.Expr'"
 packages/internal/tests.dark	Darklang.Internal.Test.parseTest	blocked: upstream-dependency diagnostic="Unknown type 'LanguageTools.WrittenTypes.ParsedFile'"
 packages/internal/tests.dark	Darklang.Internal.Test.parseSingleTestFromFile	blocked: upstream-dependency diagnostic="Unknown type 'PTTest'"
+packages/darklang/stdlib/stream.dark	Darklang.Stdlib.Stream.next	replace: packages/darklang/stdlib/stream.dark#Darklang.Stdlib.Stream.next reason=builtin

@@ -123,7 +123,7 @@ let __setTimeout(descriptor: Int64, timeoutMs: Int64): Stdlib.Result.Result<Unit
     if sendResult < 0 then Error(0 - sendResult) else Ok()
 
 let __writeAll(descriptor: Int64, lifecycle: Stream<Unit>, payload: Blob): Stdlib.Result.Result<Unit, Int64> =
-    match Stdlib.Stream.next(lifecycle) with
+    match Stdlib.Stream.__pull(lifecycle) with
     | None -> Error(9)
     | Some(_) ->
         let length = Stdlib.Blob.__byteLength(payload) in
@@ -141,7 +141,7 @@ let __writeAll(descriptor: Int64, lifecycle: Stream<Unit>, payload: Blob): Stdli
 let __readChunk(descriptor: Int64, lifecycle: Stream<Unit>, length: Int64): Stdlib.Result.Result<Blob, Int64> =
     if length <= 0 || length > 4096 then Error(22)
     else
-        match Stdlib.Stream.next(lifecycle) with
+        match Stdlib.Stream.__pull(lifecycle) with
         | None -> Error(9)
         | Some(_) ->
             let buffer = __raw_alloc(length) in
@@ -201,7 +201,7 @@ let readTcp(connection: Stdlib.__Network.TcpConnection, length: Int64): Stdlib.R
 // Per-call nonblocking I/O does not change the descriptor mode used by existing
 // blocking handshake/read helpers. None means retry after readiness, not EOF.
 let pollReadTcp(connection: Stdlib.__Network.TcpConnection): Stdlib.Result.Result<Stdlib.Option.Option<Blob>, Int64> =
-    match Stdlib.Stream.next(connection.lifecycle) with
+    match Stdlib.Stream.__pull(connection.lifecycle) with
     | None -> Error(9)
     | Some(_) -> match connection.watch with
       | None -> Error(22)
@@ -215,7 +215,7 @@ let pollReadTcp(connection: Stdlib.__Network.TcpConnection): Stdlib.Result.Resul
         let _ = __raw_free_sized(buffer, 4096) in result
 
 let pollWriteTcp(connection: Stdlib.__Network.TcpConnection, payload: Blob): Stdlib.Result.Result<Stdlib.Option.Option<Int64>, Int64> =
-    match Stdlib.Stream.next(connection.lifecycle) with
+    match Stdlib.Stream.__pull(connection.lifecycle) with
     | None -> Error(9)
     | Some(_) -> match connection.watch with
       | None -> Error(22)
@@ -283,7 +283,7 @@ let __consumeShutdown(seen: Bool): Stdlib.Result.Result<Bool, Int64> =
         else Stdlib.__Network.__consumeShutdown(true)
 
 let shutdownRequested(signals: Stdlib.__Network.ShutdownSignals): Stdlib.Result.Result<Bool, Int64> =
-    match Stdlib.Stream.next(signals.lifecycle) with
+    match Stdlib.Stream.__pull(signals.lifecycle) with
     | None -> Error(9)
     | Some(_) -> Stdlib.__Network.__consumeShutdown(false)
 
@@ -298,7 +298,7 @@ type TcpListener = {
 }
 
 let __waitReadable(descriptor: Int64, lifecycle: Stream<Unit>): Stdlib.Result.Result<Bool, Int64> =
-    match Stdlib.Stream.next(lifecycle) with
+    match Stdlib.Stream.__pull(lifecycle) with
     | None -> Error(9)
     | Some(_) ->
         let pollfd = __raw_alloc(8) in
@@ -316,7 +316,7 @@ let __waitReadable(descriptor: Int64, lifecycle: Stream<Unit>): Stdlib.Result.Re
         else Error(9)
 
 let __writeUntil(descriptor: Int64, lifecycle: Stream<Unit>, deadline: Int64, payload: Blob): Stdlib.Result.Result<Unit, Int64> =
-    match Stdlib.Stream.next(lifecycle) with
+    match Stdlib.Stream.__pull(lifecycle) with
     | None -> Error(9)
     | Some(_) ->
         match Stdlib.__Network.monotonicMillis() with
@@ -343,7 +343,7 @@ let __writeAccepted(descriptor: Int64, lifecycle: Stream<Unit>, payload: Blob): 
 let __acceptTcp(descriptor: Int64, lifecycle: Stream<Unit>, timeoutMs: Int64): Stdlib.Result.Result<Stdlib.__Network.TcpConnection, Int64> =
     if timeoutMs <= 0 || timeoutMs > 10000 then Error(22)
     else
-        match Stdlib.Stream.next(lifecycle) with
+        match Stdlib.Stream.__pull(lifecycle) with
         | None -> Error(9)
         | Some(_) ->
             match Stdlib.__Network.__setTimeout(descriptor, timeoutMs) with
@@ -407,7 +407,7 @@ let __pollEntries(entries: List<Stdlib.__Network.Interest>, buffer: RawPtr, inde
     match entries with
     | [] -> Stdlib.List.reverse(closed)
     | entry :: rest ->
-        match Stdlib.Stream.next(entry.watch.lifecycle) with
+        match Stdlib.Stream.__pull(entry.watch.lifecycle) with
         | None ->
             let _ = __raw_write_word(buffer, index * 8, 4294967295) in
             Stdlib.__Network.__pollEntries(rest, buffer, index + 1,
@@ -455,7 +455,7 @@ let __udpExchange(descriptor: Int64, lifecycle: Stream<Unit>, ipv6: Bool, addres
         port <= 0 || port > 65535 || timeoutMs <= 0 || timeoutMs > 10000 then Error(22)
     else if Stdlib.Blob.__byteLength(payload) == 0 || Stdlib.Blob.__byteLength(payload) > 4096 then Error(90)
     else
-        match Stdlib.Stream.next(lifecycle) with
+        match Stdlib.Stream.__pull(lifecycle) with
         | None -> Error(9)
         | Some(_) ->
             let sockaddr = Stdlib.__Network.__socketAddress(ipv6, address, port) in

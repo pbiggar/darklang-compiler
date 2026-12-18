@@ -22,7 +22,7 @@ let boundaryClose (mode: Int64) : Bool =
   if mode == 2L then Stdlib.__QuicConnection.reject initial 1L else ()
 
   let sent = Stdlib.Stream.__cellGet<List<Blob>> packets in
-  let closed = Stdlib.Option.isNone (Stdlib.Stream.next life) in
+  let closed = Stdlib.Option.isNone (Stdlib.Stream.__pull life) in
   let valid =
     if mode == 1L then Stdlib.Result.isOk result && Stdlib.Bool.not closed && Stdlib.List.length sent == 1L
     else match sent with

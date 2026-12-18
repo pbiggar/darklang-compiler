@@ -17,7 +17,7 @@ type __BodyLease = { cell: RawPtr, lifecycle: Stream<Unit>, epoch: Int64, return
 
 let __returnBody(lease: Stdlib.HttpClientSession.__BodyLease, remaining: Blob): Unit =
   if Stdlib.Bool.not(lease.reusable) || Stdlib.Blob.__byteLength(remaining) != 0 || Stdlib.Bool.not(lease.transport.idle ()) then ()
-  else match Stdlib.Stream.next(lease.lifecycle), Stdlib.__Network.monotonicMillis() with
+  else match Stdlib.Stream.__pull(lease.lifecycle), Stdlib.__Network.monotonicMillis() with
   | Some(_), Ok(now) ->
     let current = Stdlib.Stream.__cellGet<Stdlib.HttpClientSession.__State>(lease.cell) in
     if current.epoch != lease.epoch then ()
@@ -32,10 +32,10 @@ let __bodyDispose(lease: Stdlib.HttpClientSession.__BodyLease, _state: Stdlib.Ht
   Stdlib.Stream.__cellDispose<Bool>(lease.returned)
 
 let __bodyStep(lifecycle: Stream<Unit>, state: Stdlib.HttpClient.__StreamBodyState): Stdlib.Option.Option<(UInt8 * Stdlib.HttpClient.__StreamBodyState)> =
-  match Stdlib.Stream.next(lifecycle) with | None -> None | Some(_) -> Stdlib.HttpClient.__streamStep(state)
+  match Stdlib.Stream.__pull(lifecycle) with | None -> None | Some(_) -> Stdlib.HttpClient.__streamStep(state)
 
 let __returnHttp3(cell: RawPtr, lifecycle: Stream<Unit>, epoch: Int64, entry: Stdlib.__Http3Pool.Entry): Bool =
-  match Stdlib.Stream.next(lifecycle), Stdlib.__Network.monotonicMillis() with
+  match Stdlib.Stream.__pull(lifecycle), Stdlib.__Network.monotonicMillis() with
   | Some(_), Ok(now) ->
     let current = Stdlib.Stream.__cellGet<Stdlib.HttpClientSession.__State>(cell) in
     if current.epoch != epoch then false
@@ -43,7 +43,7 @@ let __returnHttp3(cell: RawPtr, lifecycle: Stream<Unit>, epoch: Int64, entry: St
   | _, _ -> false
 
 let __returnHttp2(cell: RawPtr, lifecycle: Stream<Unit>, epoch: Int64, entry: Stdlib.__Http2Pool.Entry): Bool =
-  match Stdlib.Stream.next(lifecycle), Stdlib.__Network.monotonicMillis() with
+  match Stdlib.Stream.__pull(lifecycle), Stdlib.__Network.monotonicMillis() with
   | Some(_), Ok(now) ->
     let current = Stdlib.Stream.__cellGet<Stdlib.HttpClientSession.__State>(cell) in
     if current.epoch != epoch then false
@@ -80,7 +80,7 @@ let __learn(cell: RawPtr, url: String, status: Int64, headers: List<(String * St
   | _, _, _ -> ()
 
 let __request(cell: RawPtr, lifecycle: Stream<Unit>, trusted: Bool, roots: Stdlib.Option.Option<List<Blob>>, method: String, url: String, headers: List<(String * String)>, body: Blob): Stdlib.Result.Result<Stdlib.HttpClient.__Received, Stdlib.HttpClient.RequestError> =
-  match Stdlib.Stream.next(lifecycle) with
+  match Stdlib.Stream.__pull(lifecycle) with
   | None -> Error(Stdlib.HttpClient.__ioFailure("The session is closed"))
   | Some(_) ->
     match Stdlib.__Network.monotonicMillis() with
@@ -140,7 +140,7 @@ let __request(cell: RawPtr, lifecycle: Stream<Unit>, trusted: Bool, roots: Stdli
           let _ = Stdlib.HttpClientSession.__learn(cell, url, response.statusCode, response.headers, started) in response))
 
 let __stream(cell: RawPtr, lifecycle: Stream<Unit>, trusted: Bool, roots: Stdlib.Option.Option<List<Blob>>, method: String, url: String, headers: List<(String * String)>, body: Blob): Stdlib.Result.Result<Stdlib.HttpClient.__StreamReceived, Stdlib.HttpClient.RequestError> =
-  match Stdlib.Stream.next(lifecycle) with
+  match Stdlib.Stream.__pull(lifecycle) with
   | None -> Error(Stdlib.HttpClient.__ioFailure("The session is closed"))
   | Some(_) ->
     match Stdlib.__Network.monotonicMillis() with
@@ -178,7 +178,7 @@ let __stream(cell: RawPtr, lifecycle: Stream<Unit>, trusted: Bool, roots: Stdlib
           |> Stdlib.Result.map(fun response -> let _ = Stdlib.HttpClientSession.__learn(cell, url, response.statusCode, response.headers, started) in response))
 
 let __clear(cell: RawPtr, lifecycle: Stream<Unit>): Unit =
-  match Stdlib.Stream.next(lifecycle) with
+  match Stdlib.Stream.__pull(lifecycle) with
   | None -> ()
   | Some(_) ->
     let state = Stdlib.Stream.__cellGet<Stdlib.HttpClientSession.__State>(cell) in

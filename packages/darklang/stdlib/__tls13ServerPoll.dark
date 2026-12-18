@@ -108,7 +108,7 @@ let step(identity: Stdlib.TlsServerIdentity.Identity, state: Stdlib.__Tls13Serve
           else Ok(Stdlib.__Tls13ServerPoll.State.Output({ output with offset = output.offset + count })))
 
 let poll(connection: Stdlib.__Network.TcpConnection, identity: Stdlib.TlsServerIdentity.Identity, state: Stdlib.__Tls13ServerPoll.State): Stdlib.Result.Result<Stdlib.__Tls13ServerPoll.State, String> =
-  match Stdlib.Stream.next(connection.lifecycle) with
+  match Stdlib.Stream.__pull(connection.lifecycle) with
   | None -> Error("TLS handshake connection is closed")
   | Some(_) -> Stdlib.__Tls13ServerPoll.step(identity, state, (fun _unit -> Stdlib.__Network.pollReadTcp(connection) |> Stdlib.Result.mapError(fun _code -> "TLS handshake read failed")), fun bytes -> Stdlib.__Network.pollWriteTcp(connection, bytes) |> Stdlib.Result.mapError(fun _code -> "TLS handshake write failed"))
 

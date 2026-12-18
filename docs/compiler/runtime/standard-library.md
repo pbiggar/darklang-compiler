@@ -35,7 +35,7 @@ interpreter-compatible shortcut and resolve to those same canonical identities.
 | `Stdlib.Tuple2/3` | Tuple operations |
 | `Stdlib.Dict` | Hash map (HAMT) |
 | `Stdlib.Blob` | Immutable binary values and public codecs |
-| `Stdlib.Stream` | Lazy single-consumer resource-backed streams |
+| `Stdlib.Stream` | Lazy streams that are values, over resources or producers |
 | `Stdlib.Html` | Structural HTML nodes, serialization, attributes, and tag constructors |
 | `Stdlib.Http` | Structural requests/responses/cookies, parsers, and response helpers |
 | `Stdlib.Char` | Character helpers |
@@ -217,7 +217,7 @@ while fixed delay stays unchanged.
 ```dark
 let fromList<'a> (items: List<a>) : Stream<a>
 let unfold<'state, 'a> (initial: state) (step: state -> Option<(a * state)>) : Stream<a>
-let next<'a> (stream: Stream<a>) : Option<a>
+let next<'a> (stream: Stream<a>) : Option<(a * Stream<a>)>
 let toList<'a> (stream: Stream<a>) : List<a>
 let toBlob (stream: Stream<UInt8>) : Blob
 let close<'a> (stream: Stream<a>) : Unit
@@ -227,8 +227,10 @@ let take<'a> (stream: Stream<a>) (count: Int) : Stream<a>
 let concat<'a> (streams: List<Stream<a>>) : Stream<a>
 ```
 
-All transformations are lazy and single-consumer. Exhaustion, explicit close,
-early termination, and last-owner release share an idempotent disposal path.
+All transformations are lazy. A stream is a value: reading it keeps what it
+read, so a second read, or a transform's source, gives the same elements. A
+resource behind a stream is released once: when it is exhausted, explicitly
+closed, or no stream that reads it is left.
 
 ## Stdlib.File (Intrinsic)
 

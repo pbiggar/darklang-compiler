@@ -66,7 +66,7 @@ module Sse =
 
   /// Pull bytes until a complete event terminator arrives, then emit it.
   let pullNextEvent(bytes: Stream<UInt8>, state: ParseState): Stdlib.Option.Option<(Event * ParseState)> =
-    match Stdlib.Stream.next<UInt8>(bytes) with
+    match Stdlib.Stream.__pull<UInt8>(bytes) with
     | None ->
       // End of stream. Flush any buffered lines as a final event
       // (SSE spec: a trailing blank line is optional).
