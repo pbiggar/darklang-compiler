@@ -170,6 +170,24 @@ let __equalsFrom(left: Blob, right: Blob, index: Int64, length: Int64): Bool =
     else if Stdlib.Blob.__getByte(left, index) != Stdlib.Blob.__getByte(right, index) then false
     else Stdlib.Blob.__equalsFrom(left, right, index + 1, length)
 
+// dict keys order Blobs by length, then by SHA-256, as the interpreter does
+let __compareKey(left: Blob, right: Blob): Int64 =
+    let l = Stdlib.Blob.__byteLength(left) in
+    let r = Stdlib.Blob.__byteLength(right) in
+    if l < r then -1
+    else if l > r then 1
+    else if Stdlib.Blob.__equals(left, right) then 0
+    else Stdlib.Blob.__compareFrom(Stdlib.Crypto.sha256(left), Stdlib.Crypto.sha256(right), 0)
+
+let __compareFrom(left: Blob, right: Blob, index: Int64): Int64 =
+    if index >= 32 then 0
+    else
+        let l = Stdlib.Blob.__getByte(left, index) in
+        let r = Stdlib.Blob.__getByte(right, index) in
+        if l < r then -1
+        else if l > r then 1
+        else Stdlib.Blob.__compareFrom(left, right, index + 1)
+
 let toHex(blob: Blob): String =
     Stdlib.String.__joinRaw(Stdlib.Blob.__hexEncode(blob, Stdlib.Blob.__byteLength(blob) - 1, []), "")
 

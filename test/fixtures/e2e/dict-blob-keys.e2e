@@ -1,0 +1,10 @@
+// Blobs are dict keys, compared by their bytes; sorting them still refuses.
+Stdlib.Dict.get (Dict { (Stdlib.Blob.fromString "hi"): "found" }) (Stdlib.Blob.fromList [104uy, 105uy]) == Stdlib.Option.Option.Some "found" = true
+Stdlib.Dict.get (Dict { (Stdlib.Blob.fromString "hi"): "found" }) (Stdlib.Blob.fromString "ho") == Stdlib.Option.Option.None = true
+Stdlib.Dict.size (Stdlib.Dict.fromList [ (Stdlib.Blob.fromString "a", 1L), (Stdlib.Blob.fromList [97uy], 2L) ]) = 1L
+let a = Stdlib.Blob.fromString "a" in let b = Stdlib.Blob.fromList [97uy] in Dict { a: 1L, b: 2L } == Dict { a: 2L } = true
+Stdlib.Dict.get (Stdlib.Dict.fromList [ ((1L, Stdlib.Blob.fromString "a"), 1L) ]) (1L, Stdlib.Blob.fromList [97uy]) == Stdlib.Option.Option.Some 1L = true
+Stdlib.Dict.keys (Dict { (Stdlib.Blob.fromString "b"): 1L, (Stdlib.Blob.fromString "a"): 2L, (Stdlib.Blob.fromString "cc"): 3L, Stdlib.Blob.empty: 4L }) |> Stdlib.List.map (fun b -> Stdlib.Blob.toHex b) = ["", "62", "61", "6363"]
+Stdlib.List.uniqueBy [ Stdlib.Blob.fromString "a", Stdlib.Blob.fromList [97uy], Stdlib.Blob.empty ] (fun b -> b) == [ Stdlib.Blob.fromString "a", Stdlib.Blob.empty ] = true
+Stdlib.List.sort [ Stdlib.Blob.fromString "b", Stdlib.Blob.fromString "a" ] = error="Canonical sorting is not supported for type Blob"
+Stdlib.List.map (Stdlib.List.sort [ (2L, Stdlib.Blob.fromString "x"), (1L, Stdlib.Blob.fromString "y") ]) (fun p -> Stdlib.Tuple2.first p) = [ 1L, 2L ]

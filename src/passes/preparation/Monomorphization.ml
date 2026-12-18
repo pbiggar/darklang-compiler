@@ -20,6 +20,13 @@ let resolvedFunctionId symbols name =
   | None ->
       Crash.crash ("Resolved function '" ^ name ^ "' is absent from symbols")
 
+(* sorting refuses what has no order (Blob); dict keys still order it *)
+let isCompareName name = name = "__compare" || name = "__sort_compare"
+
+let compareHelperName name typ =
+  if name = "__sort_compare" then ComparisonPlanning.sortCompareHelperName typ
+  else ComparisonPlanning.compareHelperName typ
+
 let hasPredefinedKeyIntrinsic = function
   | AST.TInt64 | AST.TBool | AST.TFloat64 | AST.TString | AST.TBlob -> true
   | _ -> false
@@ -76,7 +83,7 @@ let rec intrinsicallySafeKeyType = function
   | AST.TUnit | AST.TBool | AST.TInt8 | AST.TInt16 | AST.TInt32 | AST.TInt64
   | AST.TInt128 | AST.TInt | AST.TUInt8 | AST.TUInt16 | AST.TUInt32
   | AST.TUInt64 | AST.TUInt128 | AST.TFloat64 | AST.TString | AST.TChar
-  | AST.TDateTime ->
+  | AST.TDateTime | AST.TBlob ->
       true
   | AST.TTuple types -> List.for_all intrinsicallySafeKeyType types
   | AST.TList typ -> intrinsicallySafeKeyType typ
@@ -102,7 +109,7 @@ let sortPrecedes symbols types arguments =
           (C.BinOp
              ( AST.Eq,
                C.TypeApp
-                 ( resolvedFunctionId symbols "__compare",
+                 ( resolvedFunctionId symbols "__sort_compare",
                    C.checkedTypeArgs [ typ ],
                    arguments ),
                C.Int64Literal (-1L) ))
@@ -210,7 +217,7 @@ let collectTypeApps symbols expr =
                   SS.add (target, parameters) specs
               | Ok _ -> specs
               | Error _ -> SS.add (name, types) specs)
-        else if name = P.eqHelperDispatchMarker || name = "__compare" then
+        else if name = P.eqHelperDispatchMarker || isCompareName name then
           if variables then specs else SS.add (name, types) specs
         else if S.isGenericKeyIntrinsicName name then
           match types with
@@ -665,14 +672,11 @@ let replaceTypeAppsCore symbols registry expr =
                     match types with
                     | [ typ ] when not variables -> materialize typ args
                     | _ -> Ok (polymorphicComparison args)
-                  else if name = "__compare" then
+                  else if isCompareName name then
                     let* args = many args in
                     match (types, args) with
                     | [ typ ], [ left; right ] when not variables ->
-                        Ok
-                          (call
-                             (ComparisonPlanning.compareHelperName typ)
-                             [ left; right ])
+                        Ok (call (compareHelperName name typ) [ left; right ])
                     | _ -> Ok (polymorphicComparison args)
                   else if genericKey && variables then
                     let* args = many args in
@@ -695,10 +699,10 @@ let replaceTypeAppsCore symbols registry expr =
                           Error
                             "Comparison helper remained polymorphic after \
                              monomorphization"
-                    else if name = "__compare" then
+                    else if isCompareName name then
                       match types with
                       | [ typ ] when not variables ->
-                          Ok (ComparisonPlanning.compareHelperName typ)
+                          Ok (compareHelperName name typ)
                       | _ ->
                           Error
                             "Canonical comparison remained polymorphic after \
@@ -717,7 +721,7 @@ let replaceTypeAppsCore symbols registry expr =
                     let* args = many args in
                     key name types args
                   else if
-                    (name = P.eqHelperDispatchMarker || name = "__compare")
+                    (name = P.eqHelperDispatchMarker || isCompareName name)
                     && variables
                   then
                     let* args = many args in
@@ -1065,10 +1069,10 @@ let replaceTypeAppsInProgramWithRegistry registry program =
               | [ typ ] when not (S.containsTypeVar typ) ->
                   Names.add (ComparisonPlanning.eqHelperName typ) names
               | _ -> names
-            else if name = "__compare" then
+            else if isCompareName name then
               match types with
               | [ typ ] when not (S.containsTypeVar typ) ->
-                  Names.add (ComparisonPlanning.compareHelperName typ) names
+                  Names.add (compareHelperName name typ) names
               | _ -> names
             else if
               isIntrinsicTypeAppName name || S.isGenericKeyIntrinsicName name

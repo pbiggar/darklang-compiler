@@ -1,3 +1,6 @@
 // List.uniqueBy's keys are dict keys, refused as a Dict refuses them.
 Stdlib.List.uniqueBy [0.0 / 0.0, 0.0 / 0.0] (fun x -> x) = error="Uncaught exception: Cannot use NaN as a dict key. NaN is not equal to itself, so a key holding it could never be found."
 Stdlib.List.uniqueBy [1.5, 2.5, 1.5] (fun x -> x) = [1.5, 2.5]
+Darklang.Stdlib.List.uniqueBy [ 1L ] (fun _ -> (fun v -> v)) = compileerror="cannot be used as a Dict key"
+Darklang.Stdlib.List.uniqueBy [ (fun v -> v) ] (fun f -> f) = compileerror="cannot be used as a Dict key"
+Darklang.Stdlib.List.uniqueBy [ 1L, 2L, 1L ] (fun v -> v) = [ 1L, 2L ]

@@ -30,6 +30,7 @@ val needsEqHelperForResolvedType :
 val eqHelperName : AST.semanticType -> string
 val keyEqHelperName : AST.semanticType -> string
 val compareHelperName : AST.semanticType -> string
+val sortCompareHelperName : AST.semanticType -> string
 val chainAndExpr : AST.expr list -> AST.expr
 
 val buildEqExprForType :

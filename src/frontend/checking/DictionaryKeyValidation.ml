@@ -41,7 +41,7 @@ let needsValidation aliases records sums typ =
     if S.mem typ seen then false
     else
       match typ with
-      | TBlob | TStream _ | TFunction _ | TInternalRawPtr -> true
+      | TStream _ | TFunction _ | TInternalRawPtr -> true
       | _ ->
           List.exists
             (inspect (S.add typ seen))
@@ -105,7 +105,7 @@ let generate aliases records sums roots =
       let value = Var "__key" in
       let body =
         match typ with
-        | TBlob | TStream _ | TFunction _ | TInternalRawPtr ->
+        | TStream _ | TFunction _ | TInternalRawPtr ->
             RuntimeError "Unsupported dictionary key type"
         | TList inner ->
             Match
