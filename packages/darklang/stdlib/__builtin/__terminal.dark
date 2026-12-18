@@ -16,6 +16,7 @@ let cliTerminalSessionInfo(): (Bool * Bool * String) =
     let name = Stdlib.Option.withDefault(Stdlib.Cli.__getenv("TERM"), "") in
     (input, output, name)
 
+// The pinned upstream's Sys.isTerminal still calls this; it goes when the pin moves past it.
 let cliTerminalIsatty(fd: Int64): Bool =
     (fd == 0 || fd == 1 || fd == 2) && Builtin.__isTerminal(fd)
 
@@ -58,16 +59,12 @@ let __terminalDimension(name: String, fallback: Int): Int =
         | Ok(value) -> if value > 0z && value <= 2147483647z then value else fallback
         | Error(_) -> fallback
 
-let cliTerminalSize(): (Int * Int) =
-    match Builtin.__terminalSize(1) with
-    | Some(size) -> size
-    | None ->
-        match Builtin.__terminalSize(0) with
-        | Some(size) -> size
-        | None ->
-            match Builtin.__terminalSize(2) with
-            | Some(size) -> size
-            | None ->
-                // Native console dimensions are the same kernel query above.
-                (Builtin.__terminalDimension("COLUMNS", 80z),
-                 Builtin.__terminalDimension("LINES", 24z))
+let cliTerminalSize(fd: Int64): (Bool * Stdlib.Option.Option<(Int * Int)> * (Int * Int)) =
+    // Whether fd 0, 1 or 2 is a terminal, the size the kernel reports for it, and the
+    // environment's size for when none does.
+    let standard = fd == 0 || fd == 1 || fd == 2 in
+    let terminal = standard && Builtin.__isTerminal(fd) in
+    let size = if standard then Builtin.__terminalSize(fd) else Stdlib.Option.Option.None in
+    let fallback =
+        (Builtin.__terminalDimension("COLUMNS", 80z), Builtin.__terminalDimension("LINES", 24z)) in
+    (terminal, size, fallback)

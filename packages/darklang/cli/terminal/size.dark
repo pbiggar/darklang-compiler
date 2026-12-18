@@ -1,9 +1,20 @@
 // Public terminal-size fragment from packages/darklang/cli/utils/terminal.dark.
 module Darklang.Cli.Terminal
 
-/// Samples terminal width and height in one native call.
+/// The first size stdout, stdin or stderr reports; else the environment's.
 let __getSizeInt(): (Int * Int) =
-  Builtin.cliTerminalSize()
+  let (_, outSize, _) = Builtin.cliTerminalSize(1L) in
+  match outSize with
+  | Some(size) -> size
+  | None ->
+    let (_, inSize, _) = Builtin.cliTerminalSize(0L) in
+    match inSize with
+    | Some(size) -> size
+    | None ->
+      let (_, errSize, fallback) = Builtin.cliTerminalSize(2L) in
+      match errSize with
+      | Some(size) -> size
+      | None -> fallback
 
 let getSize(): (Int64 * Int64) =
   let (width, height) = Darklang.Cli.Terminal.__getSizeInt() in
