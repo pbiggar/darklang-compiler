@@ -59,7 +59,11 @@ let __terminalDimension(name: String, fallback: Int): Int =
         | Ok(value) -> if value > 0z && value <= 2147483647z then value else fallback
         | Error(_) -> fallback
 
-let cliTerminalSize(fd: Int64): (Bool * Stdlib.Option.Option<(Int * Int)> * (Int * Int)) =
+let __int64Size(size: (Int * Int)): (Int64 * Int64) =
+    let (columns, rows) = size in
+    (Builtin.unwrap(Stdlib.Int.toInt64(columns)), Builtin.unwrap(Stdlib.Int.toInt64(rows)))
+
+let cliTerminalSize(fd: Int64): (Bool * Stdlib.Option.Option<(Int64 * Int64)> * (Int64 * Int64)) =
     // Whether fd 0, 1 or 2 is a terminal, the size the kernel reports for it, and the
     // environment's size for when none does.
     let standard = fd == 0 || fd == 1 || fd == 2 in
@@ -67,4 +71,4 @@ let cliTerminalSize(fd: Int64): (Bool * Stdlib.Option.Option<(Int * Int)> * (Int
     let size = if standard then Builtin.__terminalSize(fd) else Stdlib.Option.Option.None in
     let fallback =
         (Builtin.__terminalDimension("COLUMNS", 80z), Builtin.__terminalDimension("LINES", 24z)) in
-    (terminal, size, fallback)
+    (terminal, Stdlib.Option.map(size, fun s -> Builtin.__int64Size(s)), Builtin.__int64Size(fallback))

@@ -1,7 +1,7 @@
 // Window-size fallbacks when E2E descriptors are redirected.
-Builtin.cliTerminalSize (1L) = (false, Stdlib.Option.Option.None, (132z, 43z)) env="COLUMNS=132" env="LINES=43"
-Builtin.cliTerminalSize (1L) = (false, Stdlib.Option.Option.None, (80z, 24z)) env="COLUMNS=0" env="LINES=-1"
-Builtin.cliTerminalSize (1L) = (false, Stdlib.Option.Option.None, (80z, 24z)) env="COLUMNS=invalid" env="LINES=2147483648"
-Builtin.cliTerminalSize (1L) = (false, Stdlib.Option.Option.None, (81z, 25z)) env="COLUMNS=+81" env="LINES=25"
+Builtin.cliTerminalSize (1L) = (false, Stdlib.Option.Option.None, (132L, 43L)) env="COLUMNS=132" env="LINES=43"
+Builtin.cliTerminalSize (1L) = (false, Stdlib.Option.Option.None, (80L, 24L)) env="COLUMNS=0" env="LINES=-1"
+Builtin.cliTerminalSize (1L) = (false, Stdlib.Option.Option.None, (80L, 24L)) env="COLUMNS=invalid" env="LINES=2147483648"
+Builtin.cliTerminalSize (1L) = (false, Stdlib.Option.Option.None, (81L, 25L)) env="COLUMNS=+81" env="LINES=25"
 Darklang.Cli.Terminal.getSize () = (91L, 32L) env="COLUMNS=91" env="LINES=32"
-Builtin.cliTerminalSize (7L) = (false, Stdlib.Option.Option.None, (80z, 24z)) // only 0, 1 and 2 can be the terminal
+Builtin.cliTerminalSize (7L) = (false, Stdlib.Option.Option.None, (80L, 24L)) // only 0, 1 and 2 can be the terminal
