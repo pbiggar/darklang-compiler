@@ -265,6 +265,7 @@ packages/darklang/stdlib/bytes.dark
 packages/darklang/stdlib/char.dark
 packages/darklang/stdlib/checksum.dark
 packages/darklang/stdlib/cli/bash.dark
+packages/darklang/stdlib/cli/console.dark
 packages/darklang/stdlib/cli/curl.dark
 packages/darklang/stdlib/cli/dir.dark
 packages/darklang/stdlib/cli/env.dark

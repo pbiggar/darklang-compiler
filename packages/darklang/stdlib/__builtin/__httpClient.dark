@@ -154,7 +154,10 @@ let __httpSettle(policy: Builtin.__HttpPolicy, send: Builtin.__HttpHop -> Stdlib
 let __httpPolicy(req: Stdlib.HttpClient.Request): Builtin.__HttpPolicy =
   let overall = match req.timeoutMs with | Some(ms) -> ms | None -> 30000 in
   let redirects = match req.redirects with | Some(count) -> count | None -> 0 in
-  let (retries, retryDelayMs) = Stdlib.HttpClient.__retryArgs(req) in
+  let (retries, retryDelayMs) =
+    match req.retry with
+    | Some(retry) -> ((if retry.attempts > 1 then retry.attempts - 1 else 0), retry.delayMs)
+    | None -> (0, 0) in
   Builtin.__HttpPolicy {
     deadline = if overall > 0 then Some(Builtin.__httpNow() + overall) else None,
     redirects = if redirects > 0 then redirects else 0,

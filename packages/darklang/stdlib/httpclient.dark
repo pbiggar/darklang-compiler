@@ -706,6 +706,7 @@ let toString(e: Stdlib.HttpClient.RequestError): String =
     | IoFailure(authority, detail) -> "Request to " + authority + " failed: " + detail
   | TlsError(message) -> message
   | BadMethod -> "Bad Method"
+  | NotAvailable -> "HTTP isn't available in the browser build yet"
   | TooManyRedirects -> "Too many redirects"
   | Decode(message) -> message
   | BadJson(error) -> Stdlib.Json.ParseError.toString(Darklang.SCM.Branch.mainBranchId, error)
@@ -716,5 +717,21 @@ let toString(e: Stdlib.HttpClient.RequestError): String =
 let sendRaw(req: Stdlib.HttpClient.Request): Stdlib.Result.Result<Stdlib.HttpClient.Response<Blob>, Stdlib.HttpClient.RequestError> =
   Builtin.__httpClientRequest(req)
 
-let streamRaw(req: Stdlib.HttpClient.Request): Stdlib.Result.Result<Stdlib.HttpClient.Response<Stream<UInt8>>, Stdlib.HttpClient.RequestError> =
+// Upstream's body is a stream of chunks, each an Ok; the native client reads bytes, and each
+// one goes out as its own chunk, so nothing waits for more to arrive.
+let streamRaw(req: Stdlib.HttpClient.Request): Stdlib.Result.Result<Stdlib.HttpClient.Response<Stream<Stdlib.Result.Result<Blob, Stdlib.HttpClient.RequestError>>>, Stdlib.HttpClient.RequestError> =
   Builtin.__httpClientStream(req)
+  |> Stdlib.Result.map(fun response ->
+    Stdlib.HttpClient.Response {
+      statusCode = response.statusCode, headers = response.headers, url = response.url,
+      body = Stdlib.HttpClient.__chunks(response.body) })
+
+let __chunkStep(source: Stream<UInt8>): Stdlib.Option.Option<(Stdlib.Result.Result<Blob, Stdlib.HttpClient.RequestError> * Stream<UInt8>)> =
+  match Stdlib.Stream.next<UInt8>(source) with
+  | Some(byte) -> Some((Ok(Stdlib.Blob.fromList([byte])), source))
+  | None -> None
+
+let __chunks(source: Stream<UInt8>): Stream<Stdlib.Result.Result<Blob, Stdlib.HttpClient.RequestError>> =
+  Stdlib.Stream.__fromProducer(source,
+    (fun rest -> Stdlib.HttpClient.__chunkStep(rest)),
+    fun rest -> Stdlib.Stream.close<UInt8>(rest))
