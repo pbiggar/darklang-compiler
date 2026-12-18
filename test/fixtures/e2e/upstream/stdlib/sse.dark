@@ -1,106 +1,102 @@
 // Server-Sent Events parser. Exercises Stdlib.HttpClient.Sse.parse over
-// in-memory Stream<UInt8> bodies; no HTTP needed.
-
-// Helper tests build byte streams from strings via blobFromString +
-// bytesToList + streamFromList; the parse result is drained back to
-// List<Event> for structural comparison.
+// in-memory chunked bodies (Stream<Result<Bytes, RequestError>>); no HTTP needed.
 
 
 // single event with just a data field
-(let source = "data: hello\n\n"
- let bytes = Stdlib.Blob.toList (Stdlib.Blob.fromString source)
- let stream = Stdlib.Stream.fromList bytes
- Stdlib.Stream.toList
-   (Stdlib.HttpClient.Sse.parse stream)) = [ Stdlib.HttpClient.Sse.Event
-                                               { data = "hello"
-                                                 eventType = ""
-                                                 id = "" } ]
+(Stdlib.Stream.toList
+   (Stdlib.HttpClient.Sse.parse
+      (Stdlib.Stream.fromList
+         (Stdlib.List.map [ "data: hello\n\n" ] (fun c -> Stdlib.Result.Result.Ok (Stdlib.Blob.fromString c)))))) =
+  [ Stdlib.Result.Result.Ok (Stdlib.HttpClient.Sse.Event { data = "hello", eventType = "", id = "" }) ]
 
 
 // empty body yields no events
-(let bytes = Stdlib.Blob.toList (Stdlib.Blob.fromString "")
- let stream = Stdlib.Stream.fromList bytes
- Stdlib.Stream.toList
-   (Stdlib.HttpClient.Sse.parse stream)) = []
+(Stdlib.Stream.toList
+   (Stdlib.HttpClient.Sse.parse
+      (Stdlib.Stream.fromList
+         (Stdlib.List.map [ "" ] (fun c -> Stdlib.Result.Result.Ok (Stdlib.Blob.fromString c)))))) =
+  []
 
 
 // multiple events separated by blank lines
-(let source = "data: first\n\ndata: second\n\ndata: third\n\n"
- let bytes = Stdlib.Blob.toList (Stdlib.Blob.fromString source)
- let stream = Stdlib.Stream.fromList bytes
- Stdlib.Stream.toList
-   (Stdlib.HttpClient.Sse.parse stream)) = [ Stdlib.HttpClient.Sse.Event
-                                               { data = "first"
-                                                 eventType = ""
-                                                 id = "" },
-                                             Stdlib.HttpClient.Sse.Event
-                                               { data = "second"
-                                                 eventType = ""
-                                                 id = "" },
-                                             Stdlib.HttpClient.Sse.Event
-                                               { data = "third"
-                                                 eventType = ""
-                                                 id = "" } ]
+(Stdlib.Stream.toList
+   (Stdlib.HttpClient.Sse.parse
+      (Stdlib.Stream.fromList
+         (Stdlib.List.map [ "data: first\n\ndata: second\n\ndata: third\n\n" ] (fun c -> Stdlib.Result.Result.Ok (Stdlib.Blob.fromString c)))))) =
+  [ Stdlib.Result.Result.Ok (Stdlib.HttpClient.Sse.Event { data = "first", eventType = "", id = "" }),
+   Stdlib.Result.Result.Ok (Stdlib.HttpClient.Sse.Event { data = "second", eventType = "", id = "" }),
+   Stdlib.Result.Result.Ok (Stdlib.HttpClient.Sse.Event { data = "third", eventType = "", id = "" }) ]
 
 
 // event type and id are parsed
-(let source = "event: update\nid: 42\ndata: payload\n\n"
- let bytes = Stdlib.Blob.toList (Stdlib.Blob.fromString source)
- let stream = Stdlib.Stream.fromList bytes
- Stdlib.Stream.toList
-   (Stdlib.HttpClient.Sse.parse stream)) = [ Stdlib.HttpClient.Sse.Event
-                                               { data = "payload"
-                                                 eventType = "update"
-                                                 id = "42" } ]
+(Stdlib.Stream.toList
+   (Stdlib.HttpClient.Sse.parse
+      (Stdlib.Stream.fromList
+         (Stdlib.List.map [ "event: update\nid: 42\ndata: payload\n\n" ] (fun c -> Stdlib.Result.Result.Ok (Stdlib.Blob.fromString c)))))) =
+  [ Stdlib.Result.Result.Ok (Stdlib.HttpClient.Sse.Event { data = "payload", eventType = "update", id = "42" }) ]
 
 
 // id persists across events per the SSE spec
-(let source = "id: 42\ndata: one\n\ndata: two\n\n"
- let bytes = Stdlib.Blob.toList (Stdlib.Blob.fromString source)
- let stream = Stdlib.Stream.fromList bytes
- Stdlib.Stream.toList
-   (Stdlib.HttpClient.Sse.parse stream)) = [ Stdlib.HttpClient.Sse.Event
-                                               { data = "one"
-                                                 eventType = ""
-                                                 id = "42" },
-                                             Stdlib.HttpClient.Sse.Event
-                                               { data = "two"
-                                                 eventType = ""
-                                                 id = "42" } ]
+(Stdlib.Stream.toList
+   (Stdlib.HttpClient.Sse.parse
+      (Stdlib.Stream.fromList
+         (Stdlib.List.map [ "id: 42\ndata: one\n\ndata: two\n\n" ] (fun c -> Stdlib.Result.Result.Ok (Stdlib.Blob.fromString c)))))) =
+  [ Stdlib.Result.Result.Ok (Stdlib.HttpClient.Sse.Event { data = "one", eventType = "", id = "42" }),
+   Stdlib.Result.Result.Ok (Stdlib.HttpClient.Sse.Event { data = "two", eventType = "", id = "42" }) ]
 
 
 // comment lines (starting with `:`) are ignored
-(let source = ": this is a comment\ndata: hello\n\n: another comment\ndata: world\n\n"
- let bytes = Stdlib.Blob.toList (Stdlib.Blob.fromString source)
- let stream = Stdlib.Stream.fromList bytes
- Stdlib.Stream.toList
-   (Stdlib.HttpClient.Sse.parse stream)) = [ Stdlib.HttpClient.Sse.Event
-                                               { data = "hello"
-                                                 eventType = ""
-                                                 id = "" },
-                                             Stdlib.HttpClient.Sse.Event
-                                               { data = "world"
-                                                 eventType = ""
-                                                 id = "" } ]
+(Stdlib.Stream.toList
+   (Stdlib.HttpClient.Sse.parse
+      (Stdlib.Stream.fromList
+         (Stdlib.List.map [ ": this is a comment\ndata: hello\n\n: another comment\ndata: world\n\n" ] (fun c -> Stdlib.Result.Result.Ok (Stdlib.Blob.fromString c)))))) =
+  [ Stdlib.Result.Result.Ok (Stdlib.HttpClient.Sse.Event { data = "hello", eventType = "", id = "" }),
+   Stdlib.Result.Result.Ok (Stdlib.HttpClient.Sse.Event { data = "world", eventType = "", id = "" }) ]
 
 
 // multi-line `data:` fields are joined with a newline
-(let source = "data: line one\ndata: line two\n\n"
- let bytes = Stdlib.Blob.toList (Stdlib.Blob.fromString source)
- let stream = Stdlib.Stream.fromList bytes
- Stdlib.Stream.toList
-   (Stdlib.HttpClient.Sse.parse stream)) = [ Stdlib.HttpClient.Sse.Event
-                                               { data = "line one\nline two"
-                                                 eventType = ""
-                                                 id = "" } ]
+(Stdlib.Stream.toList
+   (Stdlib.HttpClient.Sse.parse
+      (Stdlib.Stream.fromList
+         (Stdlib.List.map [ "data: line one\ndata: line two\n\n" ] (fun c -> Stdlib.Result.Result.Ok (Stdlib.Blob.fromString c)))))) =
+  [ Stdlib.Result.Result.Ok (Stdlib.HttpClient.Sse.Event { data = "line one\nline two", eventType = "", id = "" }) ]
 
 
 // blocks without a data field are not dispatched (spec: empty data = skip)
-(let source = "event: ping\n\ndata: real\n\n"
- let bytes = Stdlib.Blob.toList (Stdlib.Blob.fromString source)
- let stream = Stdlib.Stream.fromList bytes
+(Stdlib.Stream.toList
+   (Stdlib.HttpClient.Sse.parse
+      (Stdlib.Stream.fromList
+         (Stdlib.List.map [ "event: ping\n\ndata: real\n\n" ] (fun c -> Stdlib.Result.Result.Ok (Stdlib.Blob.fromString c)))))) =
+  [ Stdlib.Result.Result.Ok (Stdlib.HttpClient.Sse.Event { data = "real", eventType = "", id = "" }) ]
+
+
+// lines and events split across chunks parse as if sent whole
+(Stdlib.Stream.toList
+   (Stdlib.HttpClient.Sse.parse
+      (Stdlib.Stream.fromList
+         (Stdlib.List.map [ "da", "ta: hel", "lo\n", "\ndata: a\nda", "ta: b\n\n", "data: tail" ] (fun c -> Stdlib.Result.Result.Ok (Stdlib.Blob.fromString c)))))) =
+  [ Stdlib.Result.Result.Ok (Stdlib.HttpClient.Sse.Event { data = "hello", eventType = "", id = "" }),
+   Stdlib.Result.Result.Ok (Stdlib.HttpClient.Sse.Event { data = "a\nb", eventType = "", id = "" }),
+   Stdlib.Result.Result.Ok (Stdlib.HttpClient.Sse.Event { data = "tail", eventType = "", id = "" }) ]
+
+
+// empty chunks change nothing
+(Stdlib.Stream.toList
+   (Stdlib.HttpClient.Sse.parse
+      (Stdlib.Stream.fromList
+         (Stdlib.List.map [ "", "data: x\n", "", "\n", "" ] (fun c -> Stdlib.Result.Result.Ok (Stdlib.Blob.fromString c)))))) =
+  [ Stdlib.Result.Result.Ok (Stdlib.HttpClient.Sse.Event { data = "x", eventType = "", id = "" }) ]
+
+
+// a body that breaks off ends with its Error, after the events before it
+(let broken =
+   Stdlib.HttpClient.RequestError.NetworkError
+     (Stdlib.HttpClient.NetworkFailure.IoFailure ("a.test", "connection reset"))
  Stdlib.Stream.toList
-   (Stdlib.HttpClient.Sse.parse stream)) = [ Stdlib.HttpClient.Sse.Event
-                                               { data = "real"
-                                                 eventType = ""
-                                                 id = "" } ]
+   (Stdlib.HttpClient.Sse.parse
+      (Stdlib.Stream.fromList
+         [ Stdlib.Result.Result.Ok (Stdlib.Blob.fromString "data: one\n\ndata: tw"),
+           Stdlib.Result.Result.Error broken ]))) =
+  [ Stdlib.Result.Result.Ok (Stdlib.HttpClient.Sse.Event { data = "one", eventType = "", id = "" }),
+    Stdlib.Result.Result.Error (Stdlib.HttpClient.RequestError.NetworkError
+      (Stdlib.HttpClient.NetworkFailure.IoFailure ("a.test", "connection reset"))) ]

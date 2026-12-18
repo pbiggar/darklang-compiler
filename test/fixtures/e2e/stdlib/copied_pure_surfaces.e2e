@@ -13,6 +13,3 @@ Stdlib.HttpClient.basicAuth "username" "password" = Ok(("authorization", "basic 
 
 let handler = Stdlib.HttpServer.get "/ping" (fun req -> Stdlib.Http.response 200L (Stdlib.String.toBlob "")) in (handler.route, handler.method) = ("/ping", "GET")
 let request = Stdlib.Http.Request { method = "GET", url = "/", headers = [("X-Http-Method", "POST")], body = Stdlib.Blob.empty } in Stdlib.HttpServer.getMethod request = "POST"
-
-let source = "data: hello\n\n" in let bytes = Stdlib.Blob.toList (Stdlib.Blob.fromString source) in let stream = Stdlib.Stream.fromList (bytes) in Stdlib.Stream.toList (Stdlib.HttpClient.Sse.parse stream) = [Stdlib.HttpClient.Sse.Event { data = "hello", eventType = "", id = "" }]
-let source = "id: 42\ndata: one\n\ndata: two\n\n" in let bytes = Stdlib.Blob.toList (Stdlib.Blob.fromString source) in let stream = Stdlib.Stream.fromList (bytes) in Stdlib.Stream.toList (Stdlib.HttpClient.Sse.parse stream) = [Stdlib.HttpClient.Sse.Event { data = "one", eventType = "", id = "42" }, Stdlib.HttpClient.Sse.Event { data = "two", eventType = "", id = "42" }]
