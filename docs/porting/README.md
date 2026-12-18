@@ -11,8 +11,8 @@ Every `.dark` file under interpreter `packages/` and
 darklang/dark's `packages/` at that revision there, byte for byte, from a fetch
 cache in `~/.cache/darkc/dark`. After `./build`, `scripts/repin-upstream REVISION`
 re-pins it: it moves the pin, syncs the files, moves and drops annotation rows,
-blocks or xfails what no longer compiles or passes, and lists the items that ran
-before and don't now. Compiler decisions
+blocks what no longer compiles, and lists the items that ran before and don't
+now. Compiler decisions
 live in [`upstream-annotations.tsv`](../../porting/upstream-annotations.tsv), one
 line per item: the path below `upstream/`, the item's qualified name and the
 decision, separated by tabs. Rows are ordered by path, then by the item's line;
@@ -30,27 +30,12 @@ line (`Module.assertion@12`). There are no file-level exclusions:
   A Stdlib replacement says why it stays: `builtin` (dark's declaration wraps a
   Builtin), `representation` (dark's body cannot run over the compiler's layout),
   `perf` (native helper, dark's body not yet measured) or `compiler-gap`.
-- `xfail compile: "diagnostic" class=missing-support reason=tag` runs a test that must
-  currently fail compilation with the specified diagnostic. `runtime` requires
-  a runtime failure instead. Unexpected passes, wrong phases, unrelated output
-  and abnormal process termination fail the check.
 
-Every expected failure requires `class=aot-rejection`, `class=missing-support`
-or `class=upstream-bug`, independently of its compile/runtime phase and reason.
-AOT rejection contracts exercise intended static validation and must fail at
-compilation. They are regression coverage, not unfinished support. Missing
-support includes compiler/runtime bugs, unavailable declarations and test-runner
-limitations; it can fail at either phase.
-
-Upstream bugs record interpreter behavior or expectations we consider incorrect.
-They keep strict phase and diagnostic matching and are counted separately from
-compiler support gaps. Signed-zero patterns are one example: the compiler
-distinguishes `0.0` and `-0.0` patterns even though numeric equality equates them.
-
-The generated report separates these classes, their phases and reasons, and
-lists remaining support by source. A named test with several assertions stays
-one case: if an invalid assertion prevents compilation, the valid assertions in
-that test have not thereby acquired passing execution coverage.
+Imported tests take no expected-failure rows. `run-tests` writes each imported
+test's result (pass, fail, or skip with its reason) to
+`TestResults/upstream-tests.json`, and their failures don't fail the run. On a
+PR, CI runs `scripts/upstream-test-gate`, which fails only for tests that passed
+on main; main's results are cached under its commit by main's own CI runs.
 
 Reasons are short tags from the [glossary](../../porting/compiler-reasons.json).
 The [import guide](upstream-import.md) describes source selection and validation.

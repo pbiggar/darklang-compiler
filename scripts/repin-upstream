@@ -11,8 +11,8 @@ Run it after ./build, in the toolchain environment. It
 - blocks every declaration darkc can't check, with its diagnostic (a native failure in
   the test helpers that names no item blocks the tests/ file that causes it, found by
   bisecting),
-- runs the tests without a row with --trial-upstream and writes xfail or blocked rows
-  for the ones that fail,
+- runs the tests without a row with --trial-upstream and blocks the ones that stop the
+  test host (failing tests need no row: CI compares them with main),
 - regenerates the ledger and prints what changed. Items that ran at the old pin and
   don't now are listed first, as regressions.
 
@@ -94,10 +94,6 @@ def inventory(tsv, build_dir):
 
 def quoted(text):
     return json.dumps(text, ensure_ascii=False)
-
-
-def first_line(text):
-    return next((line.strip() for line in text.splitlines() if line.strip()), '')
 
 
 def blocked(diagnostic):
@@ -211,23 +207,6 @@ def helper_file(header, rows, after, lines, build_dir, message):
     return files[candidates[0]]
 
 
-def trial_decision(receipt):
-    """An xfail row when the failure can be matched, otherwise a blocked row."""
-    output = receipt['stderr'] + '\n' + receipt['stdout']
-    line = first_line(receipt['stderr']) or first_line(receipt['stdout'])
-    code, phase = receipt['exit_code'], receipt['phase']
-    if receipt['message'].startswith('Compiled program leaked:'):
-        return f'blocked: compiler-leak diagnostic={quoted(first_line(receipt["message"])[:400])}'
-    if code >= 128 or code < 0:
-        return f'blocked: compiler-crash diagnostic={quoted((line or receipt["message"])[:400])}'
-    if line and line in output and (phase == 'runtime' or code > 0):
-        # like the existing rows, match the message without the generated test-wrapper name
-        line = re.sub(r'^(?:[^\s:]+: )+', '', line) or line
-        reason = 'upstream-dependency' if 'Unknown function or value' in line else 'compiler-gap'
-        return f'xfail {phase}: {quoted(line[:400])} class=missing-support reason={reason}'
-    return blocked(first_line(receipt['message']) or 'failed with no output')
-
-
 def test_run(build_dir, *args):
     """Build, run the imported tests and return the stdout and each outcome by item."""
     built = run(ROOT / 'build', '--ai')
@@ -245,54 +224,42 @@ def test_run(build_dir, *args):
 
 
 def trial_tests(header, rows, items, history, build_dir, regressions):
-    """Trial every test without a row, then the annotated tests a full run fails, and write
-    a row for each one that fails."""
+    """Trial every test without a row and block the ones that stop the test host. A test that
+    passes or fails needs no row: CI compares imported test results with main's."""
     by_key = {(r[0], r[1]): r for r in rows}
     lines = {key: line for key, (_, line) in items.items()}
+    pending = {key for key, (kind, _) in items.items() if kind == 'named-test' and key not in by_key}
+    for key in pending:
+        rows.append(list(key) + ['blocked: pending-validation'])
+        by_key[key] = rows[-1]
+    write_rows(header, rows, lines)
     written = 0
 
-    def decide(key, decision):
+    def block(key, diagnostic):
         nonlocal written
-        by_key[key][2] = decision
+        by_key[key][2] = 'blocked: compiler-resource diagnostic=' + quoted(diagnostic)
         written += 1
         if history.get(key) == 'run':
-            regressions.append((key, decision))
+            regressions.append((key, by_key[key][2]))
 
-    def trial(pending):
-        for key in pending:
-            if key not in by_key:
-                rows.append(list(key) + [''])
-                by_key[key] = rows[-1]
-            by_key[key][2] = 'blocked: pending-validation'
+    for _ in range(TRIAL_LIMIT):
+        log, receipts = test_run(build_dir, '--trial-upstream')
+        for key in pending & set(receipts):
+            rows.remove(by_key.pop(key))
+            if receipts[key]['status'] != 'pass' and history.get(key) == 'run':
+                regressions.append((key, 'fails'))
+        pending -= set(receipts)
         write_rows(header, rows, lines)
-        for _ in range(TRIAL_LIMIT):
-            log, receipts = test_run(build_dir, '--trial-upstream')
-            for key in pending & set(receipts):
-                if receipts[key]['status'] == 'pass':
-                    rows.remove(by_key.pop(key))
-                else:
-                    decide(key, trial_decision(receipts[key]))
-            pending -= set(receipts)
-            write_rows(header, rows, lines)
-            started = re.findall(r'\[trial\] (\S+):\d+ (?:L\d+: )?(.+)$', log, re.M)
-            last = (started[-1][0].removeprefix('upstream/'), started[-1][1]) if started else None
-            if not pending or last not in pending:
-                break
-            # the test host stopped on the last test it started
-            pending.discard(last)
-            decide(last, 'blocked: compiler-resource diagnostic=' + quoted('the test host stopped on this test'))
-        for key in pending:
-            decide(key, 'blocked: compiler-resource diagnostic=' + quoted('no trial result'))
-        write_rows(header, rows, lines)
-
-    trial({key for key, (kind, _) in items.items() if kind == 'named-test' and key not in by_key})
-    # an annotated test whose failure changed no longer matches its row: trial it again
-    for _ in range(3):
-        _, outcomes = test_run(build_dir)
-        failing = {key for key, outcome in outcomes.items() if outcome['status'] == 'fail' and key in items}
-        if not failing:
+        started = re.findall(r'\[trial\] (\S+):\d+ (?:L\d+: )?(.+)$', log, re.M)
+        last = (started[-1][0].removeprefix('upstream/'), started[-1][1]) if started else None
+        if not pending or last not in pending:
             break
-        trial(failing)
+        # the test host stopped on the last test it started
+        pending.discard(last)
+        block(last, 'the test host stopped on this test')
+    for key in pending:
+        block(key, 'no trial result')
+    write_rows(header, rows, lines)
     return written
 
 
@@ -407,7 +374,7 @@ def main():
         print(f'  {path}\t{name}\t{decision.split(" diagnostic=")[0]}')
     print(f'new items: {sum(1 for key in after if key not in history)}')
     print(f'declarations blocked: {declarations}')
-    print(f'test rows from the trial: {tests}' if not stuck else 'tests: not tried')
+    print(f'tests blocked by the trial: {tests}' if not stuck else 'tests: not tried')
     if stuck:
         sys.exit(1)
     head = subprocess.check_output(['git', '-C', str(ROOT), 'rev-parse', 'HEAD'], text=True).strip()

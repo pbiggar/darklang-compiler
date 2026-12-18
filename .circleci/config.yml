@@ -53,6 +53,26 @@ jobs:
               -w /workspace \
               dark-compiler-ci \
               tail -f /dev/null
+      # Imported upstream tests may fail; a PR fails only on ones that passed on main.
+      # Main's results are cached under its commit by main's own runs.
+      - run:
+          name: Find main's commit
+          command: |
+            git fetch -q origin main
+            if [ "$CIRCLE_BRANCH" = main ]; then git rev-parse HEAD; else git merge-base HEAD origin/main; fi > /tmp/main-sha
+            cat /tmp/main-sha
+      - restore_cache:
+          keys:
+            - upstream-tests-v1-{{ checksum "/tmp/main-sha" }}
+            - upstream-tests-v1-
+      # Before the workspace changes owner, git still works here.
+      - run:
+          name: Export main's tree if its results aren't cached
+          command: |
+            if [ "$CIRCLE_BRANCH" != main ] && [ ! -f TestResults/upstream-main/sha ]; then
+              mkdir -p TestResults
+              git archive -o TestResults/main.tar $(cat /tmp/main-sha)
+            fi
       - run:
           name: Fix workspace ownership
           command: docker exec -u root dark-ci chown -R agent:agent /workspace
@@ -106,9 +126,63 @@ jobs:
             exit $status
             EOF
           no_output_timeout: 30m
+      # With no cache at all, main's tests run here (minutes), so a missing cache never
+      # lets a regression through. A cache from another main commit is used with a warning.
+      - run:
+          name: Get main's upstream test results
+          command: |
+            docker exec -i -e MAIN_SHA=$(cat /tmp/main-sha) -e BRANCH="$CIRCLE_BRANCH" dark-ci bash -s \<<'EOF'
+            set -e
+            dir=TestResults/upstream-main
+            if [ "$BRANCH" = main ]; then
+              rm -rf $dir; mkdir -p $dir
+              python3 scripts/upstream-test-gate --merged $dir/upstream-tests.json TestResults/upstream-tests-*-of-8.json
+              echo $MAIN_SHA > $dir/sha
+            elif [ ! -f $dir/sha ]; then
+              echo "No cached results for main; running main's tests at $MAIN_SHA"
+              mkdir -p $dir
+              mkdir /tmp/main-base
+              tar -xf TestResults/main.tar -C /tmp/main-base
+              cd /tmp/main-base
+              ./build --ai > /tmp/main-build.log 2>&1 || { tail -40 /tmp/main-build.log; exit 1; }
+              for k in $(seq 8); do
+                ./run-tests --ai --shard=$k/8 --results-json=/tmp/main-$k.json > /tmp/main-$k.log 2>&1 &
+              done
+              wait
+              cd /workspace
+              python3 scripts/upstream-test-gate --merged $dir/upstream-tests.json /tmp/main-*.json
+              echo $MAIN_SHA > $dir/sha
+            elif [ "$(cat $dir/sha)" != "$MAIN_SHA" ]; then
+              echo "warning: no results for main at $MAIN_SHA yet; comparing with main at $(cat $dir/sha)"
+            fi
+            EOF
+          no_output_timeout: 30m
+      - save_cache:
+          key: upstream-tests-v1-{{ checksum "TestResults/upstream-main/sha" }}
+          paths:
+            - TestResults/upstream-main
+      - run:
+          name: Compare imported upstream tests with main
+          command: |
+            docker exec -e BRANCH="$CIRCLE_BRANCH" dark-ci bash -c '
+              base=TestResults/upstream-main
+              compare=(--base $base/upstream-tests.json --base-label "main at $(head -c 9 $base/sha)")
+              [ "$BRANCH" = main ] && compare=()
+              python3 scripts/upstream-test-gate "${compare[@]}" --merged TestResults/upstream-tests.json \
+                --report TestResults/upstream-tests.txt TestResults/upstream-tests-*-of-8.json ||
+                touch TestResults/upstream-tests.regressed'
+      - store_artifacts:
+          path: TestResults/upstream-tests.json
+          destination: upstream-tests.json
+      - store_artifacts:
+          path: TestResults/upstream-tests.txt
+          destination: upstream-tests.txt
       - store_artifacts:
           path: TestResults/porting/ledger.md
           destination: ledger.md
+      - run:
+          name: Fail on imported upstream tests that passed on main
+          command: test ! -f TestResults/upstream-tests.regressed
 
   # A static musl darkc for one architecture, built by tools/static/build. Its
   # toolchain image is cached like the devcontainer's.

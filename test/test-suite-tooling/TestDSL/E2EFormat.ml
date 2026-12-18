@@ -1838,6 +1838,10 @@ let parseE2ETestFile path =
               "An error-message annotation requires an upstream error \
                expectation"
           else Ok { test with compilerDisposition }
+      | CompilerAnnotations.Xfail _ when canonical ->
+          Error
+            "Imported upstream tests take no xfail rows: CI compares their \
+             results with main's"
       | CompilerAnnotations.Run | CompilerAnnotations.Xfail _ ->
           Ok { test with compilerDisposition }
       | CompilerAnnotations.Blocked { reason; _ } ->
