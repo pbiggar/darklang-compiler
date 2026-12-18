@@ -21,11 +21,24 @@ type __InternalParseFieldsResult = ParsedFields of List<(String * Stdlib.AltJson
 let __isWhitespace(byte: Int64): Bool =
     byte == 32 || byte == 9 || byte == 10 || byte == 13
 
+let __isLineOrParagraphSeparator(source: String, index: Int64, length: Int64): Bool =
+    index + 2 < length &&
+    __raw_get_byte(__string_to_rawptr(source), index + 16) == 226 &&
+    __raw_get_byte(__string_to_rawptr(source), index + 1 + 16) == 128 &&
+    (__raw_get_byte(__string_to_rawptr(source), index + 2 + 16) == 168 ||
+     __raw_get_byte(__string_to_rawptr(source), index + 2 + 16) == 169)
+
+let __skipWhitespace(source: String, index: Int64, length: Int64): Int64 =
+    if index < length && Stdlib.AltJson.__isWhitespace(__raw_get_byte(__string_to_rawptr(source), index + 16)) then
+        Stdlib.AltJson.__skipWhitespace(source, index + 1, length)
+    else index
+
 let __skipLineComment(source: String, index: Int64, length: Int64): Int64 =
     if index >= length then index
     else
         let byte = __raw_get_byte(__string_to_rawptr(source), index + 16) in
         if byte == 10 || byte == 13 then index
+        else if Stdlib.AltJson.__isLineOrParagraphSeparator(source, index, length) then -1
         else Stdlib.AltJson.__skipLineComment(source, index + 1, length)
 
 let __skipBlockComment(source: String, index: Int64, length: Int64): Int64 =
@@ -43,7 +56,9 @@ let __skipTrivia(source: String, index: Int64, length: Int64): Int64 =
         else if byte == 47 && index + 1 < length then
             let next = __raw_get_byte(__string_to_rawptr(source), index + 1 + 16) in
             if next == 47 then
-                Stdlib.AltJson.__skipTrivia(source, Stdlib.AltJson.__skipLineComment(source, index + 2, length), length)
+                let afterComment = Stdlib.AltJson.__skipLineComment(source, index + 2, length) in
+                if afterComment < 0 then -1
+                else Stdlib.AltJson.__skipTrivia(source, afterComment, length)
             else if next == 42 then
                 let afterComment = Stdlib.AltJson.__skipBlockComment(source, index + 2, length) in
                 if afterComment < 0 then -1
@@ -219,7 +234,7 @@ let __parseObjectFields(source: String, index: Int64, length: Int64, acc: List<(
     else
         match Stdlib.AltJson.__parseString(source, current, length) with
         | ParsedString(key, afterKey) ->
-            let colon = Stdlib.AltJson.__skipTrivia(source, afterKey, length) in
+            let colon = Stdlib.AltJson.__skipWhitespace(source, afterKey, length) in
             if colon < 0 || colon >= length || __raw_get_byte(__string_to_rawptr(source), colon + 16) != 58 then
                 Stdlib.AltJson.__InternalParseFieldsResult.InvalidFields
             else
@@ -523,39 +538,39 @@ let __escapeCodeUnit(value: Int64): String =
     Stdlib.AltJson.__hexDigit(Stdlib.Int64.bitwiseAnd(Stdlib.Int64.shiftRight(value, 4), 15)) +
     Stdlib.AltJson.__hexDigit(Stdlib.Int64.bitwiseAnd(value, 15))
 
-let __escapeStringAt(value: String, index: Int64, length: Int64, acc: String): String =
+// Json.serialize writes characters past the BMP as surrogate pairs; AltJson.format writes
+// them as themselves and escapes U+2028 and U+2029 instead.
+let __escapeStringAt(value: String, index: Int64, length: Int64, acc: String, surrogates: Bool): String =
     if index >= length then acc
     else
         let byte = __raw_get_byte(__string_to_rawptr(value), index + 16) in
-        if byte == 34 then Stdlib.AltJson.__escapeStringAt(value, index + 1, length, acc + "\\\"")
-        else if byte == 92 then Stdlib.AltJson.__escapeStringAt(value, index + 1, length, acc + "\\\\")
-        else if byte == 8 then Stdlib.AltJson.__escapeStringAt(value, index + 1, length, acc + "\\b")
-        else if byte == 9 then Stdlib.AltJson.__escapeStringAt(value, index + 1, length, acc + "\\t")
-        else if byte == 10 then Stdlib.AltJson.__escapeStringAt(value, index + 1, length, acc + "\\n")
-        else if byte == 12 then Stdlib.AltJson.__escapeStringAt(value, index + 1, length, acc + "\\f")
-        else if byte == 13 then Stdlib.AltJson.__escapeStringAt(value, index + 1, length, acc + "\\r")
-        else if byte < 32 then Stdlib.AltJson.__escapeStringAt(value, index + 1, length, acc + Stdlib.AltJson.__escapeControl(byte))
+        if byte == 34 then Stdlib.AltJson.__escapeStringAt(value, index + 1, length, acc + "\\\"", surrogates)
+        else if byte == 92 then Stdlib.AltJson.__escapeStringAt(value, index + 1, length, acc + "\\\\", surrogates)
+        else if byte == 8 then Stdlib.AltJson.__escapeStringAt(value, index + 1, length, acc + "\\b", surrogates)
+        else if byte == 9 then Stdlib.AltJson.__escapeStringAt(value, index + 1, length, acc + "\\t", surrogates)
+        else if byte == 10 then Stdlib.AltJson.__escapeStringAt(value, index + 1, length, acc + "\\n", surrogates)
+        else if byte == 12 then Stdlib.AltJson.__escapeStringAt(value, index + 1, length, acc + "\\f", surrogates)
+        else if byte == 13 then Stdlib.AltJson.__escapeStringAt(value, index + 1, length, acc + "\\r", surrogates)
+        else if byte < 32 then Stdlib.AltJson.__escapeStringAt(value, index + 1, length, acc + Stdlib.AltJson.__escapeControl(byte), surrogates)
         else
             let decoded = Stdlib.String.__decodeUtf8At(value, index) in
             let codepoint = Stdlib.Tuple2.first(decoded) in
             let consumed = Stdlib.Tuple2.second(decoded) in
             let escaped =
-                if codepoint <= 65535 then Stdlib.String.__byteSlice(value, index, index + consumed)
-                else
+                if surrogates && codepoint > 65535 then
                     let supplementary = codepoint - 65536 in
                     let high = 55296 + Stdlib.Int64.shiftRight(supplementary, 10) in
                     let low = 56320 + Stdlib.Int64.bitwiseAnd(supplementary, 1023) in
-                    Stdlib.AltJson.__escapeCodeUnit(high) + Stdlib.AltJson.__escapeCodeUnit(low) in
-            Stdlib.AltJson.__escapeStringAt(value, index + consumed, length, acc + escaped)
+                    Stdlib.AltJson.__escapeCodeUnit(high) + Stdlib.AltJson.__escapeCodeUnit(low)
+                else if (codepoint == 8232 || codepoint == 8233) && surrogates == false then Stdlib.AltJson.__escapeCodeUnit(codepoint)
+                else Stdlib.String.__byteSlice(value, index, index + consumed) in
+            Stdlib.AltJson.__escapeStringAt(value, index + consumed, length, acc + escaped, surrogates)
 
 let __quote(value: String): String =
-    "\"" + Stdlib.AltJson.__escapeStringAt(value, 0, Stdlib.String.__byteLength(value), "") + "\""
+    "\"" + Stdlib.AltJson.__escapeStringAt(value, 0, Stdlib.String.__byteLength(value), "", true) + "\""
 
-let __formatNumber(value: Float): String =
-    let rendered = Stdlib.Float64.toString(value) in
-    if Stdlib.String.endsWith(rendered, ".0") then
-        Stdlib.String.__byteSlice(rendered, 0, Stdlib.String.__byteLength(rendered) - (2))
-    else rendered
+let __stringText(value: String): String =
+    "\"" + Stdlib.AltJson.__escapeStringAt(value, 0, Stdlib.String.__byteLength(value), "", false) + "\""
 
 let __formatArray(values: List<Stdlib.AltJson.Json>, first: Bool): String =
     match values with
@@ -572,7 +587,7 @@ let __formatObject(values: List<(String * Stdlib.AltJson.Json)>, first: Bool): S
         let key = Stdlib.Tuple2.first(head) in
         let value = Stdlib.Tuple2.second(head) in
         (if first then "" else ",") +
-        Stdlib.AltJson.__quote(key) + ":" + Stdlib.AltJson.format(value) +
+        Stdlib.AltJson.__stringText(key) + ":" + Stdlib.AltJson.format(value) +
         Stdlib.AltJson.__formatObject(tail, false)
 
 let format(json: Stdlib.AltJson.Json): String =
@@ -580,7 +595,7 @@ let format(json: Stdlib.AltJson.Json): String =
     | Null -> "null"
     | Bool(value) -> if value then "true" else "false"
     | Integer(value) -> Stdlib.Int64.toString(value)
-    | Float(value) -> Stdlib.AltJson.__formatNumber(value)
-    | String(value) -> Stdlib.AltJson.__quote(value)
+    | Float(value) -> Stdlib.AltJson.Format.floatText(value)
+    | String(value) -> Stdlib.AltJson.__stringText(value)
     | Array(values) -> "[" + Stdlib.AltJson.__formatArray(values, true) + "]"
     | Object(values) -> "{" + Stdlib.AltJson.__formatObject(values, true) + "}"

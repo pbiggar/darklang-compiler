@@ -5759,11 +5759,6 @@ packages/darklang/tests/scm/removalConflicts.dark	Darklang.SCM.Tests.RemovalConf
 packages/darklang/tests/scm/removalConflicts.dark	Darklang.SCM.Tests.RemovalConflicts.recordedShape	xfail compile: "Unknown function or value 'Removals.detect'" class=missing-support reason=upstream-dependency
 packages/darklang/tests/scm/removalConflicts.dark	Darklang.SCM.Tests.RemovalConflicts.newerRemovalWins	xfail compile: "Unknown function or value 'Removals.detect'" class=missing-support reason=upstream-dependency
 packages/darklang/tests/stdlib/altJson.dark	Darklang.Stdlib.AltJson.Tests.intFieldHelpers	xfail compile: "Unknown function or value 'Stdlib.AltJson.Helpers.getFloat'" class=missing-support reason=upstream-dependency
-packages/darklang/tests/stdlib/altJson.dark	Darklang.Stdlib.AltJson.Tests.nonAsciiIsWrittenAsItself	xfail runtime: "false" class=missing-support reason=compiler-gap
-packages/darklang/tests/stdlib/altJson.dark	Darklang.Stdlib.AltJson.Tests.escapes	xfail runtime: "false" class=missing-support reason=compiler-gap
-packages/darklang/tests/stdlib/altJson.dark	Darklang.Stdlib.AltJson.Tests.nonFiniteFloats	xfail runtime: "false" class=missing-support reason=compiler-gap
-packages/darklang/tests/stdlib/altJson.dark	Darklang.Stdlib.AltJson.Tests.floatNotation	xfail runtime: "false" class=missing-support reason=compiler-gap
-packages/darklang/tests/stdlib/altJson.dark	Darklang.Stdlib.AltJson.Tests.commentPlacement	xfail runtime: "false" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/altJson.dark	Darklang.Stdlib.AltJson.Tests.formatPretty	xfail compile: "Unknown function or value 'Stdlib.AltJson.formatPretty'" class=missing-support reason=upstream-dependency
 packages/darklang/tests/stdlib/bits.dark	Darklang.Stdlib.Bits.Tests.Int8.trailingZeros	xfail compile: "Unknown function or value 'Stdlib.Bits.Int8.trailingZeros'" class=missing-support reason=upstream-dependency
 packages/darklang/tests/stdlib/bits.dark	Darklang.Stdlib.Bits.Tests.Int8.leadingZeros	xfail compile: "Unknown function or value 'Stdlib.Bits.Int8.leadingZeros'" class=missing-support reason=upstream-dependency
