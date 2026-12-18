@@ -4785,7 +4785,6 @@ packages/darklang/tests/language/matchExpressions.dark	Darklang.Language.Tests.M
 packages/darklang/tests/language/matchExpressions.dark	Darklang.Language.Tests.MatchExpressions.uint32Patterns	xfail compile: "Non-exhaustive match expression" class=aot-rejection reason=aot-match-error
 packages/darklang/tests/language/matchExpressions.dark	Darklang.Language.Tests.MatchExpressions.int128Patterns	xfail compile: "Non-exhaustive match expression" class=aot-rejection reason=aot-match-error
 packages/darklang/tests/language/matchExpressions.dark	Darklang.Language.Tests.MatchExpressions.uint128Patterns	xfail compile: "Non-exhaustive match expression" class=aot-rejection reason=aot-match-error
-packages/darklang/tests/language/matchExpressions.dark	Darklang.Language.Tests.MatchExpressions.signedZeroPatterns	xfail runtime: "false" class=missing-support reason=compiler-gap
 packages/darklang/tests/language/matchExpressions.dark	Darklang.Language.Tests.MatchExpressions.consPatterns	xfail compile: "Non-exhaustive match expression" class=aot-rejection reason=aot-match-error
 packages/darklang/tests/language/matchExpressions.dark	Darklang.Language.Tests.MatchExpressions.tuplePatterns	xfail compile: "Tuple pattern does not match the scrutinee type" class=aot-rejection reason=aot-match-error
 packages/darklang/tests/language/matchExpressions.dark	Darklang.Language.Tests.MatchExpressions.resultPatterns	xfail compile: "Non-exhaustive match expression" class=aot-rejection reason=aot-match-error
@@ -5772,7 +5771,6 @@ packages/darklang/tests/stdlib/bits.dark	Darklang.Stdlib.Bits.Tests.Int16.traili
 packages/darklang/tests/stdlib/bits.dark	Darklang.Stdlib.Bits.Tests.Int16.leadingZeros	xfail compile: "Unknown function or value 'Stdlib.Bits.Int16.leadingZeros'" class=missing-support reason=upstream-dependency
 packages/darklang/tests/stdlib/bits.dark	Darklang.Stdlib.Bits.Tests.Int32.trailingZeros	xfail compile: "Unknown function or value 'Stdlib.Bits.Int32.trailingZeros'" class=missing-support reason=upstream-dependency
 packages/darklang/tests/stdlib/bits.dark	Darklang.Stdlib.Bits.Tests.Int32.leadingZeros	xfail compile: "Unknown function or value 'Stdlib.Bits.Int32.leadingZeros'" class=missing-support reason=upstream-dependency
-packages/darklang/tests/stdlib/bits.dark	Darklang.Stdlib.Bits.Tests.Int64.trailingZeros	xfail runtime: "Imported test failed" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/bits.dark	Darklang.Stdlib.Bits.Tests.Int128.trailingZeros	xfail compile: "Unknown function or value 'Stdlib.Bits.Int128.trailingZeros'" class=missing-support reason=upstream-dependency
 packages/darklang/tests/stdlib/bits.dark	Darklang.Stdlib.Bits.Tests.Int128.leadingZeros	xfail compile: "Unknown function or value 'Stdlib.Bits.Int128.leadingZeros'" class=missing-support reason=upstream-dependency
 packages/darklang/tests/stdlib/bits.dark	Darklang.Stdlib.Bits.Tests.UInt8.trailingZeros	xfail compile: "Unknown function or value 'Stdlib.Bits.UInt8.trailingZeros'" class=missing-support reason=upstream-dependency

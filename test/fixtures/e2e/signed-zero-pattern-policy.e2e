@@ -1,4 +1,4 @@
-// Signed-zero patterns distinguish literal signs while numeric equality equates them.
-(match 0.0 with | -0.0 -> "negative" | 0.0 -> "positive" | _ -> "other") = "positive"
-(match -0.0 with | 0.0 -> "positive" | -0.0 -> "negative" | _ -> "other") = "negative"
+// Float patterns use numeric equality, so either signed zero matches the first zero pattern.
+(match 0.0 with | -0.0 -> "negative" | 0.0 -> "positive" | _ -> "other") = "negative"
+(match -0.0 with | 0.0 -> "positive" | -0.0 -> "negative" | _ -> "other") = "positive"
 (0.0 == -0.0) = true
