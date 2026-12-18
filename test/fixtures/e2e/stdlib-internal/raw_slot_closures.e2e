@@ -1,0 +1,11 @@
+// A function value moved out of a raw slot is owned by whoever took it, and released like any
+// other: taking it, calling it, or replacing a cell's closure leaks nothing.
+let rawSlotStep (n: Int64): Int64 = n + 1L
+let rawSlotTake (cell: RawPtr): Int64 = let f = __raw_take<Int64 -> Int64> cell 0L in let _ = __raw_write_word cell 0L 0L in let _ = __raw_free cell in 0L
+let rawSlotTakeCall (cell: RawPtr): Int64 = let f = __raw_take<Int64 -> Int64> cell 0L in let _ = __raw_write_word cell 0L 0L in let _ = __raw_free cell in f 41L
+let rawSlotFresh (offset: Int64): RawPtr = let cell = __raw_alloc 8L in let _ = __raw_slot_init<Int64 -> Int64> cell 0L (fun n -> n + offset) in cell
+
+rawSlotTake (rawSlotFresh 1L) = 0L // a taken closure is released
+rawSlotTakeCall (rawSlotFresh 1L) = 42L // a taken closure can be called and is then released
+let cell = __raw_alloc 8L in let _ = __raw_slot_init<Int64 -> Int64> cell 0L rawSlotStep in rawSlotTake cell = 0L // a taken named function value is released
+let c = Stdlib.Stream.__cellNew<Int64 -> Int64> (fun n -> n + 1L) in let _ = Stdlib.Stream.__cellSet<Int64 -> Int64> c (fun n -> n + 2L) in let _ = Stdlib.Stream.__cellDispose<Int64 -> Int64> c in 0L = 0L // a cell's closure can be replaced and disposed
