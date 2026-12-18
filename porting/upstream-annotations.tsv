@@ -6170,7 +6170,6 @@ packages/darklang/tests/stdlib/list.dark	Darklang.Stdlib.List.Tests.shuffle	xfai
 packages/darklang/tests/stdlib/list.dark	Darklang.Stdlib.List.Tests.maxByEvaluatesKeysOnce	xfail compile: "Unknown function or value 'Stdlib.Test.incrementCounter'" class=missing-support reason=upstream-dependency
 packages/darklang/tests/stdlib/list.dark	Darklang.Stdlib.List.Tests.minByEvaluatesKeysOnce	xfail compile: "Unknown function or value 'Stdlib.Test.incrementCounter'" class=missing-support reason=upstream-dependency
 packages/darklang/tests/stdlib/list.dark	Darklang.Stdlib.List.Tests.sortWith	xfail compile: "No implementation of trait 'Darklang.Stdlib.Compare' for t$constraint_-41133_0" class=missing-support reason=compiler-gap
-packages/darklang/tests/stdlib/list.dark	Darklang.Stdlib.List.Tests.uniqueByRaisesOnNaN	blocked: compiler-gap diagnostic="Expected compilation error but compilation succeeded"
 packages/darklang/tests/stdlib/list.dark	Darklang.Stdlib.List.Tests.groupBy	blocked: compiler-leak diagnostic="Native execution passes its assertions but reports leaks: 10; the runner rejects leaked allocations."
 packages/darklang/tests/stdlib/list.dark	Darklang.Stdlib.List.Tests.rejectsMixedListElements	xfail compile: "Expected TInt32, got TFloat64" class=aot-rejection reason=aot-type-error
 packages/darklang/tests/stdlib/list.dark	Darklang.Stdlib.List.Tests.rejectsMixedTupleAndScalar	xfail compile: "Expected TTuple [TInt32; TInt32], got TInt32" class=aot-rejection reason=aot-type-error
