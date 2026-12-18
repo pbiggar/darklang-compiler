@@ -653,7 +653,6 @@ packages/darklang/cli/packages/test.dark	Darklang.Cli.Packages.Test.runCounted	b
 packages/darklang/cli/packages/test.dark	Darklang.Cli.Packages.Test.touching	blocked: upstream-dependency diagnostic="Darklang.Cli.Packages.Test.touching: Unknown type 'LanguageTools.ProgramTypes.PackageTest.PackageTest'"
 packages/darklang/cli/packages/test.dark	Darklang.Cli.Packages.Test.runTouched	blocked: upstream-dependency diagnostic="Darklang.Cli.Packages.Test.runTouched: Unknown function or value 'touching'"
 packages/darklang/cli/packages/test.dark	Darklang.Cli.Packages.Test.runTestsInRun	blocked: upstream-dependency diagnostic="Unknown type 'Cli.AppState'"
-packages/darklang/cli/packages/test.dark	Darklang.Cli.Packages.Test.printCounts	blocked: upstream-dependency diagnostic="Darklang.Cli.Packages.Test.printCounts: Unknown function or value 'countRows'"
 packages/darklang/cli/packages/test.dark	Darklang.Cli.Packages.Test.countGroups	blocked: upstream-dependency diagnostic="Darklang.Cli.Packages.Test.countGroups: Unknown type 'LanguageTools.ProgramTypes.PackageTest.PackageTest'"
 packages/darklang/cli/packages/test.dark	Darklang.Cli.Packages.Test.countTests	blocked: upstream-dependency diagnostic="Unknown type 'Cli.AppState'"
 packages/darklang/cli/packages/test.dark	Darklang.Cli.Packages.Test.help	blocked: upstream-dependency diagnostic="Unknown type 'Cli.AppState'"
@@ -3402,7 +3401,6 @@ packages/darklang/stdlib/math.dark	Darklang.Stdlib.Math.log2	blocked: upstream-d
 packages/darklang/stdlib/math.dark	Darklang.Stdlib.Math.remainder	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Math.remainder: Unknown function or value 'truncatedRemainder'"
 packages/darklang/stdlib/math.dark	Darklang.Stdlib.Math.truncatedRemainder	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Math.truncatedRemainder: Unknown function or value 'Float64.__significandAndExponent'"
 packages/darklang/stdlib/math.dark	Darklang.Stdlib.Math.copySign	blocked: compiler-gap diagnostic="Darklang.Stdlib.Math.copySign: Expected TUInt64, got TInt64"
-packages/darklang/stdlib/net.dark	Darklang.Stdlib.Net.impl Compare for Port	blocked: container-adaptation diagnostic="An implementation new at this pin; not yet checked against the compiler trait implementations"
 packages/darklang/stdlib/option.dark	Darklang.Stdlib.Option.and	replace: packages/darklang/stdlib/option.dark#Darklang.Stdlib.Option.and reason=perf
 packages/darklang/stdlib/option.dark	Darklang.Stdlib.Option.or	replace: packages/darklang/stdlib/option.dark#Darklang.Stdlib.Option.or reason=perf
 packages/darklang/stdlib/print.dark	Darklang.Stdlib.print	replace: packages/darklang/stdlib/__print.dark#Darklang.Stdlib.print reason=builtin
@@ -6103,7 +6101,6 @@ packages/darklang/tests/stdlib/math.dark	Darklang.Stdlib.Math.Tests.logarithms	x
 packages/darklang/tests/stdlib/math.dark	Darklang.Stdlib.Math.Tests.hypotAtUnderflow	xfail compile: "Expected TUInt64, got TInt64" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/math.dark	Darklang.Stdlib.Math.Tests.remainders	xfail compile: "Unknown function or value 'Stdlib.Math.remainder'" class=missing-support reason=upstream-dependency
 packages/darklang/tests/stdlib/math.dark	Darklang.Stdlib.Math.Tests.signAndFusedMultiplyAdd	xfail compile: "Unknown function or value 'Stdlib.Math.copySign'" class=missing-support reason=upstream-dependency
-packages/darklang/tests/stdlib/net.dark	Darklang.Stdlib.Net.Tests.portToStringAndCompare	xfail compile: "No implementation of trait 'Darklang.Stdlib.Compare'" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/net.dark	Darklang.Stdlib.Net.Tests.portInspect	xfail runtime: "false" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/option.dark	Darklang.Stdlib.Option.Tests.mapWithDefault	xfail compile: "Expected TInt64, got TSum" class=aot-rejection reason=aot-type-error
 packages/darklang/tests/stdlib/regex.dark	Darklang.Stdlib.Regex.Tests.codepointRangeIsExact	xfail runtime: "Imported test failed" class=missing-support reason=compiler-gap

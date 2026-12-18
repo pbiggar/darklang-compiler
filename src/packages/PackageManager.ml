@@ -236,6 +236,31 @@ let stringValue = function
       | _ -> Crash.crash "JSON string literal decoded as another kind")
   | element -> Error ("Expected a string, got " ^ Yojson.Raw.to_string element)
 
+(* The interpreter saves `$"{value}"` as `{Darklang.Stdlib.Display.display(value)}`, a call the
+   parser adds and the interpreter answers through `inspect` when the type has no Display. Its
+   original name is the full one, which a call someone wrote never has. Rendered back as
+   `{value}`, so the value shows as interpolation does here: Display when the type has one,
+   otherwise inspect. *)
+let implicitDisplayArgument element =
+  let implicit =
+    [ "Darklang"; "Stdlib"; "Display"; "display" ]
+  in
+  match enumCase element with
+  | Ok ("EApply", [ _; fn; typeArgs; args ]) when arrayItems typeArgs = [] -> (
+      match (enumCase fn, arrayItems args) with
+      | Ok ("EFnName", _ :: name :: _), [ value ] -> (
+          match Option.map arrayItems (tryField "originalName" name) with
+          | Some parts
+            when List.map
+                   (fun part ->
+                     match stringValue part with Ok text -> text | Error _ -> "")
+                   parts
+                 = implicit ->
+              value
+          | _ -> element)
+      | _ -> element)
+  | _ -> element
+
 let booleanValue = function
   | `Bool value -> Ok value
   | element -> Error ("Expected a boolean, got " ^ Yojson.Raw.to_string element)
@@ -855,7 +880,7 @@ let rec renderExpr parameters selfName element =
                is written doubled. *)
             escapedStringContents text |> replace "{" "{{" |> replace "}" "}}"
         | "StringInterpolation", [ expr ] ->
-            let+ text = recurse expr in
+            let+ text = recurse (implicitDisplayArgument expr) in
             "{" ^ text ^ "}"
         | _ -> unsupportedFeature ("the string segment " ^ name)
       in
