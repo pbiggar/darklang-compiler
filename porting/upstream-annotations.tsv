@@ -2863,6 +2863,7 @@ packages/darklang/stdlib/cli/log.dark	Darklang.Stdlib.Cli.Log.warn	replace: pack
 packages/darklang/stdlib/cli/log.dark	Darklang.Stdlib.Cli.Log.error	replace: packages/darklang/stdlib/cli/log.dark#Darklang.Stdlib.Cli.Log.error reason=perf
 packages/darklang/stdlib/cli/log.dark	Darklang.Stdlib.Cli.Log.debug	replace: packages/darklang/stdlib/cli/log.dark#Darklang.Stdlib.Cli.Log.debug reason=perf
 packages/darklang/stdlib/cli/log.dark	Darklang.Stdlib.Cli.Log.success	replace: packages/darklang/stdlib/cli/log.dark#Darklang.Stdlib.Cli.Log.success reason=perf
+packages/darklang/stdlib/cli/posix.dark	Darklang.Stdlib.Cli.Posix.openFile	replace: packages/darklang/stdlib/cli/posix.dark#Darklang.Stdlib.Cli.Posix.openFile reason=upstream-newer
 packages/darklang/stdlib/cli/process.dark	Darklang.Stdlib.Cli.Process.runWithSecrets	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Cli.Process.runWithSecrets: Unknown function or value 'Builtin.runtimeChildStartWithSecrets'"
 packages/darklang/stdlib/cli/process.dark	Darklang.Stdlib.Cli.Process.__childRun	replace: packages/darklang/stdlib/cli/process.dark#Darklang.Stdlib.Cli.Process.__childRun reason=builtin
 packages/darklang/stdlib/cli/stdin.dark	Darklang.Stdlib.Cli.Stdin.readLineOrEnd	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Cli.Stdin.readLineOrEnd: Expected TSum (\"Darklang.Stdlib.Option.Option\", [TString]), got TString"

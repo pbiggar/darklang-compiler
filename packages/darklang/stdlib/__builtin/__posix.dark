@@ -16,58 +16,13 @@ let __posixInt32(value: Int): Int64 =
     if narrowed < -2147483648 || narrowed > 2147483647 then Builtin.crash("Encountered an out-of-range integer value")
     else narrowed
 
-let __readlinkPath(path: String): Stdlib.Result.Result<String, Int64> =
-    let buffer = __mapped_alloc(4096) in
-    let rc = Stdlib.Cli.__Posix.__withCString(path, fun name -> Stdlib.Cli.__Posix.__readlinkAt(Stdlib.Cli.__Posix.__cwdFd(), name, buffer, 4096)) in
-    let result = if rc < 0 then Error(0 - rc) else Ok(Stdlib.Cli.__Posix.__bufferString(buffer, 0, rc)) in
-    let _ = __mapped_free(buffer) in
-    result
-
-// the path with every link replaced by its target, like the interpreter resolves a read;
-// <param above> holds the resolved folders, innermost first
-let __readTarget(above: List<String>, parts: List<String>, links: Int64): Stdlib.Result.Result<String, Stdlib.Cli.Posix.Error> =
-    let pathOf = fun(folders) -> "/" + Stdlib.String.join(Stdlib.List.reverse(folders), "/") in
-    match parts with
-    | [] -> Ok(pathOf(above))
-    | part :: rest ->
-        if part == "" || part == "." then Builtin.__readTarget(above, rest, links)
-        else if part == ".." then
-            let parent = match above with | [] -> [] | _ :: tail -> tail in
-            Builtin.__readTarget(parent, rest, links)
-        else
-            let next = Stdlib.List.push(above, part) in
-            match Builtin.__readlinkPath(pathOf(next)) with
-            | Ok(target) ->
-                if links >= 40 then Error(Stdlib.Cli.__Posix.__error(if Stdlib.Cli.__Posix.__mac() then 62 else 40))
-                else
-                    let base = if Stdlib.String.startsWith(target, "/") then [] else above in
-                    Builtin.__readTarget(base, Stdlib.List.concat(Stdlib.String.split(target, "/"), rest), links + 1)
-            | Error(22) -> Builtin.__readTarget(next, rest, links)
-            | Error(errno) ->
-                // a missing last part is for the open to report
-                if Stdlib.List.isEmpty(rest) then Ok(pathOf(next)) else Error(Stdlib.Cli.__Posix.__error(errno))
-
 let __checkedOpen(path: String, flags: Int64, mode: Int64): Stdlib.Result.Result<Int, Stdlib.Cli.Posix.Error> =
     let flags = Builtin.__posixWidth32(flags) in
     let mode = Builtin.__posixWidth32(mode) in
     let openAt = fun(fd, name) -> Stdlib.Cli.__Posix.__intResult(Stdlib.Cli.__Posix.__openAt(fd, name, Stdlib.Int64.bitwiseOr(flags, Stdlib.Cli.__Posix.__nofollow()), mode)) in
-    let open_ = fun(path) ->
-        if path != "" && Stdlib.String.replaceAll(path, "/", "") == "" then
-            Stdlib.Cli.__Posix.__withCString("/", fun ptr -> openAt(Stdlib.Cli.__Posix.__cwdFd(), ptr))
-        else Stdlib.Cli.__Posix.__withEntry(path, openAt) in
-    // a read follows links (resolved first, as the interpreter does); writes and O_NOFOLLOW don't
-    let readOnly = Stdlib.Int64.bitwiseAnd(flags, 3) == 0 && Stdlib.Int64.bitwiseAnd(flags, Stdlib.Cli.__Posix.__nofollow()) == 0 in
-    if path == "" || Stdlib.Bool.not(readOnly) then open_(path)
-    else
-        let absolute =
-            if Stdlib.String.startsWith(path, "/") then Ok(path)
-            else Stdlib.Cli.__Posix.__getCurrentDirectory() |> Stdlib.Result.map(fun cwd -> cwd + "/" + path) in
-        match absolute with
-        | Ok(absolute) ->
-            match Builtin.__readTarget([], Stdlib.String.split(absolute, "/"), 0) with
-            | Ok(target) -> open_(target)
-            | Error(e) -> Error(e)
-        | Error(e) -> Error(e)
+    if path != "" && Stdlib.String.replaceAll(path, "/", "") == "" then
+        Stdlib.Cli.__Posix.__withCString("/", fun ptr -> openAt(Stdlib.Cli.__Posix.__cwdFd(), ptr))
+    else Stdlib.Cli.__Posix.__withEntry(path, openAt)
 
 let __checkedChdir(path: String): Stdlib.Result.Result<Unit, Stdlib.Cli.Posix.Error> =
     Stdlib.Cli.__Posix.__withDirectory(path, fun fd -> Stdlib.Cli.__Posix.__unitResult(Stdlib.Cli.__Posix.__chdir(fd)))
