@@ -3117,7 +3117,6 @@ packages/darklang/stdlib/http.dark	Darklang.Stdlib.Http.Request.formParam	blocke
 packages/darklang/stdlib/httpclient.dark	Darklang.Stdlib.HttpClient.toString	replace: packages/darklang/stdlib/httpclient.dark#Darklang.Stdlib.HttpClient.toString reason=compiler-gap
 packages/darklang/stdlib/httpclient.dark	Darklang.Stdlib.HttpClient.Exchange.streamed	blocked: compiler-gap diagnostic="Darklang.Stdlib.HttpClient.Exchange.streamed: Field access requires a record value"
 packages/darklang/stdlib/httpclient.dark	Darklang.Stdlib.HttpClient.Exchange.gunzipStream	blocked: compiler-gap diagnostic="Darklang.Stdlib.HttpClient.Exchange.gunzipStream: Tuple pattern does not match the scrutinee type"
-packages/darklang/stdlib/httpclient.dark	Darklang.Stdlib.HttpClient.Exchange.buffered	blocked: upstream-dependency diagnostic="Darklang.Stdlib.HttpClient.Exchange.buffered: Unknown function or value 'decoded'"
 packages/darklang/stdlib/httpclient.dark	Darklang.Stdlib.HttpClient.Exchange.__send	blocked: upstream-dependency diagnostic="Darklang.Stdlib.HttpClient.Exchange.__send: Unknown function or value 'Builtin.httpSend'"
 packages/darklang/stdlib/httpclient.dark	Darklang.Stdlib.HttpClient.Exchange.__open	blocked: upstream-dependency diagnostic="Darklang.Stdlib.HttpClient.Exchange.__open: Unknown function or value 'Builtin.httpOpen'"
 packages/darklang/stdlib/httpclient.dark	Darklang.Stdlib.HttpClient.Exchange.__sendWithSecrets	blocked: upstream-dependency diagnostic="Darklang.Stdlib.HttpClient.Exchange.__sendWithSecrets: Unknown type 'SecretPart'"
