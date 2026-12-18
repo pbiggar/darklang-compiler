@@ -354,8 +354,24 @@ let functionDef id name parameter typ =
     recursion = None;
   }
 
+(* A type argument nothing settled, like the Ok side of `Error("bad")`, has no
+   value in it to show, so any type stands for it when choosing an impl. *)
+let rec settleUnconstrained = function
+  | TVar _ | TInferenceVar _ -> TUnit
+  | TList inner -> TList (settleUnconstrained inner)
+  | TStream inner -> TStream (settleUnconstrained inner)
+  | TTuple items -> TTuple (List.map settleUnconstrained items)
+  | TDict (key, value) ->
+      TDict (settleUnconstrained key, settleUnconstrained value)
+  | TRecord (name, args) -> TRecord (name, List.map settleUnconstrained args)
+  | TSum (name, args) -> TSum (name, List.map settleUnconstrained args)
+  | TFunction (params, result) ->
+      TFunction (List.map settleUnconstrained params, settleUnconstrained result)
+  | typ -> typ
+
 (* A call to the impl of <method> for <valueType>, when the type has one. *)
 let traitCall state methodName valueType value =
+  let valueType = settleUnconstrained valueType in
   let catalog = C.traitCatalog state.symbols in
   match M.find_opt methodName catalog.TraitCatalog.dispatches with
   | None -> None

@@ -6078,7 +6078,6 @@ packages/darklang/tests/stdlib/math.dark	Darklang.Stdlib.Math.Tests.signAndFused
 packages/darklang/tests/stdlib/option.dark	Darklang.Stdlib.Option.Tests.mapWithDefault	xfail compile: "Expected TInt64, got TSum" class=aot-rejection reason=aot-type-error
 packages/darklang/tests/stdlib/regex.dark	Darklang.Stdlib.Regex.Tests.codepointRangeIsExact	xfail runtime: "Imported test failed" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/regex.dark	Darklang.Stdlib.Regex.Tests.invalidUnicodeMatch	xfail runtime: "false" class=missing-support reason=compiler-gap
-packages/darklang/tests/stdlib/result.dark	Darklang.Stdlib.Result.Tests.display	xfail runtime: "false" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/result.dark	Darklang.Stdlib.Result.Tests.mapWithDefault	xfail compile: "Expected TSum" class=aot-rejection reason=aot-type-error
 packages/darklang/tests/stdlib/sse.dark	Darklang.Stdlib.HttpClient.Sse.Tests.parseChunks	blocked: compiler-gap diagnostic="Darklang.Stdlib.HttpClient.Sse.Tests.parseChunks: Expected TUInt8, got TBlob"
 packages/darklang/tests/stdlib/sse.dark	Darklang.Stdlib.HttpClient.Sse.Tests.parse	blocked: upstream-dependency diagnostic="Darklang.Stdlib.HttpClient.Sse.Tests.parse: Unknown function or value 'parseChunks'"
