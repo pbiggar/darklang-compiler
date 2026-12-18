@@ -1,7 +1,8 @@
 # Understanding the compiler port
 
-The [current status](generated/ledger.md) counts declarations and tests directly
-from the complete imported interpreter corpus in `upstream/`.
+The status report counts declarations and tests directly from the complete
+imported interpreter corpus in `upstream/`. `scripts/update-ledger.py` writes it
+to `TestResults/porting/ledger.md`; CI keeps it as an artifact.
 Every `.dark` file under interpreter `packages/` and
 `backend/testfiles/execution/` is included at the revision in
 [`sources.yaml`](../../porting/sources.yaml).
@@ -14,7 +15,8 @@ blocks or xfails what no longer compiles or passes, and lists the items that ran
 before and don't now. Compiler decisions
 live in [`upstream-annotations.tsv`](../../porting/upstream-annotations.tsv), one
 line per item: the path below `upstream/`, the item's qualified name and the
-decision, separated by tabs. Assertions and top-level expressions are named by
+decision, separated by tabs. Rows are ordered by path, then by the item's line;
+`update-ledger.py` puts them in that order and `--check` fails when they aren't. Assertions and top-level expressions are named by
 line (`Module.assertion@12`). There are no file-level exclusions:
 
 - No annotation selects the original declaration or test.
@@ -83,8 +85,8 @@ python3 scripts/update-ledger.py --check --upstream /path/to/interpreter
 The check reads committed Git blobs, ignoring dirty and untracked interpreter
 files, and verifies the complete source scope. `scripts/check-porting` runs the
 helper tests and obtains an isolated pinned checkout when none is supplied.
-The only generated source ledger artifacts are aggregate counts and the status
-page; names, compiler targets and per-item dispositions remain in the annotation file.
+The status page is the only generated ledger output and isn't committed; names,
+compiler targets and per-item dispositions remain in the annotation file.
 
 Language and parser capability assessments remain in
 [`language-features.yaml`](../../porting/language-features.yaml) and

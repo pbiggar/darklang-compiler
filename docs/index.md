@@ -39,7 +39,6 @@ grouped by purpose; each subject has one canonical source.
 ## Compatibility and project status
 
 - [How to read and update the compiler compatibility ledger](porting/README.md)
-- [Current compiler port status](porting/generated/ledger.md)
 - [Darklang compatibility overview](compatibility/overview.md)
 - [Upstream adoption decisions](compatibility/upstream-adoption.md)
 - [Deferred package-review decisions](compatibility/package-review.md)

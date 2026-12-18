@@ -1,8 +1,8 @@
 # Darklang compatibility
 
 The [source ledger](../porting/README.md) records compiler decisions beside
-imported upstream declarations and tests. Its [aggregate report](../porting/generated/ledger.md)
-counts the complete corpus at the pin in `porting/sources.yaml`.
+imported upstream declarations and tests. Its aggregate report, written by
+`scripts/update-ledger.py`, counts the complete corpus at the pin in `porting/sources.yaml`.
 
 Language and standard-library documents explain semantic contracts, edge cases,
 and intentional AOT differences. Their named interpreter baselines identify the

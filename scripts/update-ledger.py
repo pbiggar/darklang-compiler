@@ -8,12 +8,11 @@ import json
 from pathlib import Path
 import subprocess
 import tempfile
-import yaml
 import ledger_sources as sources
 
 ROOT = sources.ROOT
-OUTPUT = 'porting/generated/summary.yaml'
-REPORT = 'docs/porting/generated/ledger.md'
+ANNOTATIONS = 'porting/upstream-annotations.tsv'
+REPORT = 'TestResults/porting/ledger.md'
 TEST_KINDS = {'named-test', 'assertion'}
 
 
@@ -145,10 +144,25 @@ def summarize(root, rows):
                     for classification in sorted(failures)})
 
 
+def in_item_order(text, rows):
+    """The annotations with rows ordered by path, then the item's line, as scripts/repin-upstream writes them,
+    so independent changes land on different lines."""
+    lines = {}
+    for row in rows:
+        for item in row['items']:
+            key = (row['source'].removeprefix('upstream/'), item['name'])
+            lines[key] = min(lines.get(key, item['line']), item['line'])
+    text = text.splitlines(True)
+    start = next((i for i, line in enumerate(text) if line.strip() and not line.startswith('#')), len(text))
+    header, body = text[:start], [line.rstrip('\n') + '\n' for line in text[start:] if line.strip()]
+    return ''.join(header + sorted(body, key=lambda line: (
+        line.split('\t')[0].encode(), lines.get(tuple(line.split('\t')[:2]), 0))))
+
+
 def markdown(summary):
-    lines = ['# Current compiler port status', '', '[How to read and update this ledger](../README.md).', '',
+    lines = ['# Current compiler port status', '', '[How to read and update this ledger](../../docs/porting/README.md).', '',
              'Interpreter revision: `' + summary['upstream']['upstream_revision'] + '`.', '',
-             f"The complete corpus contains {summary['source_files']:,} source files. Items are counted from the parsed sources and [their annotations](../../../porting/upstream-annotations.tsv).", '',
+             f"The complete corpus contains {summary['source_files']:,} source files. Items are counted from the parsed sources and [their annotations](../../porting/upstream-annotations.tsv).", '',
              'A run disposition means selected, not a passing execution receipt. Replacement contracts are checked independently.', '',
              '| Area | Source dispositions |', '| --- | --- |']
     for area, counts in summary['dispositions'].items():
@@ -173,7 +187,7 @@ def markdown(summary):
               for path, n in summary['expected_failures'].get('missing-support', {}).get('sources', {}).items()]
     lines += ['', '| Kind | Items |', '| --- | --- |']
     lines += [f'| {kind} | {n:,} |' for kind, n in summary['kinds'].items()]
-    lines += ['', '## Reasons', '', 'Tags are defined in [the glossary](../../../porting/compiler-reasons.json).', '',
+    lines += ['', '## Reasons', '', 'Tags are defined in [the glossary](../../porting/compiler-reasons.json).', '',
               '| Area | Tag | Items |', '| --- | --- | --- |']
     lines += [f'| {area} | `{reason}` | {n:,} |' for area, reasons in summary['reasons'].items() for reason, n in reasons.items()]
     lines += ['', '## Separate capability assessments', '', '| Area | Assessments |', '| --- | --- |']
@@ -194,18 +208,17 @@ def main():
     if args.upstream:
         verify_pin(ROOT, args.upstream.resolve(), rows)
     summary = summarize(ROOT, rows)
-    stale = []
-    for name, text in {OUTPUT: yaml.safe_dump(summary, sort_keys=False), REPORT: markdown(summary)}.items():
-        path = ROOT / name
+    annotations = ROOT / ANNOTATIONS
+    text = annotations.read_text()
+    ordered = in_item_order(text, rows)
+    if text != ordered:
         if args.check:
-            if not path.exists() or path.read_text() != text:
-                stale.append(name)
-        else:
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(text)
-    if stale:
-        raise ValueError('Stale generated ledger: ' + ', '.join(stale))
-    print(f"Source ledger: {len(rows)} files, {sum(summary['kinds'].values())} items")
+            raise ValueError(ANNOTATIONS + ' is out of item order; scripts/update-ledger.py sorts it')
+        annotations.write_text(ordered)
+    report = ROOT / REPORT
+    report.parent.mkdir(parents=True, exist_ok=True)
+    report.write_text(markdown(summary))
+    print(f"Source ledger: {len(rows)} files, {sum(summary['kinds'].values())} items; report in {REPORT}")
 
 
 if __name__ == '__main__':

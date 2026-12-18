@@ -3165,10 +3165,10 @@ packages/darklang/stdlib/httpclient.dark	Darklang.Stdlib.HttpClient.Exchange.__o
 packages/darklang/stdlib/httpclient.dark	Darklang.Stdlib.HttpClient.Exchange.__sendWithSecrets	blocked: upstream-dependency diagnostic="Darklang.Stdlib.HttpClient.Exchange.__sendWithSecrets: Unknown type 'SecretPart'"
 packages/darklang/stdlib/httpclient.dark	Darklang.Stdlib.HttpClient.Exchange.__openWithSecrets	blocked: upstream-dependency diagnostic="Darklang.Stdlib.HttpClient.Exchange.__openWithSecrets: Unknown type 'SecretPart'"
 packages/darklang/stdlib/httpclient.dark	Darklang.Stdlib.HttpClient.sendRaw	replace: packages/darklang/stdlib/httpclient.dark#Darklang.Stdlib.HttpClient.sendRaw reason=builtin
-packages/darklang/stdlib/httpclient.dark	Darklang.Stdlib.HttpClient.streamRaw	replace: packages/darklang/stdlib/httpclient.dark#Darklang.Stdlib.HttpClient.streamRaw reason=builtin
 packages/darklang/stdlib/httpclient.dark	Darklang.Stdlib.HttpClient.SecretPart	blocked: upstream-dependency diagnostic="Darklang.Stdlib.HttpClient.SecretPart: Unknown type 'Stdlib.Secret.Piece'"
 packages/darklang/stdlib/httpclient.dark	Darklang.Stdlib.HttpClient.sendWithSecrets	blocked: upstream-dependency diagnostic="Darklang.Stdlib.HttpClient.sendWithSecrets: Unknown function or value 'Builtin.httpClientRequestWithSecrets'"
 packages/darklang/stdlib/httpclient.dark	Darklang.Stdlib.HttpClient.streamWithSecrets	blocked: upstream-dependency diagnostic="Darklang.Stdlib.HttpClient.streamWithSecrets: Unknown function or value 'Builtin.httpClientStreamWithSecrets'"
+packages/darklang/stdlib/httpclient.dark	Darklang.Stdlib.HttpClient.streamRaw	replace: packages/darklang/stdlib/httpclient.dark#Darklang.Stdlib.HttpClient.streamRaw reason=builtin
 packages/darklang/stdlib/httpclient.dark	Darklang.Stdlib.HttpClient.streamClient	blocked: compiler-gap diagnostic="Darklang.Stdlib.HttpClient.streamClient: Expected TFunction"
 packages/darklang/stdlib/httpclient.dark	Darklang.Stdlib.HttpClient.stream	blocked: compiler-gap diagnostic="Darklang.Stdlib.HttpClient.stream: Expected TSum"
 packages/darklang/stdlib/httpclient.dark	Darklang.Stdlib.HttpClient.readBody	blocked: compiler-gap diagnostic="Darklang.Stdlib.HttpClient.readBody: Tuple pattern does not match the scrutinee type"

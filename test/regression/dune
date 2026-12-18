@@ -1,11 +1,39 @@
-; Native equivalence and allocation regression checks.
+; Native equivalence and allocation regression checks. A new *_regression.py (run with
+; dark.exe) or *_regression.ml needs no edit here: regressions.py finds them by name.
+(include_subdirs no)
 
+(rule
+ (alias runtest)
+ (deps (glob_files *_regression.py) regressions.py darkc_cache.py agreement-baseline.jsonl)
+ (action (run python3 %{dep:regressions.py} %{exe:../../bin/dark.exe})))
+
+(rule
+ (deps (glob_files *_regression.ml) regressions.py)
+ (action (with-stdout-to regressions.inc (run python3 %{dep:regressions.py} --dune))))
+
+; Tests that take another executable (regressions.py EXPLICIT) or check repository scripts.
+(executables
+ (names executable_path_compile package_http_regression)
+ (modules executable_path_compile package_http_regression)
+ (libraries dark_compiler tls-lwt x509 threads.posix)
+ (flags (:standard -w @a -warn-error @a)))
+(rule
+ (alias runtest)
+ (deps executable_path_regression.py)
+ (action (run python3 %{dep:executable_path_regression.py} %{exe:executable_path_compile.exe})))
+(rule
+ (alias runtest)
+ (deps package_http_regression.py)
+ (action (run python3 %{dep:package_http_regression.py} %{exe:package_http_regression.exe})))
 (rule
  (alias runtest)
  (deps package_probe_regression.py)
  (action (run python3 %{dep:package_probe_regression.py}
   %{exe:../../tools/ledger/probe_helpers.exe})))
-
+(rule
+ (alias runtest)
+ (deps differential_testing_regression.py)
+ (action (run python3 %{dep:differential_testing_regression.py} %{exe:../../tools/differential-testing/main.exe})))
 (rule
  (alias runtest)
  (deps ../../scripts/test_imported_sources.py ../../scripts/update-ledger.py ../../scripts/ledger_sources.py
@@ -26,46 +54,6 @@
  (action (run python3 %{dep:../../scripts/test_upstream_parsing.py} %{exe:../../tools/ledger/parse_sources.exe})))
 (rule
  (alias runtest)
- (deps trait_packages_regression.py darkc_cache.py)
- (action (run python3 %{dep:trait_packages_regression.py} %{exe:../../bin/dark.exe})))
-(rule
- (alias runtest)
- (deps hosted_syntax_regression.py darkc_cache.py)
- (action (run python3 %{dep:hosted_syntax_regression.py} %{exe:../../bin/dark.exe})))
-(rule
- (alias runtest)
- (deps stdlib_cache_regression.py)
- (action (run python3 %{dep:stdlib_cache_regression.py} %{exe:../../bin/dark.exe})))
-(rule
- (alias runtest)
- (deps package_browse_regression.py darkc_cache.py)
- (action (run python3 %{dep:package_browse_regression.py} %{exe:../../bin/dark.exe})))
-(rule
- (alias runtest)
- (deps package_reads_regression.py darkc_cache.py)
- (action (run python3 %{dep:package_reads_regression.py} %{exe:../../bin/dark.exe})))
-(rule
- (alias runtest)
- (deps executable_note_cli_regression.py darkc_cache.py)
- (action (run python3 %{dep:executable_note_cli_regression.py} %{exe:../../bin/dark.exe})))
-(rule
- (alias runtest)
- (deps profile_cli_regression.py darkc_cache.py)
- (action (run python3 %{dep:profile_cli_regression.py} %{exe:../../bin/dark.exe})))
-(rule
- (alias runtest)
- (deps current_syntax_regression.py darkc_cache.py)
- (action (run python3 %{dep:current_syntax_regression.py} %{exe:../../bin/dark.exe})))
-(rule
- (alias runtest)
- (deps home_directory_regression.py darkc_cache.py)
- (action (run python3 %{dep:home_directory_regression.py} %{exe:../../bin/dark.exe})))
-(rule
- (alias runtest)
- (deps current_uid_regression.py darkc_cache.py)
- (action (run python3 %{dep:current_uid_regression.py} %{exe:../../bin/dark.exe})))
-(rule
- (alias runtest)
  (deps ../../scripts/test_embed_build_hash.py ../../scripts/embed-stdlib.py)
  (action (run python3 %{dep:../../scripts/test_embed_build_hash.py})))
 (rule
@@ -80,98 +68,3 @@
  (alias runtest)
  (deps ../../differential-test ../../scripts/test_differential_testing_workflow.py)
  (action (run python3 %{dep:../../scripts/test_differential_testing_workflow.py})))
-(rule
- (alias runtest)
- (deps differential_testing_regression.py)
- (action (run python3 %{dep:differential_testing_regression.py} %{exe:../../tools/differential-testing/main.exe})))
-(rule
- (alias runtest)
- (deps standalone_compiler_regression.py darkc_cache.py)
- (action (run python3 %{dep:standalone_compiler_regression.py} %{exe:../../bin/dark.exe})))
-(rule
- (alias runtest)
- (deps program_function_ids_regression.py darkc_cache.py)
- (action (run python3 %{dep:program_function_ids_regression.py} %{exe:../../bin/dark.exe})))
-(include_subdirs no)
-(rule
- (alias runtest)
- (deps executable_path_regression.py)
- (action (run python3 %{dep:executable_path_regression.py} %{exe:executable_path_compile.exe})))
-(rule
- (alias runtest)
- (deps terminal_session_regression.py darkc_cache.py)
- (action (run python3 %{dep:terminal_session_regression.py} %{exe:../../bin/dark.exe})))
-(rule
- (alias runtest)
- (deps terminal_size_regression.py darkc_cache.py)
- (action (run python3 %{dep:terminal_size_regression.py} %{exe:../../bin/dark.exe})))
-(executables
- (names source_selection_regression source_inventory_regression compiler_annotations_regression parser_port_regression named_test_partition_regression named_test_parser_regression host_text_regression cache_regression component_regression literal_regression package_decode_regression package_io_regression package_http_regression executable_path_compile executable_note_regression busy_executable_regression)
- (libraries dark_compiler tls-lwt x509 threads.posix)
- (flags (:standard -w @a -warn-error @a)))
-
-(rule
- (alias runtest)
- (action
-  (progn
-   (run %{exe:compiler_annotations_regression.exe})
-   (run %{exe:source_inventory_regression.exe})
-   (run %{exe:source_selection_regression.exe})
-   (run %{exe:parser_port_regression.exe})
-   (run %{exe:package_io_regression.exe})
-   (run %{exe:host_text_regression.exe})
-   (run %{exe:literal_regression.exe})
-   (run %{exe:executable_note_regression.exe})
-   (run %{exe:busy_executable_regression.exe})
-   (run %{exe:package_decode_regression.exe})
-   (run %{exe:cache_regression.exe})
-   (run %{exe:component_regression.exe})
-   (run %{exe:named_test_parser_regression.exe})
-   (run %{exe:named_test_partition_regression.exe}))))
-
-(rule
- (alias runtest)
- (deps cli_manifest_regression.py)
- (action (run python3 %{dep:cli_manifest_regression.py} %{exe:../../bin/dark.exe})))
-
-(rule
- (alias runtest)
- (deps package_http_regression.py)
- (action (run python3 %{dep:package_http_regression.py} %{exe:package_http_regression.exe})))
-
-(rule
- (alias runtest)
- (deps stdin_input_regression.py darkc_cache.py)
- (action (run python3 %{dep:stdin_input_regression.py} %{exe:../../bin/dark.exe})))
-(rule
- (alias runtest)
- (deps hosted_impl_check_regression.py darkc_cache.py)
- (action (run python3 %{dep:hosted_impl_check_regression.py} %{exe:../../bin/dark.exe})))
-(rule
- (alias runtest)
- (deps unreadable_impl_regression.py darkc_cache.py)
- (action (run python3 %{dep:unreadable_impl_regression.py} %{exe:../../bin/dark.exe})))
-(rule
- (alias runtest)
- (deps check_generic_regression.py darkc_cache.py)
- (action (run python3 %{dep:check_generic_regression.py} %{exe:../../bin/dark.exe})))
-(rule
- (alias runtest)
- (deps embedded_trait_regression.py darkc_cache.py)
- (action (run python3 %{dep:embedded_trait_regression.py} %{exe:../../bin/dark.exe})))
-(rule
- (alias runtest)
- (deps agreement_regression.py agreement-baseline.jsonl darkc_cache.py)
- (action (run python3 %{dep:agreement_regression.py} %{exe:../../bin/dark.exe} %{dep:agreement-baseline.jsonl})))
-(rule
- (alias runtest)
- (deps memory_reclaim_regression.py darkc_cache.py)
- (action (run python3 %{dep:memory_reclaim_regression.py} %{exe:../../bin/dark.exe})))
-(rule
- (alias runtest)
- (deps server_memory_regression.py darkc_cache.py)
- (action (run python3 %{dep:server_memory_regression.py} %{exe:../../bin/dark.exe})))
-(rule
- (alias runtest)
- (deps file_program_regression.py darkc_cache.py)
- (action (run python3 %{dep:file_program_regression.py} %{exe:../../bin/dark.exe})))

@@ -79,6 +79,9 @@ jobs:
             exit $status
             EOF
           no_output_timeout: 30m
+      - store_artifacts:
+          path: TestResults/porting/ledger.md
+          destination: ledger.md
 
   # A static musl darkc for one architecture, built by tools/static/build. Its
   # toolchain image is cached like the devcontainer's.
