@@ -124,6 +124,9 @@ let unfold<'state, 'a>(initial: state, step: state -> Stdlib.Option.Option<(a * 
     let dispose = fun _state -> () in
     Stdlib.Stream.__fromProducer(initial, step, dispose)
 
+let unfoldWithRelease<'state, 'a>(initial: state, step: state -> Stdlib.Option.Option<(a * state)>, release: state -> Unit): Stream<a> =
+    Stdlib.Stream.__fromProducer(initial, step, release)
+
 let __toList<'a>(stream: Stream<a>, acc: List<a>): List<a> =
     match Stdlib.Stream.next<a>(stream) with
     | None -> Stdlib.List.reverse<a>(acc)
