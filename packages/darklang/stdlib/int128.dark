@@ -142,6 +142,7 @@ let shiftRight(value: Int128, count: Int128): Int128 =
     let fill = if negative then 18446744073709551615u64 else 0u64 in
     if amount == 0u64 then value
     else if amount < 64u64 then Stdlib.Int128.__fromWords(Stdlib.UInt64.bitwiseOr(Stdlib.UInt64.shiftRight(low, amount), Stdlib.UInt64.shiftLeft(high, 64u64 - amount)), Stdlib.UInt64.bitwiseOr(Stdlib.UInt64.shiftRight(high, amount), Stdlib.UInt64.shiftLeft(fill, 64u64 - amount)))
+    else if amount == 64u64 then Stdlib.Int128.__fromWords(high, fill)
     else Stdlib.Int128.__fromWords(Stdlib.UInt64.bitwiseOr(Stdlib.UInt64.shiftRight(high, amount - 64u64), Stdlib.UInt64.shiftLeft(fill, 128u64 - amount)), fill)
 
 // Trait implementations reuse the compiler's existing native operations.

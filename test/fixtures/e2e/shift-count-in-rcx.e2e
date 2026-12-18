@@ -1,0 +1,11 @@
+// A shift whose count and result share a register keeps the count.
+Stdlib.List.fold [ (2L, 2L, 3L) ] (4L, 0L) (fun (x, n) (shift, width, mask) -> if (Stdlib.Int64.bitwiseAnd x mask) == 0L then (Stdlib.Int64.shiftRight x shift, n + width) else (x, n)) = (1L, 2L)
+Stdlib.List.fold [ (2L, 2L, 3L) ] (4L, 0L) (fun (x, n) (shift, width, mask) -> if (Stdlib.Int64.bitwiseAnd x mask) == 0L then (Stdlib.Int64.shiftLeft x shift, n + width) else (x, n)) = (16L, 2L)
+Stdlib.List.fold [ (2UL, 2UL, 3UL) ] (4UL, 0UL) (fun (x, n) (shift, width, mask) -> if (Stdlib.UInt64.bitwiseAnd x mask) == 0UL then (Stdlib.UInt64.shiftRight x shift, n + width) else (x, n)) = (1UL, 2UL)
+Stdlib.Bits.Int64.trailingZeros 96L = 5L
+Stdlib.Bits.Int64.trailingZeros 4L = 2L
+
+// Int128 shiftRight by exactly 64 keeps the high word.
+Stdlib.Int128.shiftRight (Stdlib.Int128.shiftLeft 1Q 127Q) 64Q = Stdlib.Int128.shiftLeft (-1Q) 63Q
+Stdlib.Int128.shiftRight (Stdlib.Int128.shiftLeft 5Q 70Q) 64Q = 320Q
+Stdlib.Int128.shiftRight -1Q 64Q = -1Q

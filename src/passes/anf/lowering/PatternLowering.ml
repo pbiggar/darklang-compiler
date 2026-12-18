@@ -1036,24 +1036,6 @@ let lowerMatch (toANFCore : LoweringCallbacks.expressionLowerer)
                source,
                A.StringLiteral (Text.normalize value) ))
           gen
-    | C.PFloat value when value = 0. ->
-        let zero, gen = A.freshVar gen in
-        let reciprocal, gen = A.freshVar gen in
-        let sign, gen = A.freshVar gen in
-        let combined, gen = A.freshVar gen in
-        let target =
-          if Int64.bits_of_float value < 0L then neg_infinity else infinity
-        in
-        Ok
-          (Some
-             ( A.Var combined,
-               [
-                 (zero, A.Prim (A.Eq, source, A.FloatLiteral 0.));
-                 (reciprocal, A.Prim (A.Div, A.FloatLiteral 1., source));
-                 (sign, A.Prim (A.Eq, A.Var reciprocal, A.FloatLiteral target));
-                 (combined, A.Prim (A.And, A.Var zero, A.Var sign));
-               ],
-               gen ))
     | C.PFloat value -> single (A.Prim (A.Eq, source, A.FloatLiteral value)) gen
     | C.PConstructor (id, pats) -> (
         match variant id typ with
