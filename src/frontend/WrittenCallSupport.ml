@@ -385,10 +385,14 @@ let[@warning "-4"] checkNamed ?(receiverValue = false) checkExpression
                       let inferred =
                         bind inferred (fun types ->
                             let key =
-                              match (qualifiedFnName name, types) with
-                              | [ "Stdlib"; "List"; "dedup" ], [ key ] ->
+                              match
+                                ( functionName globals (qualifiedFnName name),
+                                  types )
+                              with
+                              | Some "Darklang.Stdlib.List.dedup", [ key ] ->
                                   Some key
-                              | [ "Stdlib"; "List"; "uniqueBy" ], [ _; key ] ->
+                              | ( Some "Darklang.Stdlib.List.uniqueBy",
+                                  [ _; key ] ) ->
                                   Some key
                               | _ -> None
                             in

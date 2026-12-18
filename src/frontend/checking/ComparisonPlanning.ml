@@ -199,6 +199,7 @@ let keyEqHelperName typ = helperName "__dark_key_eq_" typ
    Name for a concrete canonical three-way comparison helper.
 *)
 let compareHelperName typ = helperName "__dark_compare_" typ
+let sortCompareHelperName typ = helperName "__dark_sort_compare_" typ
 
 (*
    Build a left-associative boolean conjunction chain.
@@ -262,7 +263,8 @@ let admittedType policy aliases registry sums typ =
       | TList inner -> recurse inner
       | TFunction (args, result) ->
           policy = Equality && List.for_all recurse args && recurse result
-      | TStream _ | TBlob -> policy = Equality
+      | TStream _ -> policy = Equality
+      | TBlob -> policy <> Sortable
       | TDict (key, value) -> recurse key && recurse value
       | TRecord (name, args) -> (
           match M.find_opt name registry with

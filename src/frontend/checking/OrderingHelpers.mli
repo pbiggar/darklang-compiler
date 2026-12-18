@@ -1,5 +1,6 @@
 (* OrderingHelpers.mli - Generate complete canonical structural ordering expressions. *)
 val buildCompareHelperExpr :
+  ?sort:bool ->
   Types.aliasRegistry ->
   Types.indexedTypeRegistry ->
   Types.variantLookup ->

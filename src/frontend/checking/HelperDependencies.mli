@@ -22,6 +22,7 @@ val ensureEqHelperForType :
   eqHelperGenerationState
 
 val ensureCompareHelperForType :
+  ?sort:bool ->
   Types.aliasRegistry ->
   Types.indexedTypeRegistry ->
   Types.variantLookup ->

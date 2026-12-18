@@ -5795,10 +5795,8 @@ packages/darklang/tests/stdlib/bytes.dark	Darklang.Stdlib.Bytes.Tests.sortRefuse
 packages/darklang/tests/stdlib/bytes.dark	Darklang.Stdlib.Bytes.Tests.sortByRefusesBytesKeys	xfail runtime: "Canonical sorting is not supported for type Blob" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/bytes.dark	Darklang.Stdlib.Bytes.Tests.sortOfValuesHoldingBytesRefusesOnATie	xfail runtime: "Canonical sorting is not supported for type Blob" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/bytes.dark	Darklang.Stdlib.Bytes.Tests.reflectionUsesContents	xfail compile: "Unknown function or value 'LanguageTools.RuntimeTypes.reflect'" class=missing-support reason=upstream-dependency
-packages/darklang/tests/stdlib/bytes.dark	Darklang.Stdlib.Bytes.Tests.dictionaryKeysUseContents	xfail runtime: "Unsupported dictionary key type" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/bytes.dark	Darklang.Stdlib.Bytes.Tests.duplicateBytesKeysAreOneKey	xfail compile: "Unknown function or value 'Stdlib.Dict.fromEntriesUnique'" class=missing-support reason=upstream-dependency
 packages/darklang/tests/stdlib/bytes.dark	Darklang.Stdlib.Bytes.Tests.workerCarriesUnsavedBytes	xfail compile: "Unknown function or value 'Stdlib.Test.Process.run'" class=missing-support reason=upstream-dependency
-packages/darklang/tests/stdlib/bytes.dark	Darklang.Stdlib.Bytes.Tests.sharedSlices	xfail runtime: "Unsupported dictionary key type" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/bytes.dark	Darklang.Stdlib.Bytes.Tests.workerCarriesSharedSlice	xfail compile: "Unknown function or value 'Stdlib.Test.Process.run'" class=missing-support reason=upstream-dependency
 packages/darklang/tests/stdlib/char.dark	Darklang.Stdlib.Char.Tests.isLessThan	xfail runtime: "false" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/cli/dir.dark	Darklang.Stdlib.Cli.Dir.Tests.recursiveListingCanBeReadWithSymlinks	xfail runtime: "expected Ok(Ok((3, true))), got Ok(Ok((3, false)))" class=missing-support reason=compiler-gap

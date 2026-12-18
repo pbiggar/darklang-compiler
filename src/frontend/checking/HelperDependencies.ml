@@ -188,10 +188,13 @@ let collectDirectCompareHelperDeps aliases registry sums typ =
   in
   distinctBy ComparisonPlanning.compareHelperName deps
 
-let rec ensureCompareHelperForType aliases registry lookup sums typ
-    (state : compareHelperGenerationState) : compareHelperGenerationState =
+let rec ensureCompareHelperForType ?(sort = false) aliases registry lookup sums
+    typ (state : compareHelperGenerationState) : compareHelperGenerationState =
   let resolved = Types.resolveType aliases typ in
-  let helper = ComparisonPlanning.compareHelperName resolved in
+  let helper =
+    if sort then ComparisonPlanning.sortCompareHelperName resolved
+    else ComparisonPlanning.compareHelperName resolved
+  in
   if M.mem helper state.generated || S.mem helper state.inProgress then state
   else
     let state : compareHelperGenerationState =
@@ -200,7 +203,8 @@ let rec ensureCompareHelperForType aliases registry lookup sums typ
     let state =
       List.fold_left
         (fun state typ ->
-          ensureCompareHelperForType aliases registry lookup sums typ state)
+          ensureCompareHelperForType ~sort aliases registry lookup sums typ
+            state)
         state
         (collectDirectCompareHelperDeps aliases registry sums resolved)
     in
@@ -212,8 +216,8 @@ let rec ensureCompareHelperForType aliases registry lookup sums typ
         params = NonEmptyList.fromList [ (left, resolved); (right, resolved) ];
         returnType = TInt64;
         body =
-          OrderingHelpers.buildCompareHelperExpr aliases registry lookup sums
-            EqualityHelpers.ExpandCurrent resolved (Var left) (Var right);
+          OrderingHelpers.buildCompareHelperExpr ~sort aliases registry lookup
+            sums EqualityHelpers.ExpandCurrent resolved (Var left) (Var right);
         recursion = None;
       }
     in
@@ -240,7 +244,8 @@ let rec ensureCompareHelperForType aliases registry lookup sums typ
               in
               let rank : AST.functionDef =
                 {
-                  name = helper ^ "_rank";
+                  name =
+                    ComparisonPlanning.compareHelperName resolved ^ "_rank";
                   typeParams = [];
                   params = NonEmptyList.singleton (parameter, resolved);
                   returnType = TInt64;

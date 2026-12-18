@@ -12,12 +12,13 @@ module S = HelperDependencies.TypeSet
 module M = StringOrder.Map
 module Names = StringOrder.Set
 
-let empty = (S.empty, S.empty, S.empty, S.empty)
+let empty = (S.empty, S.empty, S.empty, S.empty, S.empty)
 
-let union (eq, compare, validation, keyEq)
-    (childEq, childCompare, childValidation, childKeyEq) =
+let union (eq, compare, sortCompare, validation, keyEq)
+    (childEq, childCompare, childSortCompare, childValidation, childKeyEq) =
   ( S.union eq childEq,
     S.union compare childCompare,
+    S.union sortCompare childSortCompare,
     S.union validation childValidation,
     S.union keyEq childKeyEq )
 
@@ -78,11 +79,19 @@ let rec collectHelperTypes symbols aliases expr =
       in
       let ordering =
         match (C.functionName id symbols, types) with
-        | ( Some
-              ( "__compare" | "__sort_precedes" | "Darklang.Stdlib.List.sort"
-              | "Darklang.Stdlib.List.unique" ),
-            [ target ] )
+        | Some ("__compare" | "Darklang.Stdlib.List.unique"), [ target ]
         | Some "Darklang.Stdlib.List.uniqueBy", [ target; _ ] ->
+            let target = Types.resolveType aliases target in
+            if Unification.containsTVar target then S.empty
+            else S.singleton target
+        | _ -> S.empty
+      in
+      let sortOrdering =
+        match (C.functionName id symbols, types) with
+        | ( Some
+              ( "__sort_compare" | "__sort_precedes"
+              | "Darklang.Stdlib.List.sort" ),
+            [ target ] ) ->
             let target = Types.resolveType aliases target in
             if Unification.containsTVar target then S.empty
             else S.singleton target
@@ -106,7 +115,9 @@ let rec collectHelperTypes symbols aliases expr =
         | Some "__key_eq" -> concrete
         | _ -> S.empty
       in
-      union (equality, ordering, validation, keyEquality) (combine arguments)
+      union
+        (equality, ordering, sortOrdering, validation, keyEquality)
+        (combine arguments)
   | C.TupleLiteral values -> combine (C.tupleElementsToList values)
   | C.ListLiteral values | C.Constructor (_, values) -> combine values
   | C.DictLiteral (_, _, entries) ->
@@ -172,12 +183,16 @@ let rec rewriteHelperCalls symbols aliases records sums variants expr =
       then C.Call (resolved (ComparisonPlanning.eqHelperName helperType), values)
       else C.TypeApp (id, [ target ], values)
   | C.TypeApp (id, [ target ], values)
-    when C.functionName id symbols = Some "__compare"
+    when (C.functionName id symbols = Some "__compare"
+         || C.functionName id symbols = Some "__sort_compare")
          && not (Unification.containsTVar (C.semanticType target)) ->
+      let name =
+        if C.functionName id symbols = Some "__sort_compare" then
+          ComparisonPlanning.sortCompareHelperName
+        else ComparisonPlanning.compareHelperName
+      in
       C.Call
-        ( resolved
-            (ComparisonPlanning.compareHelperName
-               (Types.resolveType aliases (C.semanticType target))),
+        ( resolved (name (Types.resolveType aliases (C.semanticType target))),
           args values )
   | C.TypeApp (id, [ target ], { NonEmptyList.head = key; tail = [] })
     when C.functionName id symbols = Some "__dict_check_key"
@@ -259,7 +274,7 @@ let materializeEqHelpersInTopLevelsWithIndexedSums symbols aliases typeReg
         | C.FunctionDef _ | C.TypeDef _ -> None)
       topLevels
   in
-  let equality, ordering, validation, keyEquality =
+  let equality, ordering, sortOrdering, validation, keyEquality =
     List.fold_left
       (fun combined expr ->
         union combined (collectHelperTypes symbols aliases expr))
@@ -278,6 +293,14 @@ let materializeEqHelpersInTopLevelsWithIndexedSums symbols aliases typeReg
       (HelperDependencies.ensureCompareHelperForType aliases typeReg variants
          indexedSums)
       ordering
+      ({ HelperDependencies.inProgress = Names.empty; generated = M.empty }
+        : HelperDependencies.compareHelperGenerationState)
+  in
+  let sortOrderingState =
+    S.fold
+      (HelperDependencies.ensureCompareHelperForType ~sort:true aliases typeReg
+         variants indexedSums)
+      sortOrdering
       ({ HelperDependencies.inProgress = Names.empty; generated = M.empty }
         : HelperDependencies.compareHelperGenerationState)
   in
@@ -300,6 +323,9 @@ let materializeEqHelpersInTopLevelsWithIndexedSums symbols aliases typeReg
       (fun _ _ newer -> Some newer)
       equalityState.HelperDependencies.generated
       orderingState.HelperDependencies.generated
+    |> M.union
+         (fun _ _ newer -> Some newer)
+         sortOrderingState.HelperDependencies.generated
     |> M.union
          (fun _ _ newer -> Some newer)
          keyEqualityState.HelperDependencies.generated

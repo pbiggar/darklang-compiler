@@ -463,8 +463,7 @@ let[@warning "-4"] dictKeyAdmissibleType globals typ =
       let seen = KeyTypeSet.add typ seen in
       let all = List.for_all (check seen) in
       match typ with
-      | AST.TFunction _ | AST.TBlob | AST.TStream _ | AST.TInternalRawPtr
-      | AST.TNever ->
+      | AST.TFunction _ | AST.TStream _ | AST.TInternalRawPtr | AST.TNever ->
           false
       | AST.TList inner -> check seen inner
       | AST.TTuple args -> all args

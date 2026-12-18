@@ -28,13 +28,16 @@ let chainCompareExprs comparisons =
   in
   build 0 comparisons
 
-let buildCompareHelperExpr aliases registry _lookup sums mode typ left right =
+let buildCompareHelperExpr ?(sort = false) aliases registry _lookup sums mode
+    typ left right =
   let resolved = Types.resolveType aliases typ in
   let call name args = AST.applyNamed name (NonEmptyList.fromList args) in
+  let helperName =
+    if sort then ComparisonPlanning.sortCompareHelperName
+    else ComparisonPlanning.compareHelperName
+  in
   let callHelper typ left right =
-    call
-      (ComparisonPlanning.compareHelperName (Types.resolveType aliases typ))
-      [ left; right ]
+    call (helperName (Types.resolveType aliases typ)) [ left; right ]
   in
   let native left right =
     compareFromPredicates (BinOp (Lt, left, right)) (BinOp (Gt, left, right))
@@ -82,6 +85,8 @@ let buildCompareHelperExpr aliases registry _lookup sums mode typ left right =
     ) ->
       native left right
   | EqualityHelpers.ExpandCurrent, (TString | TChar) -> string left right
+  | EqualityHelpers.ExpandCurrent, TBlob when not sort ->
+      call "Darklang.Stdlib.Blob.__compareKey" [ left; right ]
   | EqualityHelpers.ExpandCurrent, TDateTime ->
       compareFromPredicates
         (call "Darklang.Stdlib.DateTime.lessThan" [ left; right ])
