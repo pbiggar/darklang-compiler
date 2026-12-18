@@ -51,16 +51,8 @@ let __refuseNaNKey<'k>(key: k): k =
         Builtin.crash(
             "Cannot use " + Stdlib.Dict.__renderGenericKey(key) + " as a dict key. NaN is not equal to itself, so a key holding it could never be found.")
 
-// Dict literals are built entry by entry with this, so a key that two
-// entries compute equal is refused at run time.
-let __setRejectingDuplicate<'k, 'v>(dict: Dict<k, v>, key: k, value: v): Dict<k, v> =
-    let key = __dict_check_key(key) in
-    if Stdlib.Dict.__contains<k, v>(dict, key) then
-        Builtin.crash(
-            "Cannot add two dictionary entries with the same key " + Stdlib.Dict.__renderGenericKey(key))
-    else
-        Stdlib.Dict.__setOverwriting<k, v>(dict, key, value)
-
+// Dict literals are built entry by entry with this, so a later entry replaces
+// an earlier one with the same key.
 let setOverridingDuplicates<'k, 'v>(dict: Dict<k, v>, key: k, value: v): Dict<k, v> =
     Stdlib.Dict.__setOverwriting<k, v>(dict, __dict_check_key(key), value)
 

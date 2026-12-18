@@ -11,7 +11,7 @@ Stdlib.Dict.singleton 1L "one" = Dict { 1L: "one" }
 // contain punctuation or be empty.
 Dict { "answer": 42L } = Dict { "answer": 42L }
 Dict { "Content-Length": "0", "": "empty" } = Dict { "Content-Length": "0", "": "empty" }
-Dict { "duplicate": 1L, "duplicate": 2L } = compileerror="Duplicate dictionary key \"duplicate\""
+Dict { "duplicate": 1L, "duplicate": 2L } = Dict { "duplicate": 2L }
 Dict { "first": 1L, "second": "two" } = compileerror="Expected TInt64, got TString"
 
 // Construction, lookup, update, removal, and merge match the interpreter.

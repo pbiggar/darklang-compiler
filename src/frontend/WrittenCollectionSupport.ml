@@ -100,45 +100,30 @@ let dict checkExpression literal globals locals symbols expected entries =
         bind
           (check symbols (Option.map fst types) key)
           (fun (keyType, checkedKey, symbols) ->
-            let repeated =
-              match checkedKey with
-              | C.StringLiteral text
-                when List.exists
-                       (fun (key, _) ->
-                         match key with
-                         | C.StringLiteral existing -> text = existing
-                         | _ -> false)
-                       reversed ->
-                  Some text
-              | _ -> None
-            in
-            match repeated with
-            | Some text -> Error ("Duplicate dictionary key \"" ^ text ^ "\"")
-            | None ->
-                bind
-                  (check symbols (Option.map snd types) value)
-                  (fun (valueType, checkedValue, symbols) ->
-                    match types with
-                    | None ->
+            bind
+              (check symbols (Option.map snd types) value)
+              (fun (valueType, checkedValue, symbols) ->
+                match types with
+                | None ->
+                    entriesLoop symbols
+                      (Some (keyType, valueType))
+                      ((checkedKey, checkedValue) :: reversed)
+                      tail
+                | Some (wantedKey, wantedValue) -> (
+                    match
+                      ( Unification.reconcileTypes None wantedKey keyType,
+                        Unification.reconcileTypes None wantedValue
+                          valueType )
+                    with
+                    | Some key, Some value ->
                         entriesLoop symbols
-                          (Some (keyType, valueType))
+                          (Some (key, value))
                           ((checkedKey, checkedValue) :: reversed)
                           tail
-                    | Some (wantedKey, wantedValue) -> (
-                        match
-                          ( Unification.reconcileTypes None wantedKey keyType,
-                            Unification.reconcileTypes None wantedValue
-                              valueType )
-                        with
-                        | Some key, Some value ->
-                            entriesLoop symbols
-                              (Some (key, value))
-                              ((checkedKey, checkedValue) :: reversed)
-                              tail
-                        | _ ->
-                            Error
-                              "Dictionary entries must have the same key and \
-                               value types")))
+                    | _ ->
+                        Error
+                          "Dictionary entries must have the same key and \
+                           value types")))
   in
   bind (entriesLoop symbols types [] entries) (fun (types, entries, symbols) ->
       let typ, symbols =
