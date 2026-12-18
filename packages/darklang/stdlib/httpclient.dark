@@ -728,7 +728,9 @@ let streamRaw(req: Stdlib.HttpClient.Request): Stdlib.Result.Result<Stdlib.HttpC
 
 let __chunkStep(source: Stream<UInt8>): Stdlib.Option.Option<(Stdlib.Result.Result<Blob, Stdlib.HttpClient.RequestError> * Stream<UInt8>)> =
   match Stdlib.Stream.next<UInt8>(source) with
-  | Some(byte) -> Some((Ok(Stdlib.Blob.fromList([byte])), source))
+  | Some(pair) ->
+    let (byte, rest) = pair in
+    Some((Ok(Stdlib.Blob.fromList([byte])), rest))
   | None -> None
 
 let __chunks(source: Stream<UInt8>): Stream<Stdlib.Result.Result<Blob, Stdlib.HttpClient.RequestError>> =
