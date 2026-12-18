@@ -10,9 +10,9 @@ A run disposition means selected, not a passing execution receipt. Replacement c
 
 | Area | Source dispositions |
 | --- | --- |
-| packages | 3,243 blocked, 5 excluded, 16 replace, 2,851 run |
-| stdlib | 746 blocked, 221 replace, 2,218 run |
-| tests | 20 blocked, 1,988 run, 2,056 xfail |
+| packages | 3,242 blocked, 5 excluded, 16 replace, 2,852 run |
+| stdlib | 743 blocked, 221 replace, 2,221 run |
+| tests | 20 blocked, 1,990 run, 2,054 xfail |
 
 ## Expected test failures
 
@@ -24,7 +24,7 @@ Upstream bugs record interpreter behavior or test expectations that the compiler
 | Class | Compile | Runtime | Total |
 | --- | ---: | ---: | ---: |
 | `aot-rejection` | 185 | 0 | 185 |
-| `missing-support` | 1,803 | 68 | 1,871 |
+| `missing-support` | 1,801 | 68 | 1,869 |
 
 | Class | Reason | Tests |
 | --- | --- | ---: |
@@ -37,7 +37,7 @@ Upstream bugs record interpreter behavior or test expectations that the compiler
 | `missing-support` | `compiler-gap` | 217 |
 | `missing-support` | `interpreter-fixture` | 1 |
 | `missing-support` | `test-counter` | 6 |
-| `missing-support` | `upstream-dependency` | 1,647 |
+| `missing-support` | `upstream-dependency` | 1,645 |
 
 ### Remaining support by source
 
@@ -236,7 +236,7 @@ A named test remains one case even when it contains several assertions.
 | [packages/darklang/tests/stdlib/float32.dark](https://github.com/darklang/dark/blob/b95b0ea2f1d59a85d72bbecbc577b9184a2bca54/packages/darklang/tests/stdlib/float32.dark) | 9 |
 | [packages/darklang/tests/stdlib/float64.dark](https://github.com/darklang/dark/blob/b95b0ea2f1d59a85d72bbecbc577b9184a2bca54/packages/darklang/tests/stdlib/float64.dark) | 16 |
 | [packages/darklang/tests/stdlib/http.dark](https://github.com/darklang/dark/blob/b95b0ea2f1d59a85d72bbecbc577b9184a2bca54/packages/darklang/tests/stdlib/http.dark) | 4 |
-| [packages/darklang/tests/stdlib/httpclient.dark](https://github.com/darklang/dark/blob/b95b0ea2f1d59a85d72bbecbc577b9184a2bca54/packages/darklang/tests/stdlib/httpclient.dark) | 5 |
+| [packages/darklang/tests/stdlib/httpclient.dark](https://github.com/darklang/dark/blob/b95b0ea2f1d59a85d72bbecbc577b9184a2bca54/packages/darklang/tests/stdlib/httpclient.dark) | 3 |
 | [packages/darklang/tests/stdlib/httpserver.dark](https://github.com/darklang/dark/blob/b95b0ea2f1d59a85d72bbecbc577b9184a2bca54/packages/darklang/tests/stdlib/httpserver.dark) | 1 |
 | [packages/darklang/tests/stdlib/ints/bigInt.dark](https://github.com/darklang/dark/blob/b95b0ea2f1d59a85d72bbecbc577b9184a2bca54/packages/darklang/tests/stdlib/ints/bigInt.dark) | 10 |
 | [packages/darklang/tests/stdlib/ints/int128.dark](https://github.com/darklang/dark/blob/b95b0ea2f1d59a85d72bbecbc577b9184a2bca54/packages/darklang/tests/stdlib/ints/int128.dark) | 4 |
@@ -283,7 +283,7 @@ Tags are defined in [the glossary](../../../porting/compiler-reasons.json).
 | packages | `container-adaptation` | 3 |
 | packages | `runtime-reflection` | 5 |
 | packages | `test-counter` | 1 |
-| packages | `upstream-dependency` | 3,159 |
+| packages | `upstream-dependency` | 3,158 |
 | stdlib | `builtin` | 87 |
 | stdlib | `compiler-contract` | 9 |
 | stdlib | `compiler-gap` | 37 |
@@ -294,7 +294,7 @@ Tags are defined in [the glossary](../../../porting/compiler-reasons.json).
 | stdlib | `representation` | 19 |
 | stdlib | `test-counter` | 2 |
 | stdlib | `test-diagnostics` | 2 |
-| stdlib | `upstream-dependency` | 207 |
+| stdlib | `upstream-dependency` | 204 |
 | tests | `aot-arity-error` | 11 |
 | tests | `aot-invalid-field` | 5 |
 | tests | `aot-invalid-key` | 6 |
@@ -308,7 +308,7 @@ Tags are defined in [the glossary](../../../porting/compiler-reasons.json).
 | tests | `diagnostic-difference` | 15 |
 | tests | `interpreter-fixture` | 3 |
 | tests | `test-counter` | 6 |
-| tests | `upstream-dependency` | 1,653 |
+| tests | `upstream-dependency` | 1,651 |
 
 ## Separate capability assessments
 
@@ -316,4 +316,4 @@ Tags are defined in [the glossary](../../../porting/compiler-reasons.json).
 | --- | --- |
 | features | 6 excluded, 9 missing, 1 partial, 199 supported |
 | parser | 1 partial, 30 supported |
-| builtins | 88 missing, 52 present, 233 unassessed |
+| builtins | 88 missing, 53 present, 232 unassessed |

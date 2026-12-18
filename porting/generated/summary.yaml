@@ -23,22 +23,22 @@ parser:
   supported: 30
 builtins:
   missing: 88
-  present: 52
-  unassessed: 233
+  present: 53
+  unassessed: 232
 dispositions:
   packages:
-    blocked: 3243
+    blocked: 3242
     excluded: 5
     replace: 16
-    run: 2851
+    run: 2852
   stdlib:
-    blocked: 746
+    blocked: 743
     replace: 221
-    run: 2218
+    run: 2221
   tests:
     blocked: 20
-    run: 1988
-    xfail: 2056
+    run: 1990
+    xfail: 2054
 reasons:
   packages:
     aot-type-error: 10
@@ -49,7 +49,7 @@ reasons:
     container-adaptation: 3
     runtime-reflection: 5
     test-counter: 1
-    upstream-dependency: 3159
+    upstream-dependency: 3158
   stdlib:
     builtin: 87
     compiler-contract: 9
@@ -61,7 +61,7 @@ reasons:
     representation: 19
     test-counter: 2
     test-diagnostics: 2
-    upstream-dependency: 207
+    upstream-dependency: 204
   tests:
     aot-arity-error: 11
     aot-invalid-field: 5
@@ -76,7 +76,7 @@ reasons:
     diagnostic-difference: 15
     interpreter-fixture: 3
     test-counter: 6
-    upstream-dependency: 1653
+    upstream-dependency: 1651
 expected_failures:
   aot-rejection:
     phases:
@@ -117,13 +117,13 @@ expected_failures:
       upstream/packages/darklang/tests/stdlib/string.dark: 3
   missing-support:
     phases:
-      compile: 1803
+      compile: 1801
       runtime: 68
     reasons:
       compiler-gap: 217
       interpreter-fixture: 1
       test-counter: 6
-      upstream-dependency: 1647
+      upstream-dependency: 1645
     sources:
       upstream/packages/darklang/tests/cli/aliases.dark: 13
       upstream/packages/darklang/tests/cli/authoring.dark: 8
@@ -316,7 +316,7 @@ expected_failures:
       upstream/packages/darklang/tests/stdlib/float32.dark: 9
       upstream/packages/darklang/tests/stdlib/float64.dark: 16
       upstream/packages/darklang/tests/stdlib/http.dark: 4
-      upstream/packages/darklang/tests/stdlib/httpclient.dark: 5
+      upstream/packages/darklang/tests/stdlib/httpclient.dark: 3
       upstream/packages/darklang/tests/stdlib/httpserver.dark: 1
       upstream/packages/darklang/tests/stdlib/ints/bigInt.dark: 10
       upstream/packages/darklang/tests/stdlib/ints/int128.dark: 4
