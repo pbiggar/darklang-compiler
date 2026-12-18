@@ -74,13 +74,15 @@ let shapeNeedsManagedAliasRootPreservation ctx typ =
 
 (*
    Calls return owned function values. Standard-library wrappers preserve that
-   obligation just like user functions; only projections and aliases borrow it.
+   obligation just like user functions, and a RawTake moves the slot's owned
+   function value out; only projections and aliases borrow it.
 *)
 let bindingNeedsShapeAutomaticDec _ctx expr typ shape =
   MemoryPlanning.rcShapeNeedsAutomaticBindingDec shape
   ||
   match (typ, expr) with
-  | AST.TFunction _, (ANF.ClosureAlloc _ | ANF.Call _ | ANF.ClosureCall _) ->
+  | ( AST.TFunction _,
+      (ANF.ClosureAlloc _ | ANF.Call _ | ANF.ClosureCall _ | ANF.RawTake _) ) ->
       true
   | _ -> false
 
