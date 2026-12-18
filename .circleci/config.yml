@@ -61,24 +61,47 @@ jobs:
           command: docker exec dark-ci ./build --ai
       # The checks run side by side to keep every core busy: the porting check, dune
       # runtest (which prepares the stdlib its tests share), and the test suite as eight
-      # shards, since it runs mostly on one core. Each log prints when it finishes.
+      # shards, since it runs mostly on one core. A line says when each finishes, a failure
+      # shows its log's tail at once, a minute without one names what is still running,
+      # and every log prints in full at the end.
       - run:
           name: Run the porting check, native regression checks and the test suite
           command: |
             docker exec -i dark-ci bash -s \<<'EOF'
-            mkdir -p TestResults/ci
+            dir=TestResults/ci
+            mkdir -p $dir
             declare -A names
-            bash scripts/check-porting > TestResults/ci/check-porting.log 2>&1 & names[$!]=check-porting
-            dune runtest > TestResults/ci/runtest.log 2>&1 & names[$!]=runtest
-            for k in $(seq 8); do
-              ./run-tests --ai --shard=$k/8 > TestResults/ci/shard-$k.log 2>&1 & names[$!]=shard-$k
-            done
+            start() {
+              local name=$1; shift
+              touch "$dir/$name.running"
+              "$@" > "$dir/$name.log" 2>&1 & names[$!]=$name
+            }
+            start check-porting bash scripts/check-porting
+            start runtest dune runtest
+            for k in $(seq 8); do start shard-$k ./run-tests --ai --shard=$k/8; done
+            (
+              while sleep 60; do
+                running=$(cd $dir && ls *.running 2> /dev/null | sed 's/\.running$//' | paste -sd, - | sed 's/,/, /g')
+                echo "still running ($((SECONDS / 60))m): $running"
+              done
+            ) &
+            heartbeat=$!
             status=0
             for _ in "${!names[@]}"; do
               wait -n -p pid; code=$?
-              [ "$code" = 0 ] || status=1
-              echo "== ${names[$pid]} (exit $code after ${SECONDS}s)"
-              cat "TestResults/ci/${names[$pid]}.log"
+              name=${names[$pid]}
+              rm -f "$dir/$name.running"
+              if [ "$code" = 0 ]; then
+                echo "done: $name in ${SECONDS}s (pass)"
+              else
+                status=1
+                echo "done: $name in ${SECONDS}s (FAIL, exit $code); its last lines:"
+                tail -n 40 "$dir/$name.log"
+              fi
+            done
+            kill $heartbeat
+            for name in $(printf "%s\n" "${names[@]}" | sort -V); do
+              echo; echo "== $name"; cat "$dir/$name.log"
             done
             exit $status
             EOF
