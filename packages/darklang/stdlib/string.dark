@@ -257,12 +257,27 @@ let __toGraphemes(value: String): List<String> =
 
 let __clusterCountFrom(value: String, index: Int64, length: Int64, count: Int64): Int64 =
     if index >= length then count
+    else if Stdlib.String.__asciiClustersAt(value, index, length) then
+        Stdlib.String.__clusterCountFrom(value, index + 8, length, count + 8)
     else Stdlib.String.__clusterCountFrom(value, Stdlib.String.__clusterEnd(value, index, length), length, count + 1)
+
+// Whether the 8 bytes at `index` are 8 clusters: ASCII, no CR, and not
+// followed by a byte that could join the last one.
+let __asciiClustersAt(value: String, index: Int64, length: Int64): Bool =
+    if index + 8 > length then false
+    else
+        let word = __raw_get<Int64>(__string_to_rawptr(value), index + 16) in
+        let crs = Stdlib.Int64.bitwiseXor(word, 940422246894996749) in
+        Stdlib.Int64.bitwiseAnd(word, -9187201950435737472) == 0
+        && Stdlib.Int64.bitwiseAnd(Stdlib.Int64.bitwiseAnd(crs - 72340172838076673, 0 - crs - 1), -9187201950435737472) == 0
+        && (index + 8 == length || Stdlib.String.__byteAtUnchecked(value, index + 8) < 128)
 
 // The byte offset `count` clusters on from `index`, or -1 past the end.
 let __clusterOffset(value: String, index: Int64, length: Int64, count: Int64): Int64 =
     if count <= 0 then index
     else if index >= length then -1
+    else if count >= 8 && Stdlib.String.__asciiClustersAt(value, index, length) then
+        Stdlib.String.__clusterOffset(value, index + 8, length, count - 8)
     else Stdlib.String.__clusterOffset(value, Stdlib.String.__clusterEnd(value, index, length), length, count - 1)
 
 // Between two ASCII bytes every position is a cluster boundary except inside

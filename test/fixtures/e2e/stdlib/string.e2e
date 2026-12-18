@@ -450,6 +450,15 @@ Stdlib.String.length "﷽﷽﷽﷽﷽" = 5L
 Stdlib.String.length "👱👱🏻👱🏼👱🏽👱🏾👱🏿" = 6L
 Stdlib.String.length "🧟‍♀️🧟‍♂️" = 2L
 Stdlib.String.length "👨‍❤️‍💋‍👨👩‍👩‍👧‍👦🏳️‍⚧️‍️🇵🇷" = 4L
+// ASCII runs counted 8 bytes at a time: a CR LF or a combining mark at a word edge
+Stdlib.String.length "abcdefghijklmnopqrstuvwxyz0123456789" = 36L
+Stdlib.String.length "abcdefg\r\nxyz" = 11L
+Stdlib.String.length "abcdefgh\r\nabcdefgh" = 17L
+Stdlib.String.length "abcdefgh\rabcdefgh" = 17L
+Stdlib.String.length "abcdefgq̇" = 8L
+Stdlib.String.length "abcdefghq̇ijklmnopqrstuvwx" = 25L
+Stdlib.String.slice "abcdefghijklmnopq̇rstuvwxyz" 15L 20L = Ok "pq̇rst"
+Stdlib.String.slice "abcdefghijklmnopqrstuvwxyz0123456789" 9L 30L = Ok "jklmnopqrstuvwxyz0123"
 
 // ===================================================================
 // Stdlib.String.toCodepoints - Convert to list of codepoints
