@@ -1,0 +1,14 @@
+// An operator lambda over empty collections has nothing to fix its operand
+// type; it is Int64, as unsuffixed literals are.
+Stdlib.List.map2 [] [] (fun a b -> a - b) = Ok []
+Stdlib.List.map2Shortest [] [] (fun a b -> a * b) = []
+Stdlib.Dict.mergeWith (Dict {}) (Dict {}) (fun k l r -> l + r) = Dict {}
+Stdlib.List.map [] (fun a -> a < a) = []
+
+// A real element or an annotation always wins over the default.
+Stdlib.List.map2 [1.0] [2.0] (fun a b -> a - b) = Ok [-1.0]
+let int8Differences (xs: List<Int8>) (ys: List<Int8>) : List<Int8> =
+  Stdlib.List.map2Shortest xs ys (fun a b -> a - b)
+int8Differences [] [] = []
+int8Differences [3y] [1y] = [2y]
+Stdlib.Dict.mergeWith (Dict { "a": 1.5 }) (Dict { "a": 2.0 }) (fun k l r -> l + r) = Dict { "a": 3.5 }

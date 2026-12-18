@@ -27,8 +27,15 @@ let includeAllocatedFunctions = WrittenDeclarations.includeAllocatedFunctions
 let declareDarkInternals = WrittenDeclarations.declareDarkInternals
 
 let checkExpression globals locals symbols expected expression =
-  Result.map
+  Result.bind
+    (WrittenExpressions.checkExpression globals locals
+       (WrittenCheckingState.create symbols)
+       expected expression)
     (fun (typ, expression, state) ->
+      Result.map
+        (fun state -> (typ, expression, state))
+        (WrittenCheckingState.defaultOperands state))
+  |> Result.map (fun (typ, expression, state) ->
       let expression =
         match globals.WrittenTypeSupport.returnBoundary with
         | Some (target, returned) ->
@@ -38,9 +45,6 @@ let checkExpression globals locals symbols expected expression =
       ( WrittenCheckingState.resolve state typ,
         WrittenCheckingState.resolveExpression state expression,
         WrittenCheckingState.symbols state ))
-    (WrittenExpressions.checkExpression globals locals
-       (WrittenCheckingState.create symbols)
-       expected expression)
 
 (* This first checking slice accepts one closed entry expression. It provides
    a direct WrittenTypes-to-CheckedAST path while declaration checking grows. *)

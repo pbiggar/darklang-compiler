@@ -118,6 +118,20 @@ let constrain first second state =
                   let state = { state with substitution } in
                   Result.map (fun () -> state) (validateOperators state))))
 
+(* operands nothing pins down, like `fun(a, b) -> a - b` over empty lists, are
+   Int64 like dark's unsuffixed literals, so the lambda still has a type *)
+let defaultOperands state =
+  List.fold_left
+    (fun result (_, typ) ->
+      Result.bind result (fun state ->
+          match resolve state typ with
+          | (AST.TVar name | AST.TInferenceVar (_, name)) as typ
+            when Unification.isInferenceVar name ->
+              constrain typ AST.TInt64
+                { state with flexible = S.add name state.flexible }
+          | _ -> Ok state))
+    (Ok state) state.operators
+
 let freshenType rigid typ state =
   let rec freshen mapping state typ =
     let many mapping state types =

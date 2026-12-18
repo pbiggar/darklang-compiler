@@ -4809,7 +4809,6 @@ packages/darklang/tests/language/operators.dark	Darklang.Language.Tests.Operator
 packages/darklang/tests/language/operators.dark	Darklang.Language.Tests.Operators.int32ModuloInt64Raises	xfail compile: "Expected TInt32, got TInt64" class=aot-rejection reason=aot-type-error
 packages/darklang/tests/language/operators.dark	Darklang.Language.Tests.Operators.stringPlusInt64SaysHowToJoin	xfail compile: "Expected TString, got TInt64" class=aot-rejection reason=aot-type-error
 packages/darklang/tests/language/operators.dark	Darklang.Language.Tests.Operators.stringSubtractRaises	xfail compile: "Operator is unavailable for this type" class=aot-rejection reason=aot-type-error
-packages/darklang/tests/language/operators.dark	Darklang.Language.Tests.Operators.leftOperandErrorRaisesFirst	xfail compile: "ANF conversion error: Arithmetic operator requires numeric operands, got TVar \"t$constraint_-42158_0\"" class=missing-support reason=compiler-gap
 packages/darklang/tests/language/operators.dark	Darklang.Language.Tests.Operators.shifts	xfail compile: "Expected TInt64, got TInt" class=missing-support reason=compiler-gap
 packages/darklang/tests/language/operators.dark	Darklang.Language.Tests.Operators.negativeLeftShiftRaises	xfail runtime: "Encountered an out-of-range integer value" class=missing-support reason=compiler-gap
 packages/darklang/tests/language/operators.dark	Darklang.Language.Tests.Operators.negativeRightShiftRaises	xfail runtime: "Encountered an out-of-range integer value" class=missing-support reason=compiler-gap
@@ -5886,7 +5885,6 @@ packages/darklang/tests/stdlib/dict.dark	Darklang.Stdlib.Dict.Tests.fromEntriesR
 packages/darklang/tests/stdlib/dict.dark	Darklang.Stdlib.Dict.Tests.fromEntriesUnique	xfail compile: "Unknown function or value 'Stdlib.Dict.fromEntriesUnique'" class=missing-support reason=upstream-dependency
 packages/darklang/tests/stdlib/dict.dark	Darklang.Stdlib.Dict.Tests.containsKey	xfail compile: "Unknown function or value 'Stdlib.Dict.containsKey'" class=missing-support reason=upstream-dependency
 packages/darklang/tests/stdlib/dict.dark	Darklang.Stdlib.Dict.Tests.mergeUnique	xfail compile: "Unknown function or value 'Stdlib.Dict.mergeUnique'" class=missing-support reason=upstream-dependency
-packages/darklang/tests/stdlib/dict.dark	Darklang.Stdlib.Dict.Tests.mergeWith	xfail compile: "ANF conversion error: Darklang.Stdlib.Dict.Tests.__upstreamTest_237: Lambda lifting could not infer return type for lambda body: BinOp" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/dict.dark	Darklang.Stdlib.Dict.Tests.intersectKeys	xfail compile: "Unknown function or value 'Stdlib.Dict.intersectKeys'" class=missing-support reason=upstream-dependency
 packages/darklang/tests/stdlib/dict.dark	Darklang.Stdlib.Dict.Tests.differenceKeys	xfail compile: "Unknown function or value 'Stdlib.Dict.differenceKeys'" class=missing-support reason=upstream-dependency
 packages/darklang/tests/stdlib/dict.dark	Darklang.Stdlib.Dict.Tests.updateRejectsNonOptionResult	xfail compile: "Expected TSum (\"Darklang.Stdlib.Option.Option\", [TInt64]), got TInt64" class=missing-support reason=compiler-gap
@@ -6020,7 +6018,6 @@ packages/darklang/tests/stdlib/json/userTypes.dark	Darklang.Stdlib.Json.Tests.Tr
 packages/darklang/tests/stdlib/list.dark	Darklang.Stdlib.List.Tests.filter	xfail compile: "Non-exhaustive match expression" class=aot-rejection reason=aot-match-error
 packages/darklang/tests/stdlib/list.dark	Darklang.Stdlib.List.Tests.filterMap	xfail compile: "Expected TSum" class=aot-rejection reason=aot-type-error
 packages/darklang/tests/stdlib/list.dark	Darklang.Stdlib.List.Tests.fold	xfail compile: "got TInt64" class=aot-rejection reason=aot-type-error
-packages/darklang/tests/stdlib/list.dark	Darklang.Stdlib.List.Tests.map2	xfail compile: "Lambda lifting could not infer return type for lambda body: BinOp" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/list.dark	Darklang.Stdlib.List.Tests.partition	xfail compile: "Expected TBool, got TString" class=aot-rejection reason=aot-type-error
 packages/darklang/tests/stdlib/list.dark	Darklang.Stdlib.List.Tests.maxByEvaluatesKeysOnce	xfail compile: "Unknown function or value 'Stdlib.Test.incrementCounter'" class=missing-support reason=upstream-dependency
 packages/darklang/tests/stdlib/list.dark	Darklang.Stdlib.List.Tests.minByEvaluatesKeysOnce	xfail compile: "Unknown function or value 'Stdlib.Test.incrementCounter'" class=missing-support reason=upstream-dependency
