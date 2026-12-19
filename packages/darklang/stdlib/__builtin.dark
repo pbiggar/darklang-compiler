@@ -123,8 +123,16 @@ let dateTimeParse(value: String): Stdlib.Result.Result<DateTime, Stdlib.DateTime
             else Error(Stdlib.DateTime.ParseError.InvalidFormat)
         | None -> Error(Stdlib.DateTime.ParseError.InvalidFormat)
 
-// Compiled programs keep no traces, so a field added to one goes nowhere.
+// Compiled programs keep no traces: a field added to one goes nowhere, and no run is recorded.
 let tracingLog(field: String, value: 'a): Unit = ()
+
+let tracesRecording(): Bool = false
+
+// Compiled code has no scheduler: it runs one process at a time, and nothing it starts can
+// write after a capture returns, as it has no capture.
+let execWorkerCount(): Int64 = 1
+
+let stdoutTakeLate(): List<(Stdlib.Option.Option<Uuid> * String)> = []
 
 let __differingBits(a: String, b: String, index: Int64, length: Int64, bits: Int64): Int64 =
     if index == length then bits
