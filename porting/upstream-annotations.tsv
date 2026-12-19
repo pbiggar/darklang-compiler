@@ -6,6 +6,7 @@ packages/darklang/tests/cli/searchDefaults.dark	Darklang.Cli.Tests.SearchDefault
 packages/darklang/tests/cli/searchRanking.dark	Darklang.Cli.Tests.SearchRanking.moduleNamedByTheQuery	blocked: upstream-dependency diagnostic="moduleNamedByTheQuery: Unknown type 'Model.Environment'"
 packages/darklang/tests/cli/searchRanking.dark	Darklang.Cli.Tests.SearchRanking.docOnlyMatchesAreFlagged	blocked: upstream-dependency diagnostic="docOnlyMatchesAreFlagged: Unknown type 'Packages.PackageLocation'"
 packages/darklang/tests/cli/signaturesSeveral.dark	Darklang.Cli.Tests.SignaturesSeveral.aLongerModuleNamePointsAtTheShortOne	blocked: upstream-dependency diagnostic="aLongerModuleNamePointsAtTheShortOne: Unknown type 'Model.Environment'"
+packages/darklang/tests/compiler/compile.dark	Darklang.Cli.Compile.Tests.aDevBuildCarriesNoCompiler	excluded: compiler-resource
 packages/darklang/tests/language/apply.dark	Darklang.Language.Tests.Apply.bytesValueIsNotCallable	error-message compile: "Expression is not callable" reason=diagnostic-difference
 packages/darklang/tests/language/lambdas.dark	Darklang.Language.Tests.Lambdas.innerHelpersStricterTypeIsChecked	blocked: compiler-gap diagnostic="Expected compilation error but compilation succeeded"
 packages/darklang/tests/language/signatureAliases.dark	Darklang.Language.Tests.SignatureAliases.aliasResultWrongTypeRaises	blocked: compiler-crash diagnostic="Expected a compiler or language error, but the generated program terminated by signal (exit 139)"
