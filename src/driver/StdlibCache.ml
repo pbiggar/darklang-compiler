@@ -54,6 +54,40 @@ let executableDigest directory =
 let cachePrefix withTests target =
   (if withTests then "stdlib+tests-" else "stdlib-") ^ targetName target ^ "-"
 
+(* What UpstreamSelection worked out for this executable, kept beside its
+   stdlib so a warm process doesn't work it out again. *)
+let selection ~directory =
+  let compute () = StdlibCompilation.selection () in
+  match directory with
+  | None -> compute ()
+  | Some directory -> (
+      match executableDigest directory with
+      | None -> compute ()
+      | Some digest -> (
+          let path = Filename.concat directory ("selection-" ^ digest ^ ".tsv") in
+          match
+            try
+              In_channel.with_open_bin path In_channel.input_all
+              |> UpstreamSelection.ofText
+            with Sys_error _ -> None
+          with
+          | Some decisions -> Ok decisions
+          | None ->
+              let computed = compute () in
+              Result.iter
+                (fun decisions ->
+                  try
+                    let temporary, channel =
+                      Filename.open_temp_file ~mode:[ Open_binary ]
+                        ~temp_dir:directory "selection-" ".partial"
+                    in
+                    output_string channel (UpstreamSelection.toText decisions);
+                    close_out channel;
+                    Sys.rename temporary path
+                  with Sys_error _ -> ())
+                computed;
+              computed))
+
 let read path : CompilationContexts.stdlibResult option =
   try
     In_channel.with_open_bin path (fun channel ->
@@ -208,7 +242,10 @@ let buildStdlib ~directory ?(progress = fun _ -> ()) ?(withTests = false)
     let built =
       if withTests then
         StdlibCompilation.buildImportedTestStdlibWithTrace target recorder
-      else StdlibCompilation.buildStdlibWithTrace ~progress:stage target recorder
+      else
+        Result.bind (selection ~directory) (fun decisions ->
+            StdlibCompilation.buildStdlibWithTrace ~progress:stage ~decisions
+              target recorder)
     in
     (match built with
     | Ok stdlib ->

@@ -24,7 +24,7 @@ matching `.ml` implementation and `.mli` interface. The Dune graph groups module
 | `src/backend/binary/` | Shared binary structures and literal pools |
 | `src/driver/` | Compilation contexts, caches, sessions and pipeline orchestration |
 | `packages/` | Compiler replacements and supplemental library implementations embedded at build time |
-| `upstream/` | Complete pinned interpreter package and execution-test sources, with per-item compiler annotations |
+| `upstream/` | Complete pinned interpreter package and execution-test sources, with per-test compiler annotations |
 | `tools/differential-testing/` | Typed generation, oracle comparison and syntax reduction |
 | `tools/process/` | Captured process execution shared by tests and differential testing |
 | `test/` | Production unit checks, DSL tooling and suite runner |
@@ -40,8 +40,8 @@ runs through `./run-tests --ai` after `./build --ai`.
 
 Original imported package sources live under `upstream/packages/`; the complete
 manifest is `porting/upstream-sources.list`. Imported execution tests live under
-`upstream/backend/testfiles/execution/`. Original declarations are selected or
-replaced by their rows in `porting/upstream-annotations.tsv`, and named tests and assertion tests are
+`upstream/backend/testfiles/execution/`. Which original declarations are selected,
+replaced or left out darkc works out itself (`src/driver/UpstreamSelection.ml`), and named tests and assertion tests are
 discovered directly from the parsed syntax tree.
 
 Compiler replacement and supplemental sources live under `packages/`, matching the interpreter's

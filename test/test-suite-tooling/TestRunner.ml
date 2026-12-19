@@ -1079,6 +1079,7 @@ let runTestsWithProgressReporter completedTestReporter args =
     in
     let before = passTimingTotal () and start = now () in
     let stdlib = loadStdlib () in
+    Gc.compact ();
     let stdlibElapsed = elapsed start in
     recordPhaseOverhead "Stdlib Build Overhead" stdlibElapsed before
       (passTimingTotal ());
@@ -1091,6 +1092,9 @@ let runTestsWithProgressReporter completedTestReporter args =
         | Ok value -> value
         | Error message ->
             Crash.crash ("Imported test library did not build: " ^ message))
+        |> fun library ->
+        Gc.compact ();
+        library
     in
     let allUnitTests = Array.append (buildUnitTests stdlib) [||] in
     let unitSuiteSupportsTarget name =

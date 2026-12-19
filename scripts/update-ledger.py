@@ -5,7 +5,6 @@ import argparse
 import hashlib
 from collections import Counter, defaultdict
 import json
-import re
 from pathlib import Path
 import subprocess
 import tempfile
@@ -14,6 +13,7 @@ import ledger_sources as sources
 ROOT = sources.ROOT
 ANNOTATIONS = 'porting/upstream-annotations.tsv'
 REPORT = 'TestResults/porting/ledger.md'
+DECLARATIONS = 'TestResults/porting/declarations.tsv'
 TEST_KINDS = {'named-test', 'assertion'}
 
 
@@ -52,31 +52,6 @@ def inventory(root, build_dir):
     return rows
 
 
-def stale_blocks(rows):
-    """Items blocked for a dependency darkc could not check that it compiles now: each names the
-    dependency, as "Unknown function or value 'X'", resolved from the item's module outward.
-    Unblocking the dependency does not recheck what names it, so these are found here. A name
-    darkc cannot see although it compiles is a compiler gap, not an upstream dependency."""
-    status = {item['name']: item['compiler'].get('status') for row in rows for item in row['items']}
-    stale = []
-    for row in rows:
-        for item in row['items']:
-            compiler = item['compiler']
-            if compiler.get('status') != 'blocked' or compiler.get('reason') != 'upstream-dependency':
-                continue
-            match = re.search(r"Unknown function or value '([^']+)'", compiler.get('diagnostic', ''))
-            if not match:
-                continue
-            module = item['name'].split('.')[:-1]
-            for depth in range(len(module), 0, -1):
-                dependency = '.'.join(module[:depth] + [match[1]])
-                if dependency in status:
-                    if status[dependency] in ('run', 'replace'):
-                        stale.append(item['name'] + ': ' + dependency + ' compiles now')
-                    break
-    return stale
-
-
 def verify_pin(root, upstream, rows):
     pin = sources.read_yaml(root / 'porting/sources.yaml')['upstream_revision']
     blobs = sources.checked_files(upstream, pin)
@@ -108,7 +83,7 @@ def verify_tree(root):
     expected = sources.read_yaml(root / 'porting/sources.yaml')['upstream_packages_tree']
     if git_tree(root / 'upstream/packages').hex() != expected:
         raise ValueError('upstream/packages differs from the pinned packages tree; '
-                         'compiler decisions belong in porting/upstream-annotations.tsv')
+                         'upstream/ is a copy of darklang/dark at the pin and is never edited')
 
 
 def capabilities(root, filename):
@@ -185,6 +160,17 @@ def in_item_order(text, rows):
         line.split('\t')[0].encode(), lines.get(tuple(line.split('\t')[:2]), 0))))
 
 
+def declarations(root):
+    """Imported declarations by status, and those left out by reason, from what check_sources wrote."""
+    statuses, reasons = Counter(), Counter()
+    for line in (root / DECLARATIONS).read_text().splitlines():
+        _, _, status, _ = line.split('\t', 3)
+        statuses['compiles' if status in ('compiles', 'replaced') else 'left out'] += 1
+        if status not in ('compiles', 'replaced'):
+            reasons[status] += 1
+    return dict(statuses=dict(sorted(statuses.items())), reasons=dict(reasons.most_common()))
+
+
 def markdown(summary):
     lines = ['# Current compiler port status', '', '[How to read and update this ledger](../../docs/porting/README.md).', '',
              'Interpreter revision: `' + summary['upstream']['upstream_revision'] + '`.', '',
@@ -193,6 +179,14 @@ def markdown(summary):
              '| Area | Source dispositions |', '| --- | --- |']
     for area, counts in summary['dispositions'].items():
         lines.append('| ' + area + ' | ' + ', '.join(f'{n:,} {status}' for status, n in counts.items()) + ' |')
+    if 'declarations' in summary:
+        declared = summary['declarations']
+        lines += ['', '## Imported declarations', '',
+                  'darkc works out which compile; [declarations.tsv](declarations.tsv) lists each.', '',
+                  '| Status | Declarations |', '| --- | ---: |']
+        lines += [f'| {status} | {n:,} |' for status, n in declared['statuses'].items()]
+        lines += ['', '| Left out because | Declarations |', '| --- | ---: |']
+        lines += [f'| `{reason}` | {n:,} |' for reason, n in declared['reasons'].items()]
     lines += ['', '## Expected test failures', '',
               'Verified AOT rejection contracts cover programs rejected under the compiler’s static rules; they are not unfinished support.',
               'Missing support includes compiler bugs, unavailable dependencies and test-runner gaps. Counts describe source contracts; execution receipts remain separate.', '',
@@ -231,13 +225,10 @@ def main():
     subprocess.run([str(ROOT / args.build_dir / 'default/tools/ledger/check_sources.exe'), str(ROOT)], check=True, cwd=ROOT)
     verify_tree(ROOT)
     rows = inventory(ROOT, args.build_dir)
-    blocks = stale_blocks(rows)
-    if blocks:
-        raise ValueError('Blocked on a dependency that compiles now; remove these rows and run '
-                         'check_sources, or call one a compiler-gap if it still fails:\n' + '\n'.join(blocks))
     if args.upstream:
         verify_pin(ROOT, args.upstream.resolve(), rows)
     summary = summarize(ROOT, rows)
+    summary['declarations'] = declarations(ROOT)
     annotations = ROOT / ANNOTATIONS
     text = annotations.read_text()
     ordered = in_item_order(text, rows)

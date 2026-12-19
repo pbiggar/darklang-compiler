@@ -170,58 +170,50 @@ let rec buildEqHelperExpr ?(key = false) aliases registry lookup sums mode typ
                       variant.Types.fields ))
                 info.Types.variants
         in
+        (* One match on each side, nested: a match on the pair would make the
+           pattern compiler weigh every left case against every right one. *)
+        let leftName = "__dark_eq_helper_sum_left"
+        and rightName = "__dark_eq_helper_sum_right" in
         let cases =
           List.map
             (fun (variant, tag, fields) ->
               let constructor fields =
                 PResolvedConstructor (name, variant, tag, fields)
               in
-              match fields with
-              | [] ->
-                  makeSimpleMatchCase
-                    (PTuple [ constructor []; constructor [] ])
-                    (BoolLiteral true)
-              | _ :: _ ->
-                  let leftFields =
-                    List.mapi
-                      (fun index _ ->
-                        Printf.sprintf "__dark_eq_helper_left_field_%d_%d" tag
-                          index)
-                      fields
-                  in
-                  let rightFields =
-                    List.mapi
-                      (fun index _ ->
-                        Printf.sprintf "__dark_eq_helper_right_field_%d_%d" tag
-                          index)
-                      fields
-                  in
-                  let comparisons =
+              let names side =
+                List.mapi
+                  (fun index _ ->
+                    Printf.sprintf "__dark_eq_helper_%s_field_%d_%d" side tag
+                      index)
+                  fields
+              in
+              let leftFields = names "left" and rightFields = names "right" in
+              let comparisons =
+                match fields with
+                | [] -> BoolLiteral true
+                | _ :: _ ->
                     List.map2
-                      (fun (typ, left) right ->
-                        recurse typ (Var left) (Var right))
+                      (fun (typ, left) right -> recurse typ (Var left) (Var right))
                       (List.combine fields leftFields)
                       rightFields
                     |> chain
-                  in
-                  makeSimpleMatchCase
-                    (PTuple
-                       [
-                         constructor
-                           (List.map (fun name -> PVar name) leftFields);
-                         constructor
-                           (List.map (fun name -> PVar name) rightFields);
-                       ])
-                    comparisons)
+              in
+              makeSimpleMatchCase
+                (constructor (List.map (fun name -> PVar name) leftFields))
+                (Match
+                   ( Var rightName,
+                     [
+                       makeSimpleMatchCase
+                         (constructor
+                            (List.map (fun name -> PVar name) rightFields))
+                         comparisons;
+                       makeSimpleMatchCase PWildcard (BoolLiteral false);
+                     ] )))
             variants
         in
-        let pairName = "__dark_eq_helper_sum_pair" in
         Let
-          ( LPVariable pairName,
-            TupleLiteral [ left; right ],
-            Match
-              ( Var pairName,
-                cases @ [ makeSimpleMatchCase PWildcard (BoolLiteral false) ] )
-          )
+          ( LPVariable leftName,
+            left,
+            Let (LPVariable rightName, right, Match (Var leftName, cases)) )
   | _, _ -> BinOp (Eq, left, right))
   [@warning "-4"]

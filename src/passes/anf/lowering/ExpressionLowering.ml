@@ -636,7 +636,11 @@ let lowerExpression (toANFCore : LoweringCallbacks.expressionLowerer)
               K.bindReturns rightSetup (fun _ -> body)),
           gen )
   | C.If (condition, yes, no) ->
-      let* setup, condition, gen = bound condition gen in
+      (* A condition that branches itself (a chain of `&&`) joins first, so
+         each level holds one copy of `yes` and `no` instead of doubling them. *)
+      let* setup, condition, gen =
+        if branches condition then joined condition gen else bound condition gen
+      in
       let* yes, gen = anf yes gen in
       let* no, gen = anf no gen in
       Ok (K.bindReturns setup (fun _ -> A.If (condition, yes, no)), gen)
@@ -650,26 +654,29 @@ let lowerExpression (toANFCore : LoweringCallbacks.expressionLowerer)
       match NonEmptyList.toList args with
       | [ argument ] -> (
           let* typ = infer argument in
+          (* By the qualified name first: another type may also have an `Error` case. *)
           let lookup expected variant =
-            match M.find_opt variant variants with
-            | Some (owner, _, tag, fields) when owner = expected ->
-                Ok (tag, fields)
-            | Some (owner, _, _, _) ->
-                Error
-                  ("Builtin.unwrap expected variant " ^ variant ^ " in "
-                 ^ expected ^ ", got " ^ owner)
-            | None ->
-                Error
-                  ("Builtin.unwrap could not find variant tag for " ^ expected
-                 ^ "." ^ variant)
+            match M.find_opt (expected ^ "." ^ variant) variants with
+            | Some (owner, _, tag, fields) when owner = expected -> Ok (tag, fields)
+            | Some _ | None -> (
+                match M.find_opt variant variants with
+                | Some (owner, _, tag, fields) when owner = expected ->
+                    Ok (tag, fields)
+                | Some (owner, _, _, _) ->
+                    Error
+                      ("Builtin.unwrap expected variant " ^ variant ^ " in "
+                     ^ expected ^ ", got " ^ owner)
+                | None ->
+                    Error
+                      ("Builtin.unwrap could not find variant tag for "
+                     ^ expected ^ "." ^ variant))
           in
           let payload expected variant expression =
-            match (M.find_opt variant variants, expression) with
-            | Some (owner, _, tag, _), C.Constructor (reference, [ payload ])
-              when owner = expected
-                   && C.TypeIdMap.find_opt reference.C.typeId
-                        typeNames.C.typeNames
-                      = Some expected
+            match (lookup expected variant, expression) with
+            | Ok (tag, _), C.Constructor (reference, [ payload ])
+              when C.TypeIdMap.find_opt reference.C.typeId
+                     typeNames.C.typeNames
+                   = Some expected
                    && R.tryFindConstructorTag reference.C.constructorId
                         typeNames
                       = Some tag ->

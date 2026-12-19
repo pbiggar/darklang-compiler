@@ -68,10 +68,10 @@ let duplicate names =
    Preserve rejection of malformed declarations after removing the AST checker. *)
 let[@warning "-4"] validateTypes types =
   let colliding = collidingCaseNames types in
-  let checked =
+  let _, errors =
     M.fold
-      (fun owner entry result ->
-        bind result (fun tags ->
+      (fun owner entry (tags, errors) ->
+        match
             match duplicate entry.params with
             | Some name ->
                 Error ("Duplicate type parameter: " ^ name ^ " in " ^ owner)
@@ -135,10 +135,15 @@ let[@warning "-4"] validateTypes types =
                                            tags keys)))
                           (Ok tags)
                           (List.mapi (fun index name -> (index, name)) names))
-                | _ -> Ok tags)))
-      types (Ok M.empty)
+                | _ -> Ok tags)
+        with
+        | Ok tags -> (tags, errors)
+        | Error error -> (tags, (owner ^ ": " ^ error) :: errors))
+      types (M.empty, [])
   in
-  map (fun _ -> types) checked
+  match errors with
+  | [] -> Ok types
+  | _ -> Error (String.concat "\n" (List.rev errors))
 
 let[@warning "-4"] predeclareTypes items =
   bind
@@ -599,10 +604,11 @@ let rec settleValues checkItem state pending =
   in
   match List.rev failed with
   | [] -> Ok state
-  | (_, error) :: _ when List.length failed = List.length pending -> Error error
+  | _ when List.length failed = List.length pending ->
+      Error (String.concat "\n" (List.map snd failed))
   | failed -> settleValues checkItem state (List.map fst failed)
 
-let checkItems (checkExpression : expressionChecker) baseEnvironment
+let checkItems ?only (checkExpression : expressionChecker) baseEnvironment
     allowInternal requireEntry items =
   bind (predeclareTypes items) (fun localTypes ->
       let baseGlobals, baseSymbols =
@@ -842,6 +848,21 @@ let checkItems (checkExpression : expressionChecker) baseEnvironment
                                 let state, errors =
                                   List.fold_left
                                     (fun (state, errors) item ->
+                                      let skipped =
+                                        match (only, item) with
+                                        | Some only, WS.Function (path, fn) ->
+                                            not
+                                              (only
+                                                 (String.concat "."
+                                                    (path @ [ fn.WT.name.WT.name ])))
+                                        | ( _,
+                                            ( WS.Function _ | WS.Value _
+                                            | WS.Type _ | WS.Trait _ | WS.Impl _
+                                            | WS.Expression _ ) ) ->
+                                            false
+                                      in
+                                      if skipped then (state, errors)
+                                      else
                                       match checkItem state item with
                                       | Ok state -> (state, errors)
                                       | Error error -> (state, error :: errors))

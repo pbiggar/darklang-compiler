@@ -7,6 +7,9 @@ val predeclare :
   CheckedAST.symbols ->
   (WrittenTypeSupport.globals * CheckedAST.symbols, string) result
 
+val implementationPath :
+  string list -> WrittenTypes.implDecl -> int -> string list
+
 val materialize :
   int ->
   WrittenSource.item list ->

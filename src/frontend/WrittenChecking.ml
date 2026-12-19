@@ -68,10 +68,10 @@ let checkSimpleProgram requireEntry validated =
        (WrittenSource.items validated)
        (WrittenDeclarations.checkItems checkExpression None false requireEntry))
 
-let checkSourceUnitsWithBase base allowInternal requireEntry units =
+let checkSourceUnitsWithBase ?only base allowInternal requireEntry units =
   Result.bind
     (Result.map List.concat (ResultList.traverse WrittenSource.items units))
-    (WrittenDeclarations.checkItems checkExpression base allowInternal
+    (WrittenDeclarations.checkItems ?only checkExpression base allowInternal
        requireEntry)
 
 let checkSourceUnits allowInternal requireEntry units =

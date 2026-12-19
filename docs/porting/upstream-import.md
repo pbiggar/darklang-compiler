@@ -18,19 +18,16 @@ selected file and lists its parsed declarations and tests. Types, functions,
 containing multiple assertions is still one test. Interpreter host tests written
 in F# are outside this Dark source import.
 
-## Per-item compiler annotations
+## Per-test compiler annotations
 
-`upstream/` holds the pinned files unchanged. Compiler dispositions are rows of
+`upstream/` holds the pinned files unchanged. Which declarations compile darkc
+works out itself (see [the README](README.md)). Test dispositions are rows of
 `porting/upstream-annotations.tsv`: the path below `upstream/`, the qualified
-item name and the disposition, separated by tabs. There are no file-level
-annotations. No row means the item is selected normally, not that an execution
-has passed.
+test name and the disposition, separated by tabs. No row means the test runs
+normally, not that an execution has passed.
 
 ```text
 packages/darklang/tests/x.dark	Darklang.Tests.X.evaluatesOnce	blocked: test-counter
-packages/darklang/x.dark	Darklang.X.localDb	blocked: upstream-dependency diagnostic="Unknown function or value 'Stdlib.LocalStore.path'"
-packages/darklang/x.dark	Darklang.X.inspect	excluded: runtime-reflection
-packages/darklang/stdlib/base64.dark	Darklang.Stdlib.Base64.decode	replace: packages/darklang/stdlib/base64.dark#Darklang.Stdlib.Base64.decode reason=interpreter-intrinsic
 ```
 
 Reasons are short tags defined in `porting/compiler-reasons.json`. Loading
@@ -70,8 +67,8 @@ and its reason available in the native inventory.
 ## Selecting declarations
 
 `SourceSelection.select` receives parsed source files, root paths and a contract
-context. It discards blocked/excluded bodies and resolves replacement targets
-before body checking. Targets must preserve the original public identity and
+context, with the dispositions `UpstreamSelection` worked out. It discards
+blocked bodies and resolves replacement targets before body checking. Targets must preserve the original public identity and
 provide a concrete implementation of the same declaration kind. Missing,
 ambiguous and duplicate definitions are errors. Compiler-only `__` helpers in
 replacement files are included without implicitly importing public siblings.
@@ -97,26 +94,11 @@ those implementation files so constants remain available to their callers.
 An explicit exclusion suppresses matching declarations in compiler supplements
 as well, so an excluded API cannot become callable through that layer.
 
-`probe_helpers --packages ROOT MANIFEST REPORT` probes blocked package
-functions, types and values against the selected library. It checks candidate
-types together so mutually recursive types can become available, retries other
-candidates as dependencies become available and checks the accepted declarations together,
-removing attributable combined failures and retrying their dependents. This is
-a type-checking probe; promoting declarations still requires checking the real
-source selection, native compilation and the test suite. The default invocation
-without `--packages` retains the test-helper probe.
-`--all-blocked` inspects every blocked declaration reason and includes traits
-and implementations. Its report records source checking only; a checked row
-does not authorize promoting a known native compilation or execution failure.
-
 `check_sources --native ROOT` runs the selected on-disk declarations through
 the host native library pipeline, including specialization and allocation,
 both with and without imported test helpers. It also compiles a trivial caller
 against each library to check that its context can be reused.
-This catches failures that source checking alone cannot establish. Run it before
-embedding a newly enabled batch, then rebuild and run the complete host suite.
-Executable script bodies remain blocked with `script-entrypoint`: importing a
-script does not make its entry expressions reusable library declarations.
+This catches failures that source checking alone cannot establish.
 
 Both execution assertions and named tests are discovered from the parsed AST.
 Documentation examples in string literals are never tests. A named test is

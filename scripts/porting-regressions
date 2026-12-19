@@ -1,0 +1,53 @@
+#!/usr/bin/env python3
+"""Fail if an imported declaration that compiled on main doesn't now.
+
+Usage: scripts/porting-regressions MAIN_DIR
+
+Compares TestResults/porting/declarations.tsv (tools/ledger/check_sources writes it) with
+the same file from main's CI run in MAIN_DIR. Items new since main don't count; items
+gone since main don't either. Without main's file there's nothing to compare, so it passes.
+"""
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+COMPILES = ('compiles', 'replaced')
+
+
+def read(path):
+    rows = {}
+    for line in path.read_text().splitlines():
+        file, item, status, diagnostic = line.split('\t', 3)
+        rows[(file, item)] = (status, diagnostic)
+    return rows
+
+
+def main():
+    if len(sys.argv) != 2:
+        sys.exit(__doc__.strip())
+    now = read(ROOT / 'TestResults/porting/declarations.tsv')
+    old = Path(sys.argv[1]) / 'declarations.tsv'
+    if not old.exists():
+        print(f'no result from main in {sys.argv[1]}: nothing to compare against')
+        return
+    main_ = read(old)
+    regressed = sorted(k for k, (status, _) in now.items()
+                       if status not in COMPILES and main_.get(k, ('',))[0] in COMPILES)
+    improved = sorted(k for k, (status, _) in now.items()
+                      if status in COMPILES and k in main_ and main_[k][0] not in COMPILES)
+    compiling = sum(status in COMPILES for status, _ in now.values())
+    print(f'{compiling} of {len(now)} imported declarations compile '
+          f'(main: {sum(s in COMPILES for s, _ in main_.values())} of {len(main_)})')
+    if improved:
+        print(f'compile now, not on main: {len(improved)}')
+        for file, item in improved[:50]:
+            print(f'  {item}  ({file})')
+    if regressed:
+        print(f'compiled on main, not now: {len(regressed)}')
+        for file, item in regressed:
+            print(f'  {item}  ({file}): {now[(file, item)][1][:300]}')
+        sys.exit(1)
+
+
+if __name__ == '__main__':
+    main()

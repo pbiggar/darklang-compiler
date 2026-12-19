@@ -11,25 +11,30 @@ Every `.dark` file under interpreter `packages/` and
 darklang/dark's `packages/` at that revision there, byte for byte, from a fetch
 cache in `~/.cache/darkc/dark`. After `./build`, `scripts/repin-upstream REVISION`
 re-pins it: it moves the pin, syncs the files, moves and drops annotation rows,
-blocks what no longer compiles, and lists the items that ran before and don't
-now. Compiler decisions
-live in [`upstream-annotations.tsv`](../../porting/upstream-annotations.tsv), one
-line per item: the path below `upstream/`, the item's qualified name and the
+and lists the items that ran before and don't now.
+
+darkc works out which imported declarations it compiles
+([`UpstreamSelection`](../../src/driver/UpstreamSelection.ml)): a function, type
+or `val` that darkc's own `packages/` also declares is replaced by darkc's (when
+their contracts differ, the import is left out); of one impl imported from several
+files the first is kept; everything else is kept unless checking it fails, and then it is left out, along with
+whatever then fails for lack of it. darkc does this once per build and keeps the
+result beside its prepared stdlib. `tools/ledger/check_sources` writes each
+declaration's status to `TestResults/porting/declarations.tsv`, and CI fails when
+a declaration that compiled on main doesn't (`scripts/porting-regressions`).
+
+Decisions about tests live in
+[`upstream-annotations.tsv`](../../porting/upstream-annotations.tsv), one
+line per test: the path below `upstream/`, the test's qualified name and the
 decision, separated by tabs. Rows are ordered by path, then by the item's line;
 `update-ledger.py` puts them in that order and `--check` fails when they aren't. Assertions and top-level expressions are named by
 line (`Module.assertion@12`). There are no file-level exclusions:
 
-- No annotation selects the original declaration or test.
+- No annotation runs the test.
 - `error-message compile: "diagnostic" reason=diagnostic-difference`
   selects a runnable negative test with an accepted compiler diagnostic and
   required phase (`compile` or `runtime`), preserving the upstream expectation.
-- `blocked: tag` retains an item awaiting compiler support.
-- `excluded: tag` records an intentional compiler exclusion.
-- `replace: packages/path.dark#Qualified.name reason=tag` selects
-  a separately maintained compiler implementation with a checked public contract.
-  A Stdlib replacement says why it stays: `builtin` (dark's declaration wraps a
-  Builtin), `representation` (dark's body cannot run over the compiler's layout),
-  `perf` (native helper, dark's body not yet measured) or `compiler-gap`.
+- `blocked: tag` skips a test awaiting compiler support.
 
 Imported tests take no expected-failure rows. `run-tests` writes each imported
 test's result (pass, fail, or skip with its reason) to
@@ -81,12 +86,9 @@ and their explicit binding locations remain separately maintained in
 [`builtins.yaml`](../../porting/builtins.yaml); host-language F# tests are outside
 this Dark source import.
 
-The native `check_sources` tool validates the selected original bodies and all
-replacement contracts together; it runs as part of ledger updates and Dune
-regression checks. `probe_helpers` can check blocked test functions, types and
-values against the current library to identify portable candidates. A candidate
-must also pass the complete selection check before its annotation is removed:
-constructor identities and other constraints can conflict across files.
+The native `check_sources` tool works out the selection, writes
+`declarations.tsv` and checks the selected library (natively with `--native`);
+it runs as part of ledger updates and Dune regression checks.
 
 When `--trial-upstream` and `--results-json=PATH` are supplied together, the
 runner runs only pending imported tests, and flushes each completed outcome to `PATH.jsonl` and logs the current

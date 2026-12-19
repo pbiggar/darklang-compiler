@@ -86,7 +86,14 @@ let rec candidates catalog available stack ((traitName, args) as obligation) =
                   ^ String.concat ", "
                       (List.map CheckingDiagnostics.typeToString args)))
         | [ candidate ] -> Ok candidate
-        | _ -> Error ("Ambiguous implementation of trait '" ^ traitName ^ "'"))
+        | _ ->
+            Error
+              ("Ambiguous implementation of trait '" ^ traitName ^ "': "
+              ^ String.concat ", "
+                  (List.map
+                     (fun ((implementation : T.implementation), _) ->
+                       implementation.T.identity)
+                     accepted)))
 
 and satisfy catalog available stack obligation =
   Result.map (fun _ -> ()) (candidates catalog available stack obligation)

@@ -24,3 +24,8 @@ val buildStdlib :
   ?recorder:CompilerOptions.passTimingRecorder ->
   Platform.target ->
   (CompilationContexts.stdlibResult, string) result
+
+(* Which imported declarations this executable compiles: read from
+   [directory] when worked out there before, otherwise worked out and kept. *)
+val selection :
+  directory:string option -> (UpstreamSelection.decisions, string) result
