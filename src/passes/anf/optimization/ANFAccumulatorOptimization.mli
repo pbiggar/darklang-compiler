@@ -32,7 +32,7 @@ val transformTailRecursionModuloSubtraction :
 
 val transformTailRecursionModuloListConstructors :
   (string * AST.functionId) FunctionIdMap.t ->
-  ANF.functionDef StringOrder.Map.t ->
+  AST.functionId StringOrder.Map.t ->
   ANF.varGen ->
   ANF.program ->
   ANF.program * ANF.varGen

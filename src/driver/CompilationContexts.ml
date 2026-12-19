@@ -313,7 +313,6 @@ type stdlibResult = {
   stdlibDefinitionNames : string list;
   stdlibLaunchState : F.t;
   stdlibLaunchInitializer : ANF.functionDef option;
-  stdlibAnfOptimizationCandidates : ANF.functionDef M.t;
   stdlibInlineCandidates : InliningCommon.functionInfo FunctionIdMap.t;
   stdlibAnfCallGraph : F.t FunctionIdMap.t;
   stdlibTypeMap : ANF.typeMap;

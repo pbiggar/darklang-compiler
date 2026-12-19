@@ -334,7 +334,7 @@ let compileUserWithPlan ?writtenSources (plan : P.userCompilePlan) =
            shrinking its signature would change the ABI used by those callers. *)
         let* _, ssa, typeMap =
           build userNext registry plan.P.externalInlineCandidates
-            plan.P.stdlib.X.stdlibAnfOptimizationCandidates
+            plan.P.stdlib.X.stdlibFunctionIds
             user.R.nonInlineableFunctionNames dependencies
             user.R.ownershipContracts false
         in
@@ -428,7 +428,7 @@ let compileUserWithPlan ?writtenSources (plan : P.userCompilePlan) =
             | Error _ -> userNext
           in
           build programNext registry plan.P.externalInlineCandidates
-            plan.P.stdlib.X.stdlibAnfOptimizationCandidates
+            plan.P.stdlib.X.stdlibFunctionIds
             user.R.nonInlineableFunctionNames (prune functions)
             user.R.ownershipContracts true
       in

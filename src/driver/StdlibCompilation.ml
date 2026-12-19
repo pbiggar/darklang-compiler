@@ -295,11 +295,6 @@ let buildSourceStdlibWithTrace ?(progress = fun _ -> ()) loadSources target
           | CheckedAST.TypeDef _ | CheckedAST.Expression _ -> None);
       stdlibLaunchState = launch;
       stdlibLaunchInitializer = launchInit;
-      stdlibAnfOptimizationCandidates =
-        List.map
-          (fun (func : ANF.functionDef) -> (func.ANF.name, func))
-          conversion.P.functions
-        |> M.of_list;
       stdlibInlineCandidates = inline;
       stdlibAnfCallGraph = anfGraph;
       stdlibTypeMap = typeMap;
@@ -543,12 +538,6 @@ let buildStdlibSpecializations (stdlib : X.stdlibResult) specs externalTypes
       let typeMap = ANF.TypeMap.merge stdlib.X.stdlibTypeMap typeMap in
       let anfMap = M.fold M.add newMap stdlib.X.stdlibAnfFunctions in
       let newIds, newLaunch, newInitializer = X.stdlibFunctionFacts newMap in
-      let candidates =
-        List.fold_left
-          (fun values (func : ANF.functionDef) ->
-            M.add func.ANF.name func values)
-          stdlib.X.stdlibAnfOptimizationCandidates anf
-      in
       let newInline =
         InliningCommon.buildExternalCandidateInfoMap
           InliningCommon.defaultConfig anf
@@ -612,7 +601,6 @@ let buildStdlibSpecializations (stdlib : X.stdlibResult) specs externalTypes
             (match newInitializer with
             | Some _ -> newInitializer
             | None -> stdlib.X.stdlibLaunchInitializer);
-          stdlibAnfOptimizationCandidates = candidates;
           stdlibInlineCandidates = inline;
           stdlibAnfCallGraph = anfGraph;
           stdlibTypeMap = typeMap;
