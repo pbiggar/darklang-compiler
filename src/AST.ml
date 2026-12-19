@@ -621,6 +621,11 @@ let bindingDisplayName = function
 (* Bias the opaque representation so structural comparison retains uint64 order. *)
 let functionId ordinal = FunctionId (Int64.logxor ordinal Int64.min_int)
 let functionIdValue (FunctionId ordinal) = Int64.logxor ordinal Int64.min_int
+let functionIdKey (FunctionId biased) = biased
+let functionIdOfKey biased = FunctionId biased
+
+let compareFunctionIdKeys (left : int64) (right : int64) =
+  if left < right then -1 else if left > right then 1 else 0
 
 let nextFunctionIdOrdinal ordinal =
   if ordinal = -1L then Crash.crash "Function identity allocation exhausted"

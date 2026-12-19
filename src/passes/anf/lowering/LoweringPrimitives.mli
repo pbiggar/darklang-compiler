@@ -25,6 +25,7 @@ val materializeComparisonPlan :
   CheckedAST.expr list ->
   CheckedAST.expr
 
+val sumHasPayload : string -> sumRepresentationIndex -> bool
 val sumRepresentationIndex : variantLookup -> sumRepresentationIndex
 val canUseTransparentPayload : AST.semanticType -> bool
 

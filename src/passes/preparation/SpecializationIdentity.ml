@@ -6,8 +6,7 @@ module FunctionSet = Set.Make (struct
   type t = AST.functionId
 
   let compare left right =
-    Int64.unsigned_compare (AST.functionIdValue left)
-      (AST.functionIdValue right)
+    AST.compareFunctionIdKeys (AST.functionIdKey left) (AST.functionIdKey right)
 end)
 
 type genericFunctionArtifact = {

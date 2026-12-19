@@ -667,11 +667,7 @@ let lowerAtom (toANFCore : LoweringCallbacks.expressionLowerer)
                   (P.nullablePointerSumPayloadType name args sums.P.cases)
               in
               let spare = P.spareImmediateSumSentinel name args sums.P.cases in
-              let payloadVariants =
-                M.exists
-                  (fun _ (owner, _, _, fields) -> owner = name && fields <> [])
-                  variants
-              in
+              let payloadVariants = P.sumHasPayload name sums.P.cases in
               let descriptor () =
                 let* typ = infer expr in
                 match typ with
