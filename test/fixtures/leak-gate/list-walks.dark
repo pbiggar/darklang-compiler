@@ -1,0 +1,18 @@
+// Folds, maps, filters and reversals over vectors and pushed lists of strings
+// retain what they read and free what they drop.
+let strings (n: Int64) : List<String> =
+  Stdlib.List.map (Stdlib.List.range 1L n) (fun i -> Stdlib.Int64.toString i)
+
+let pushed (n: Int64) : List<String> =
+  Stdlib.List.fold (Stdlib.List.range 1L n) [] (fun acc i -> Stdlib.List.push acc (Stdlib.Int64.toString i))
+
+let total (xs: List<String>) : Int64 =
+  Stdlib.List.fold xs 0L (fun a s -> a + Stdlib.String.length s)
+
+let result =
+  let v = Stdlib.List.drop (strings 2000L) 30L in
+  let p = pushed 300L in
+  total v + total p + total (Stdlib.List.reverse v) + total (Stdlib.List.reverse p)
+    + total (Stdlib.List.map v (fun s -> s + "!")) + total (Stdlib.List.filter p (fun s -> Stdlib.String.length s == 2L))
+
+Stdlib.printLine (Stdlib.Int64.toString result)

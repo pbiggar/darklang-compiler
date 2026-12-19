@@ -55,3 +55,11 @@ let lvChunks (n: Int64) : List<Bytes> = Stdlib.List.concat (Stdlib.List.repeat 4
 let lvWords (n: Int64) : List<String> = Stdlib.List.concat (Stdlib.List.map (Stdlib.List.range 1L 40L) (fun i -> Stdlib.Int64.toString i)) [ Stdlib.String.join (Stdlib.List.repeat n "ab") "" ]
 let xs = lvChunks 3000L in let ys = Stdlib.List.map (Stdlib.List.range 1L 20L) (fun i -> Stdlib.Bytes.fromList (Stdlib.List.repeat 3000L 0u8)) in Stdlib.List.length ys + (match Stdlib.List.last xs with | Some b -> Stdlib.List.fold (Stdlib.Bytes.toList b) 0L (fun a x -> a + Stdlib.UInt8.toInt64 x) | None -> 0L) = 21020L
 let xs = lvWords 500L in let ys = Stdlib.List.map (Stdlib.List.range 1L 20L) (fun i -> Stdlib.String.join (Stdlib.List.repeat 500L "cd") "") in Stdlib.List.length ys + (match Stdlib.List.last xs with | Some s -> Stdlib.List.length (Stdlib.String.split s "ab") | None -> 0L) = 521L
+
+// Folds, copies and reversals walk vectors a leaf at a time and digits tree by tree, in list order.
+let walk (xs: List<Int64>) (acc: Int64) : Int64 = match xs with | [] -> acc | h :: t -> walk t ((acc * 31L + h) % 1000003L) in walk (Stdlib.List.drop (Stdlib.List.range 1L 2000L) 30L) 0L = Stdlib.List.fold (Stdlib.List.drop (Stdlib.List.range 1L 2000L) 30L) 0L (fun a x -> (a * 31L + x) % 1000003L)
+let walk (xs: List<Int64>) (acc: Int64) : Int64 = match xs with | [] -> acc | h :: t -> walk t ((acc * 31L + h) % 1000003L) in let pushed = Stdlib.List.fold (Stdlib.List.range 1L 200L) [] (fun acc x -> Stdlib.List.push acc x) in walk pushed 0L == Stdlib.List.fold pushed 0L (fun a x -> (a * 31L + x) % 1000003L) = true
+Stdlib.List.fold (Stdlib.List.drop (Stdlib.List.map (Stdlib.List.range 1L 40L) (fun i -> Stdlib.Int64.toString i)) 35L) "" (fun a s -> a + s + ",") = "36,37,38,39,40,"
+Stdlib.List.reverse (Stdlib.List.drop (Stdlib.List.range 1L 40L) 30L) = [40L, 39L, 38L, 37L, 36L, 35L, 34L, 33L, 32L, 31L]
+Stdlib.List.map (Stdlib.List.drop (Stdlib.List.range 1L 100L) 60L) (fun x -> x - 60L) = Stdlib.List.range 1L 40L
+Stdlib.String.join (Stdlib.List.reverse (Stdlib.List.drop (Stdlib.List.map (Stdlib.List.range 1L 70L) (fun i -> Stdlib.Int64.toString i)) 25L)) "" = Stdlib.String.join (Stdlib.List.map (Stdlib.List.range 26L 70L) (fun i -> Stdlib.Int64.toString (96L - i))) ""
