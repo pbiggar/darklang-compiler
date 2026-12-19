@@ -16,7 +16,9 @@ val checkSimpleProgram :
   Validation.validatedSourceFile ->
   (AST.semanticType * CheckedAST.program, string) result
 
+(* [only] as WrittenDeclarations.checkItems has it. *)
 val checkSourceUnitsWithBase :
+  ?only:(string -> bool) ->
   environment option ->
   bool ->
   bool ->

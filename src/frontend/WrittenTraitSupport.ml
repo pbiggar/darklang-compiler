@@ -19,6 +19,31 @@ let resolveTrait (globals : globals) path name =
         (M.find_opt candidate globals.traits))
     (NameResolution.candidateSpellings NameResolution.Type path name)
 
+(* Fold every item, naming each failure and going on without it, so one pass
+   names every item that fails. *)
+let foldNamed name step init items =
+  let result, errors =
+    List.fold_left
+      (fun (result, errors) item ->
+        match step result item with
+        | Ok result -> (result, errors)
+        | Error error ->
+            let error =
+              match name item with Some name -> name ^ ": " ^ error | None -> error
+            in
+            (result, error :: errors))
+      (init, []) items
+  in
+  match errors with
+  | [] -> Ok result
+  | _ -> Error (String.concat "\n" (List.rev errors))
+
+let itemName = function
+  | WS.Function (path, fn) -> Some (String.concat "." (path @ [ fn.WT.name.WT.name ]))
+  | WS.Trait (path, declaration) ->
+      Some (String.concat "." (path @ [ declaration.WT.name.WT.name ]))
+  | WS.Value _ | WS.Type _ | WS.Impl _ | WS.Expression _ -> None
+
 let parameterTypes convert parameters =
   ResultList.traverse
     (function
@@ -27,9 +52,9 @@ let parameterTypes convert parameters =
     parameters
 
 let predeclare internalAccess types (base : globals) items symbols =
-  List.fold_left
-    (fun result item ->
-      bind result (fun (globals, symbols) ->
+  foldNamed itemName
+    (fun (globals, symbols) item ->
+      (
           match item with
           | WS.Trait (path, declaration) ->
               let name =
@@ -128,10 +153,21 @@ let predeclare internalAccess types (base : globals) items symbols =
                           },
                           symbols ))
           | _ -> Ok (globals, symbols)))
-    (Ok (base, symbols))
-    items
+    (base, symbols) items
 
 (* Implementation bodies are ordinary functions in a private source module. *)
+(* Methods live under the type's module, as the interpreter's do, so a body
+   outside `module FileMode` still sees `FileMode.__octal`. *)
+let[@warning "-4"] implementationPath path (declaration : WT.implDecl) ordinal =
+  let typePath =
+    match (declaration.WT.forType, List.rev path) with
+    | WT.TCustom { WT.typ = { WT.name; _ }; _ }, last :: _ when last = name ->
+        path
+    | WT.TCustom { WT.typ = { WT.name; _ }; _ }, _ -> path @ [ name ]
+    | _ -> path
+  in
+  typePath @ [ "__trait_impl_" ^ string_of_int ordinal ]
+
 let materialize offset items =
   let rec loop ordinal reversed implementations = function
     | [] -> (List.rev reversed, List.rev implementations)
@@ -155,19 +191,7 @@ let materialize offset items =
           }
         in
         let item = WS.Impl (path, declaration) in
-        (* Methods live under the type's module, as the interpreter's do, so a
-           body outside `module FileMode` still sees `FileMode.__octal`. *)
-        let typePath =
-          match (declaration.WT.forType, List.rev path) with
-          | WT.TCustom { WT.typ = { WT.name; _ }; _ }, last :: _ when last = name
-            ->
-              path
-          | WT.TCustom { WT.typ = { WT.name; _ }; _ }, _ -> path @ [ name ]
-          | _ -> path
-        in
-        let methodPath =
-          typePath @ [ "__trait_impl_" ^ string_of_int ordinal ]
-        in
+        let methodPath = implementationPath path declaration ordinal in
         let methods =
           List.filter_map
             (function
@@ -215,9 +239,10 @@ let resolveBounds (globals : globals) path params bounds =
     bounds
 
 let validate (globals : globals) implementations =
-  List.fold_left
-    (fun result (path, methodPath, (declaration : WT.implDecl)) ->
-      bind result (fun globals ->
+  foldNamed
+    (fun (_, methodPath, _) -> Some (String.concat "." methodPath))
+    (fun globals (path, methodPath, (declaration : WT.implDecl)) ->
+      (
           let spelling = WS.qualifiedType declaration.WT.trait_ in
           match resolveTrait globals path spelling with
           | None -> Error ("Unknown trait '" ^ spelling ^ "'")
@@ -479,7 +504,7 @@ let validate (globals : globals) implementations =
                                                   };
                                                 ];
                                           }))))))
-    (Ok globals) implementations
+    globals implementations
 
 let functions (globals : globals) =
   let leaf name = List.hd (List.rev (String.split_on_char '.' name)) in
@@ -648,9 +673,9 @@ let prepareBounds (globals : globals) items =
       items
     |> S.of_list
   in
-  List.fold_left
-    (fun result item ->
-      bind result (fun globals ->
+  foldNamed itemName
+    (fun globals item ->
+      (
           match item with
           | WS.Function (path, fn) -> (
               let name = String.concat "." (path @ [ fn.WT.name.WT.name ]) in
@@ -706,7 +731,7 @@ let prepareBounds (globals : globals) items =
                                   globals.traits;
                             })))
           | _ -> Ok globals))
-    (Ok globals) items
+    globals items
   |> Result.map (canonicalizeTraits localNames)
 
 let catalog (globals : globals) symbols =
@@ -770,15 +795,15 @@ let catalog (globals : globals) symbols =
       globals.functions M.empty
   in
   bind
-    (M.fold
-       (fun name (entry : typeEntry) result ->
-         bind result (fun catalog ->
-             Result.map
-               (fun bounds ->
-                 if bounds = [] then catalog
-                 else M.add name (entry.params, bounds) catalog)
-               (resolveBounds globals entry.path entry.params entry.bounds)))
-       globals.types (Ok M.empty))
+    (foldNamed
+       (fun (name, _) -> Some name)
+       (fun catalog (name, (entry : typeEntry)) ->
+         Result.map
+           (fun bounds ->
+             if bounds = [] then catalog
+             else M.add name (entry.params, bounds) catalog)
+           (resolveBounds globals entry.path entry.params entry.bounds))
+       M.empty (M.bindings globals.types))
     (fun typeBounds ->
       let catalog =
         let sameTypes =
@@ -793,16 +818,16 @@ let catalog (globals : globals) symbols =
         }
       in
       bind
-        (M.fold
-           (fun _ (signature : functionSignature) result ->
-             bind result (fun () ->
-                 List.fold_left
-                   (fun result typ ->
-                     bind result (fun () ->
-                         TraitResolution.checkType catalog signature.bounds typ))
-                   (Ok ())
-                   (signature.return :: signature.parameters)))
-           globals.functions (Ok ()))
+        (foldNamed
+           (fun (name, _) -> Some name)
+           (fun () (_, (signature : functionSignature)) ->
+             List.fold_left
+               (fun result typ ->
+                 bind result (fun () ->
+                     TraitResolution.checkType catalog signature.bounds typ))
+               (Ok ())
+               (signature.return :: signature.parameters))
+           () (M.bindings globals.functions))
         (fun () -> Ok catalog))
 
 let checkSignatureBounds (globals : globals) symbols

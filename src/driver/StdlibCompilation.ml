@@ -35,13 +35,36 @@ let upstreamLibrary includeTests =
     (fun (path, _) -> includeTests || not (Text.contains path "/tests/"))
     EmbeddedStdlib.upstreamSources
 
+(* Which imported declarations darkc compiles, worked out once per process
+   over the library and its test helpers. *)
+let computed =
+  lazy
+    (let upstream = upstreamLibrary true in
+     let* sources = parseEmbedded (upstream @ EmbeddedStdlib.sources) in
+     UpstreamSelection.compute
+       ~check:(fun ?only units ->
+         Result.map ignore
+           (WrittenChecking.checkSourceUnitsWithBase ?only None true false units))
+       ~roots:(List.map fst upstream)
+       ~supplements:(List.map fst EmbeddedStdlib.sources)
+       sources)
+
+let selection () = Lazy.force computed
+
+let parseSelected decisions files =
+  let* decisions =
+    match decisions with Some decisions -> Ok decisions | None -> selection ()
+  in
+  let* sources = parseEmbedded files in
+  Ok (List.map (UpstreamSelection.annotate decisions) sources)
+
 (* Parse the embedded standard-library sources, including Unicode tables.
    Returns validated interpreter source units in declaration order, and the
    `__` names dark's own sources declare: those stay callable from user code,
    while `__` names only darkc's sources declare stay internal. *)
-let loadStdlib includeTests =
+let loadStdlib ?decisions includeTests =
   let upstream = upstreamLibrary includeTests in
-  let* sources = parseEmbedded (upstream @ EmbeddedStdlib.sources) in
+  let* sources = parseSelected decisions (upstream @ EmbeddedStdlib.sources) in
   let* selected =
     SourceSelection.select ~context:SourceContracts.emptyContext
       ~roots:(List.map fst upstream)
@@ -65,8 +88,8 @@ let loadStdlib includeTests =
    compiler compiles, without the prefix: items it selects as written, whose
    call compiles, and items it declares itself instead. A program that reaches
    one through the library compiles. *)
-let upstreamBuiltins () =
-  let* upstream = parseEmbedded (upstreamLibrary false) in
+let upstreamBuiltins ?decisions () =
+  let* upstream = parseSelected decisions (upstreamLibrary false) in
   let* own = parseEmbedded EmbeddedStdlib.sources in
   let nodes sources =
     List.concat_map
@@ -120,6 +143,27 @@ let upstreamBuiltins () =
       || List.for_all
            (fun node -> StringOrder.Set.mem (identity node) declared)
            (callers fn))
+  |> Result.ok
+
+(* The fns and vals of the selected library, by name, without building it. *)
+let selectedNames ?decisions () =
+  let upstream = upstreamLibrary false in
+  let* sources = parseSelected decisions (upstream @ EmbeddedStdlib.sources) in
+  let* selected =
+    SourceSelection.choose ~checkContracts:false
+      ~context:SourceContracts.emptyContext ~roots:(List.map fst upstream)
+      ~supplements:(List.map fst EmbeddedStdlib.sources)
+      ~sources
+  in
+  selected.SourceSelection.chosen
+  |> List.filter_map (fun (node : SourceSelection.node) ->
+      match node.SourceSelection.declaration with
+      | WrittenTypes.DFunction _ | WrittenTypes.DValue _ ->
+          Some node.SourceSelection.name
+      | WrittenTypes.DType _ | WrittenTypes.DTrait _ | WrittenTypes.DImpl _
+      | WrittenTypes.DModule _ | WrittenTypes.DTest _
+      | WrittenTypes.DAssertion _ | WrittenTypes.DExpr _ ->
+          None)
   |> Result.ok
 
 (* The methods of the compiler's own traits, as `<trait>.<method>`. *)
@@ -254,14 +298,15 @@ let buildSourceStdlibWithTrace ?(progress = fun _ -> ()) loadSources target
 let buildStdlibFromSources ?recorder target sources =
   buildSourceStdlibWithTrace (fun () -> Ok (sources, S.empty)) target recorder
 
-let buildStdlibWithTrace ?progress target recorder =
-  buildSourceStdlibWithTrace ?progress (fun () -> loadStdlib false) target
-    recorder
+let buildStdlibWithTrace ?progress ?decisions target recorder =
+  buildSourceStdlibWithTrace ?progress (fun () -> loadStdlib ?decisions false)
+    target recorder
 
 let buildImportedTestStdlibWithTrace target recorder =
   buildSourceStdlibWithTrace (fun () -> loadStdlib true) target recorder
 
-let buildStdlib ?progress target = buildStdlibWithTrace ?progress target None
+let buildStdlib ?progress ?decisions target =
+  buildStdlibWithTrace ?progress ?decisions target None
 
 (* Build stdlib specializations for a spec set and merge them into the stdlib result. *)
 let buildStdlibSpecializations (stdlib : X.stdlibResult) specs externalTypes

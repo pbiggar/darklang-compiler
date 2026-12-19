@@ -85,26 +85,6 @@ class SourceLedger(unittest.TestCase):
             reflection=dict(status='excluded', notes='Intentionally excluded.'))))))
         self.assertEqual(ledger.summarize(self.root, [])['parser'], {'excluded': 1})
 
-    def test_a_block_on_a_dependency_that_now_runs_is_stale(self):
-        def item(name, status='run', diagnostic=None):
-            compiler = dict(status=status)
-            if status == 'blocked':
-                compiler.update(reason='upstream-dependency', diagnostic=diagnostic)
-            return dict(name=name, kind='function', line=1, column=0, compiler=compiler)
-        waiting = item('Example.Uses.caller', 'blocked',
-                       "Example.Uses.caller: Unknown function or value 'Helper.quote'")
-        rows = [{'source': 'upstream/packages/example.dark',
-                 'items': [waiting, item('Example.Helper.quote')]}]
-        self.assertEqual(ledger.stale_blocks(rows),
-                         ['Example.Uses.caller: Example.Helper.quote compiles now'])
-        rows[0]['items'][1] = item('Example.Helper.quote', 'blocked',
-                                   "Example.Helper.quote: Unknown function or value 'Missing.x'")
-        self.assertEqual(ledger.stale_blocks(rows), [])
-        rows[0]['items'][1] = item('Example.Helper.quote', 'excluded')
-        self.assertEqual(ledger.stale_blocks(rows), [])
-        rows[0]['items'] = [waiting]
-        self.assertEqual(ledger.stale_blocks(rows), [])
-
     def test_imported_sources_must_equal_the_pin(self):
         original = b'module Example\nval text = 1\n'
         path = self.root / 'upstream/packages/example.dark'

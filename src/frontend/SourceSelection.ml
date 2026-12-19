@@ -6,17 +6,19 @@ module S = StringOrder.Set
 
 type unavailable = { name : string; reason : string; excluded : bool }
 
-type selected = {
-  units : (string * Validation.validatedSourceFile) list;
-  unavailable : unavailable list;
-}
-
 type node = {
   file : string;
   path : string list;
   name : string;
   declaration : W.declaration;
   disposition : A.disposition;
+}
+
+(* Each unit holds the one declaration of the node beside it. *)
+type selected = {
+  units : (string * Validation.validatedSourceFile) list;
+  chosen : node list;
+  unavailable : unavailable list;
 }
 
 let ( let* ) = Result.bind
@@ -91,7 +93,7 @@ let require selected name =
         ^ (if item.excluded then "excluded: " else "blocked: ")
         ^ item.reason ^ ")")
 
-let select ~context ~roots ~supplements ~sources =
+let choose ~checkContracts ~context ~roots ~supplements ~sources =
   let rec unique seen = function
     | [] -> Ok ()
     | (path, _) :: rest ->
@@ -381,10 +383,15 @@ let select ~context ~roots ~supplements ~sources =
         chosen
     in
     let* () =
-      SourceContracts.check ~context ~sources:(List.map snd units) contracts
+      if checkContracts then
+        SourceContracts.check ~context ~sources:(List.map snd units) contracts
+      else Ok ()
     in
     Ok
       {
         units;
+        chosen;
         unavailable = unavailable @ supplementalUnavailable @ supportUnavailable;
       }
+
+let select = choose ~checkContracts:true

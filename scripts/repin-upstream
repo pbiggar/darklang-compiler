@@ -8,9 +8,8 @@ Run it after ./build, in the toolchain environment. It
 - copies DARK_REV's packages/ into upstream/ (scripts/sync-upstream.py),
 - moves annotation rows of renamed files and of items that moved to another file,
 - drops rows of items that are gone,
-- blocks every declaration darkc can't check, with its diagnostic (a native failure in
-  the test helpers that names no item blocks the tests/ file that causes it, found by
-  bisecting),
+- lists the declarations that compiled at the old pin and don't now (darkc works out which
+  declarations compile itself; see tools/ledger/check_sources),
 - runs the tests without a row with --trial-upstream and blocks the ones that stop the
   test host (failing tests need no row: CI compares them with main),
 - regenerates the ledger and prints what changed. Items that ran at the old pin and
@@ -34,7 +33,7 @@ ROOT = Path(__file__).resolve().parent.parent
 TSV = ROOT / 'porting/upstream-annotations.tsv'
 SOURCES = ROOT / 'porting/sources.yaml'
 DARK = 'https://github.com/darklang/dark.git'
-RAN = ('run', 'replace')
+RAN = ('run', 'replace', 'compiles', 'replaced')
 TRIAL_LIMIT = 40
 
 
@@ -102,109 +101,17 @@ def blocked(diagnostic):
     return f'blocked: {reason} diagnostic={quoted(diagnostic[:400])}'
 
 
-def errors(stderr):
-    """check_sources' messages, one per item, each with its continuation lines folded in."""
-    messages = []
-    for line in stderr.splitlines():
-        if re.match(r'Native validation: |.*: \d+ms$', line) or not line.strip():
-            continue
-        if line[0].isspace() and messages:
-            messages[-1] += ' ' + line.strip()
-        else:
-            messages.append(line.strip())
-    return messages
-
-
-def block_declarations(header, rows, after, history, lines, build_dir, regressions):
-    """Block the declarations check_sources rejects until it passes."""
-    names, methods = {}, {}
-    for path, name in after:
-        names.setdefault(name, []).append(path)
-        if after[(path, name)][0] == 'trait-method':
-            trait, method = name.rsplit('.', 1)
-            methods.setdefault(trait.rsplit('.', 1)[-1], set()).add(method)
-
-    def resolve(name):
-        """The upstream item a check_sources name belongs to; impl members name their impl."""
-        if name in names:
-            return [(path, name) for path in names[name]]
-        impl = re.fullmatch(r'(.+)\.([^.]+)\.__trait_impl_\d+\.([^.]+)', name or '')
-        if not impl:
-            return []
-        module, type_, member = impl.groups()
-        found = [(path, n) for (path, n), (kind, _, _) in after.items() if kind == 'implementation'
-                 and re.fullmatch(re.escape(module) + r'\.impl (\S+) for ' + re.escape(type_) + r'(<.*)?', n)]
-        trait = lambda n: n.split('.impl ', 1)[1].split(' ', 1)[0]
-        return [k for k in found if member in methods.get(trait(k[1]), {trait(k[1])[0].lower() + trait(k[1])[1:]})]
-
-    by_key = {(r[0], r[1]): r for r in rows}
-    added = 0
-    for native in ([], ['--native']):
-        while True:
-            result = run(ROOT / build_dir / 'default/tools/ledger/check_sources.exe', *native, ROOT)
-            if result.returncode == 0:
-                break
-            stuck, progress = [], False
-            for message in errors(result.stderr):
-                contract = re.match(r'Replacement contract mismatch for (\S+?):?(?: |$)', message)
-                # "A: B: message" reports B's failure while checking A; block the innermost item
-                candidates = [contract[1]] if contract else re.match(r'(?:[^\s:]+: )*', message)[0].split(': ')[:-1]
-                key = next((keys[0] for keys in map(resolve, reversed(candidates)) if len(keys) == 1), None)
-                if key is None or by_key.get(key, [''] * 3)[2].startswith(('blocked', 'excluded')):
-                    stuck.append(message)
-                    continue
-                if history.get(key) in RAN:
-                    regressions.append((key, blocked(message)))
-                if key not in by_key:
-                    rows.append(list(key) + [''])
-                    by_key[key] = rows[-1]
-                by_key[key][2] = blocked(message)
-                added += 1
-                progress = True
-            write_rows(header, rows, lines)
-            if not progress and native and stuck and 'Native validation: test-helper library' in result.stderr:
-                culprit = helper_file(header, rows, after, lines, build_dir, stuck[0])
-                for key in culprit:
-                    if history.get(key) in RAN:
-                        regressions.append((key, blocked(stuck[0])))
-                    rows.append(list(key) + [blocked(stuck[0])])
-                    by_key[key] = rows[-1]
-                    added += 1
-                    progress = bool(culprit)
-                write_rows(header, rows, lines)
-            if not progress:
-                return added, stuck
-    return added, []
-
-
-def helper_file(header, rows, after, lines, build_dir, message):
-    """A native failure in the test helpers that names no item: find the tests/ file whose
-    declarations cause it by bisecting, and return those declarations to block."""
-    annotated = {(r[0], r[1]) for r in rows}
-    files = {}
-    for (path, name), (kind, _, _) in after.items():
-        if '/tests/' in path and kind != 'named-test' and (path, name) not in annotated:
-            files.setdefault(path, []).append((path, name))
-
-    def fails_without(paths):
-        extra = [list(key) + ['blocked: compiler-gap'] for path in paths for key in files[path]]
-        write_rows(header, rows + extra, lines)
-        result = run(ROOT / build_dir / 'default/tools/ledger/check_sources.exe', '--native', ROOT)
-        return message in result.stderr
-
-    candidates = sorted(files)
-    if fails_without(candidates):
-        return []
-    while len(candidates) > 1:
-        half = candidates[:len(candidates) // 2]
-        candidates = half if not fails_without(half) else candidates[len(half):]
-    if fails_without(candidates):
-        candidates = []
-    write_rows(header, rows, lines)
-    if not candidates:
-        return []
-    print(f'blocking the declarations of {candidates[0]}: {message[:200]}')
-    return files[candidates[0]]
+def declarations(build_dir):
+    """{(path, item): status} for every imported declaration, as check_sources works it out,
+    or the messages it stopped on."""
+    result = run(ROOT / build_dir / 'default/tools/ledger/check_sources.exe', ROOT)
+    if result.returncode:
+        return None, result.stderr.strip()
+    rows = {}
+    for line in (ROOT / 'TestResults/porting/declarations.tsv').read_text().splitlines():
+        path, item, status, _ = line.split('\t', 3)
+        rows[(path, item)] = status
+    return rows, ''
 
 
 def test_run(build_dir, *args):
@@ -299,6 +206,7 @@ def main():
     fetch(checkout, [old])
 
     before, _ = inventory(TSV, args.build_dir)
+    compiled, _ = declarations(args.build_dir)
     renames = {}
     for line in git(checkout, 'diff', '-M', '--name-status', old, new, '--', 'packages').splitlines():
         status, *paths = line.split('\t')
@@ -351,7 +259,10 @@ def main():
     write_rows(header, rows, lines)
 
     regressions = []
-    declarations, stuck = block_declarations(header, rows, after, history, lines, args.build_dir, regressions)
+    now, stuck = declarations(args.build_dir)
+    for key, status in sorted((now or {}).items()):
+        if status not in RAN and (compiled or {}).get(key) in RAN:
+            regressions.append((key, status))
     tests = 0
     if not stuck:
         items = {key: (kind, line) for key, (kind, _, line) in after.items()}
@@ -363,8 +274,8 @@ def main():
     if held:
         print(f'held at {old[:9]}, so this re-pin cannot land: ' + ', '.join(held))
     if stuck:
-        print('\nstopped: check_sources fails on what no annotation can block (needs a compiler change):')
-        print(''.join(f'  {m[:300]}\n' for m in stuck), end='')
+        print('\nstopped: check_sources fails on what no imported declaration explains (needs a compiler change):')
+        print(''.join(f'  {m[:300]}\n' for m in stuck.splitlines()), end='')
     print(f'\nregressions, ran at {old[:9]} and not now: {len(regressions)}')
     for (path, name), decision in sorted(regressions):
         print(f'  {path}\t{name}\t{decision}')
@@ -373,7 +284,8 @@ def main():
     for path, name, decision in dropped:
         print(f'  {path}\t{name}\t{decision.split(" diagnostic=")[0]}')
     print(f'new items: {sum(1 for key in after if key not in history)}')
-    print(f'declarations blocked: {declarations}')
+    if now:
+        print(f'declarations that compile: {sum(s in RAN for s in now.values())} of {len(now)}')
     print(f'tests blocked by the trial: {tests}' if not stuck else 'tests: not tried')
     if stuck:
         sys.exit(1)

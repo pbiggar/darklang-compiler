@@ -1381,7 +1381,7 @@ let printVersion () = List.iter print_endline (versionLines ())
    those, its trait methods, the compiler's intrinsics, the builtins the checker
    handles itself, and those the upstream library reaches only through items
    that compile. *)
-let builtinSources definedNames =
+let builtinSources ?decisions definedNames =
   let intrinsics =
     List.concat_map
       (fun (module_ : AST.moduleDef) ->
@@ -1391,7 +1391,7 @@ let builtinSources definedNames =
       DarkStdlib.allModules
   in
   let* methods = StdlibCompilation.traitMethods () in
-  let* upstream = StdlibCompilation.upstreamBuiltins () in
+  let* upstream = StdlibCompilation.upstreamBuiltins ?decisions () in
   Ok
     (definedNames @ methods @ intrinsics
     @ List.map
@@ -1592,16 +1592,9 @@ let main argv =
         0
     | Ok (SingleCommand options) when options.builtins -> (
         let listed =
-          let* target = selectedTarget options.target in
-          let* stdlib =
-            StdlibCache.buildStdlib ~directory:options.cacheDir ?progress target
-          in
-          CheckedAST.programTopLevels stdlib.CompilationContexts.typedAST
-          |> List.filter_map (function
-            | CheckedAST.FunctionDef fn -> Some fn.CheckedAST.name
-            | CheckedAST.ValueDef value -> Some value.CheckedAST.name
-            | CheckedAST.TypeDef _ | CheckedAST.Expression _ -> None)
-          |> builtinSources
+          let* decisions = StdlibCache.selection ~directory:options.cacheDir in
+          let* names = StdlibCompilation.selectedNames ~decisions () in
+          builtinSources ~decisions names
           |> Result.map PackageManager.hostedBuiltins
         in
         match listed with

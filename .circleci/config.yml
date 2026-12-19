@@ -65,6 +65,9 @@ jobs:
           keys:
             - upstream-tests-v1-{{ checksum "/tmp/main-sha" }}
             - upstream-tests-v1-
+      - restore_cache:
+          keys:
+            - porting-results-v1-{{ checksum "/tmp/main-sha" }}
       # Before the workspace changes owner, git still works here.
       - run:
           name: Export main's tree if its results aren't cached
@@ -185,6 +188,21 @@ jobs:
       - run:
           name: Fail on imported upstream tests that passed on main
           command: test ! -f TestResults/upstream-tests.regressed
+      - run:
+          name: Imported declarations that compiled on main still compile
+          command: python3 scripts/porting-regressions /tmp/porting-results
+      - when:
+          condition:
+            equal: [main, << pipeline.git.branch >>]
+          steps:
+            - run: mkdir -p /tmp/porting-results && cp TestResults/porting/*.tsv /tmp/porting-results/
+            - save_cache:
+                key: porting-results-v1-{{ checksum "/tmp/main-sha" }}
+                paths:
+                  - /tmp/porting-results
+      - store_artifacts:
+          path: TestResults/porting/declarations.tsv
+          destination: declarations.tsv
 
   # A static musl darkc for one architecture, built by tools/static/build. Its
   # toolchain image is cached like the devcontainer's.

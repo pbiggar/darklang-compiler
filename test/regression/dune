@@ -27,19 +27,8 @@
  (action (run python3 %{dep:package_http_regression.py} %{exe:package_http_regression.exe})))
 (rule
  (alias runtest)
- (deps package_probe_regression.py)
- (action (run python3 %{dep:package_probe_regression.py}
-  %{exe:../../tools/ledger/probe_helpers.exe})))
-(rule
- (alias runtest)
  (deps differential_testing_regression.py)
  (action (run python3 %{dep:differential_testing_regression.py} %{exe:../../tools/differential-testing/main.exe})))
-(rule
- (alias runtest)
- (deps stale_gap_regression.py)
- (action (run python3 %{dep:stale_gap_regression.py}
-  %{exe:../../tools/ledger/check_sources.exe})))
-
 (rule
  (alias runtest)
  (deps ../../scripts/test_imported_sources.py ../../scripts/update-ledger.py ../../scripts/ledger_sources.py

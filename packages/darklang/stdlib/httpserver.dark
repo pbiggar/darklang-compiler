@@ -71,16 +71,6 @@ let matchRouteSegments(routeSegs: List<RouteSegment>, pathSegs: List<String>): R
     | None -> RouteMatch { matched = false, vars = [] }
 
 
-let __findHandler(handlers: List<Stdlib.HttpServer.Handler>, method: String, paths: List<String>): Stdlib.Option.Option<(Stdlib.HttpServer.Handler * Stdlib.HttpServer.RouteMatch)> =
-    match handlers with
-    | [] -> None
-    | handler :: rest ->
-        if handler.method == method || handler.method == "*" then
-            let matched = Stdlib.HttpServer.matchRouteSegments(Stdlib.HttpServer.parseRouteSegments(handler.route), paths) in
-            if matched.matched then Some((handler, matched))
-            else Stdlib.HttpServer.__findHandler(rest, method, paths)
-        else Stdlib.HttpServer.__findHandler(rest, method, paths)
-
 let findHandler(handlers: List<Handler>, method: String, path: String): Option.Option<Handler * RouteMatch> =
   // Split once here rather than inside `matchRoute`, which runs per handler: the result is the
   // same every time, so splitting there scales the work with handlers tested.
