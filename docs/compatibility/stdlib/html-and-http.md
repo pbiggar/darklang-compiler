@@ -8,7 +8,7 @@ The interpreter baseline is
 `packages/darklang/stdlib/http.dark:4-259`; executable behavior is pinned by
 `backend/testfiles/execution/stdlib/html.dark` and `http.dark` at the same
 revision. The compiler implementation is in
-`packages/darklang/stdlib/html.dark`, `Http.dark`, and `packages/darklang/stdlib/http/request.dark`, loaded
+`packages/darklang/stdlib/html.dark` and `Http.dark`, loaded
 after Blob by `src/driver/StdlibCompilation.ml`.
 
 ## Compatibility matrix
@@ -19,9 +19,9 @@ after Blob by `src/driver/StdlibCompilation.ml`.
 | Html serialization | Fixed `&`, `<`, `>`, `"`, `'` escape order; raw String nodes; escaped attribute values; comments repeatedly break `--` runs; ordered and boolean attributes; case-sensitive void detection; ignored void children; explicit non-void closing tags; exact `<!DOCTYPE html>` prefix (`html.dark:67-212,438-455`) | Ported as pure Dark code (`Html.dark:16-97,175-179`) | Parity |
 | Html constructors | `br` and all declared document, text, grouping, table, form, media, semantic, and metadata constructors retain their childless/child-taking arities (`html.dark:215-435`) | Complete family (`Html.dark:101-173`) | Parity |
 | Blob bridge | Http bodies use `Blob`; `String.toBlob` and the bare `Blob.empty` value supply UTF-8 and empty bodies (`http.dark:4-7,91-208`) | `Blob` uses the compiler's dynamic-buffer layout; `String.toBlob` delegates to Blob and bare module values are materialized by AOT lowering | Parity dependency; no duplicate runtime layout |
-| Query parser | Last duplicate wins; empty segments ignored; bare keys get empty values; split at the first `=`; `+` becomes space and percent escapes decode as bytes, with invalid escapes preserved (`http.dark:10-32`) | Direct immutable Dict accumulation preserves those results (`Http.dark:7-37`) | Parity |
+| Query parser | The query runs from the first `?` to the fragment; last duplicate wins; empty segments ignored; bare keys get empty values; split at the first `=`; `+` becomes space and percent escapes decode as bytes, with invalid escapes preserved | The interpreter's own `parseQueryString` | Parity |
 | Header parser | CRLF normalized; blank/malformed lines omitted; names/values trimmed; extra colons preserved; original name casing retained; last duplicate wins (`http.dark:35-54`) | Direct immutable Dict accumulation preserves those results (`Http.dark:39-66`) | Parity |
-| Request accessors | Parameters split at the first `=` and keys/values are decoded; order and duplicates remain; duplicate lookup values join with commas. An absent or empty query produces one empty pair under frozen `String.split` behavior (`http.dark:57-88`) | Separate `Stdlib.Http.Request` module ports the exact behavior (`packages/darklang/stdlib/http/request.dark`) | Parity, intentionally distinct from `parseQueryString` |
+| Request accessors | Parameters split at the first `=` and keys/values are decoded; order and duplicates remain; empty segments are skipped; duplicate lookup values join with commas | The interpreter's own `Request.queryParams` | Parity |
 | Response helpers | Exact body/status/header argument order, status codes, spelling and order; HTML/text UTF-8 content types; JSON without charset; arbitrary redirect strings; empty 401/403/404 bodies (`http.dark:91-208`) | All helpers ported using Blob values (`Http.dark:68-121`) | Parity |
 | Cookie boundary | `Cookie` is a record; the only `cookie` implementation is commented out and dependency-incomplete (`http.dark:210-259`). The execution fixture's `setCookie` probes are also commented out | Public structural `Cookie` only; no `cookie` or `setCookie` API. Caller-provided ordered and duplicate `Set-Cookie` pairs pass unchanged through `responseWithHeaders` | Non-gap at pinned revision |
 | JSON boundary | `responseWithJson` accepts a serialized `String` (`http.dark:153-160`) | Same signature; no generic JSON serializer was introduced | Non-gap at pinned revision |

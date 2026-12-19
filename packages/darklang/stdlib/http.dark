@@ -24,33 +24,6 @@ let urlDecode(value: String): String =
                     Stdlib.List.concat(acc, Stdlib.String.toBytes("%" + piece))) in
         Stdlib.String.fromBytesWithReplacement(decodedBytes)
 
-let __parseQueryParam(param: String): Stdlib.Option.Option<(String * String)> =
-    if param == "" then None
-    else
-        match Stdlib.String.split(param, "=") with
-        | [key, value] -> Some((Stdlib.Http.urlDecode(key), Stdlib.Http.urlDecode(value)))
-        | [key] -> Some((Stdlib.Http.urlDecode(key), ""))
-        | key :: valueParts -> Some((Stdlib.Http.urlDecode(key), Stdlib.Http.urlDecode(Stdlib.String.join(valueParts, "="))))
-        | [] -> None
-
-let __queryParamsToDict(params: List<String>, result: Dict<String, String>): Dict<String, String> =
-    match params with
-    | [] -> result
-    | param :: rest ->
-        let next =
-            match Stdlib.Http.__parseQueryParam(param) with
-            | None -> result
-            | Some((key, value)) ->
-                Stdlib.Dict.setOverridingDuplicates(result, key, value) in
-        Stdlib.Http.__queryParamsToDict(rest, next)
-
-let parseQueryString(url: String): Dict<String, String> =
-    match Stdlib.String.split(url, "?") with
-    | [] -> Stdlib.Dict.empty
-    | [_] -> Stdlib.Dict.empty
-    | _ :: queryParts ->
-        Stdlib.Http.__queryParamsToDict(Stdlib.String.split(Stdlib.String.join(queryParts, "?"), "&"), Stdlib.Dict.empty)
-
 let __parseHeaderLine(line: String): Stdlib.Option.Option<(String * String)> =
     let trimmed = Stdlib.String.trim(line) in
     if trimmed == "" then None

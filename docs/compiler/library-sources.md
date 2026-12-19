@@ -60,7 +60,7 @@ It does not rename the declared module or enforce language visibility: that
 is controlled by declaration names and the frontend's internal-mode checks.
 For example, the compiler's `Cli.__Args` helpers are an extension,
 while `packages/darklang/stdlib/__builtin.dark` bridges real interpreter builtins implemented in F#.
-Public fragments such as `http/request.dark`, `cli/os.dark`, and
+Public fragments such as `cli/os.dark` and
 `list/sortByComparatorHelpers.dark` retain normal filenames because their
 nested modules exist in the pinned interpreter. Private terminal-text
 fragments use `__` even where the interpreter also has private helpers.
@@ -197,7 +197,6 @@ fragments use `__` even where the interpreter also has private helpers.
 | `packages/darklang/stdlib/stream.dark` | `Darklang.Stdlib.Stream`  | `packages/darklang/stdlib/stream.dark` |
 | `packages/darklang/stdlib/html.dark` | `Darklang.Stdlib.Html`  | `packages/darklang/stdlib/html.dark` |
 | `packages/darklang/stdlib/http.dark` | `Darklang.Stdlib.Http`  | `packages/darklang/stdlib/http.dark` |
-| `packages/darklang/stdlib/http/request.dark` | `Darklang.Stdlib.Http.Request`  | `packages/darklang/stdlib/http.dark` |
 | `packages/darklang/stdlib/httpclient.dark` | `Darklang.Stdlib.HttpClient`  | `packages/darklang/stdlib/httpclient.dark` |
 | `packages/darklang/stdlib/httpserver.dark` | `Darklang.Stdlib.HttpServer`  | `packages/darklang/stdlib/httpserver.dark` |
 | `packages/darklang/stdlib/__http1Server.dark` | `Darklang.Stdlib.__Http1Server` | Compiler support: bounded persistent HTTP/1.1 server owners and fair plaintext I/O |
