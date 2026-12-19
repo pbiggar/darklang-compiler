@@ -1069,8 +1069,7 @@ let runTestsWithProgressReporter completedTestReporter args =
       Some
         (Filename.concat RepositoryTestFiles.repoRoot "TestResults/stdlib-cache")
     in
-    let before = passTimingTotal () and start = now () in
-    let stdlib =
+    let loadStdlib () =
       match
         StdlibCache.buildStdlib ~directory:stdlibCache
           ~recorder:recordPassTiming target
@@ -1078,6 +1077,8 @@ let runTestsWithProgressReporter completedTestReporter args =
       | Ok value -> value
       | Error err -> Crash.crash ("Stdlib did not build with error: " ^ err)
     in
+    let before = passTimingTotal () and start = now () in
+    let stdlib = loadStdlib () in
     let stdlibElapsed = elapsed start in
     recordPhaseOverhead "Stdlib Build Overhead" stdlibElapsed before
       (passTimingTotal ());
@@ -1557,18 +1558,25 @@ let runTestsWithProgressReporter completedTestReporter args =
       end
     in
 
-    let runE2ESuite baseStdlib suiteName progressLabel testsArray =
+    let runE2ESuite unitsDone baseStdlib suiteName progressLabel testsArray =
       (* Contexts and the compilation session are file-scoped. Retaining every
          specialized preamble for the complete suite costs gigabytes before the
          first assertion runs, and keeps unrelated codegen caches alive. *)
-      List.iter
-        (fun tests ->
-          let imported = Array.exists isImportedTest tests in
-          let library =
-            if imported then Lazy.force importedStdlib else baseStdlib
-          in
-          runE2EFile library suiteName progressLabel tests)
-        (List.filteri (fun i _ -> inShard i) (R.sourceFileGroups testsArray))
+      let imported, plain =
+        List.filteri (fun i _ -> inShard i) (R.sourceFileGroups testsArray)
+        |> List.partition (Array.exists isImportedTest)
+      in
+      List.iter (runE2EFile baseStdlib suiteName progressLabel) plain;
+      if imported <> [] then begin
+        (* imported tests use only the library with upstream's tests. once the
+           unit tests are done nothing holds the plain one, so I free it
+           before loading the other: holding both is a shard's peak. *)
+        Lazy.force unitsDone;
+        Gc.compact ();
+        List.iter
+          (runE2EFile (Lazy.force importedStdlib) suiteName progressLabel)
+          imported
+      end
     in
 
     let runPassTestFile load run path = Result.map run (load path) in
@@ -1820,8 +1828,9 @@ let runTestsWithProgressReporter completedTestReporter args =
       Array.of_list
         (List.filteri (fun i _ -> inShard i) (withoutStdlib @ withStdlib))
     in
-    let runE2EAndVerification baseStdlib =
-      let runSection suite title parseTiming suiteTiming showStdlib files =
+    let runE2EAndVerification unitsDone baseStdlib =
+      let runSection baseStdlib suite title parseTiming suiteTiming showStdlib
+          files =
         if Array.length files > 0 then begin
           let start = now () in
           println (C.cyan ^ title ^ C.reset);
@@ -1887,7 +1896,7 @@ let runTestsWithProgressReporter completedTestReporter args =
                 println
                   ("  " ^ C.gray ^ "(Stdlib compiled in "
                  ^ F.formatTime stdlibElapsed ^ ")" ^ C.reset);
-              runE2ESuite baseStdlib suite suite tests
+              runE2ESuite unitsDone baseStdlib suite suite tests
             end
           end;
           let duration = elapsed start in
@@ -1898,10 +1907,10 @@ let runTestsWithProgressReporter completedTestReporter args =
           println ""
         end
       in
-      runSection "E2E" "🚀 E2E Tests" "E2E Test Parse" "E2E Suite Execution" true
-        e2eTestFiles;
+      runSection baseStdlib "E2E" "🚀 E2E Tests" "E2E Test Parse"
+        "E2E Suite Execution" true e2eTestFiles;
       if verificationEnabled then
-        runSection "Verification" "🔬 Verification Tests"
+        runSection (loadStdlib ()) "Verification" "🔬 Verification Tests"
           "Verification Test Parse" "Verification Suite Execution" false
           verificationTestFiles
     in
@@ -1925,8 +1934,9 @@ let runTestsWithProgressReporter completedTestReporter args =
                with ex -> Error ex))
         ()
     in
-    runE2EAndVerification stdlib;
-    Thread.join unitThread;
+    let unitsDone = lazy (Thread.join unitThread) in
+    runE2EAndVerification unitsDone stdlib;
+    Lazy.force unitsDone;
     let unitState =
       match !unitResult with
       | Some (Ok state) -> state
@@ -1937,6 +1947,7 @@ let runTestsWithProgressReporter completedTestReporter args =
     let coveragePercent =
       if (not showCoverage) || Array.length e2eTestFiles = 0 then None
       else
+        let stdlib = loadStdlib () in
         let all =
           CompilerReachability.getAllStdlibFunctionNamesFromStdlib stdlib
         in
