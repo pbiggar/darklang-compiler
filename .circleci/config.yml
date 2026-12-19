@@ -70,10 +70,13 @@ jobs:
             - porting-results-v1-{{ checksum "/tmp/main-sha" }}
       # Before the workspace changes owner, git still works here.
       - run:
-          name: Export main's tree if its results aren't cached
+          name: Export main's tree if its results aren't cached or the upstream pin moved
           command: |
-            if [ "$CIRCLE_BRANCH" != main ] && [ ! -f TestResults/upstream-main/sha ]; then
-              mkdir -p TestResults
+            mkdir -p TestResults
+            if [ "$CIRCLE_BRANCH" != main ] && ! git diff --quiet $(cat /tmp/main-sha) HEAD -- porting/sources.yaml; then
+              touch TestResults/pin-moved
+            fi
+            if [ "$CIRCLE_BRANCH" != main ] && { [ ! -f TestResults/upstream-main/sha ] || [ -f TestResults/pin-moved ]; }; then
               git archive -o TestResults/main.tar $(cat /tmp/main-sha)
             fi
       - run:
@@ -160,6 +163,20 @@ jobs:
             elif [ "$(cat $dir/sha)" != "$MAIN_SHA" ]; then
               echo "warning: no results for main at $MAIN_SHA yet; comparing with main at $(cat $dir/sha)"
             fi
+            EOF
+          no_output_timeout: 30m
+      # A report, never a failure: Stdlib fns that compiled code runs slower than main does.
+      - run:
+          name: Compiled Stdlib speed against main, when the upstream pin moved
+          command: |
+            [ -f TestResults/pin-moved ] || { echo "the upstream pin did not move"; exit 0; }
+            docker exec -i dark-ci bash -s \<<'EOF' || true
+            if [ ! -x /tmp/main-base/_build/default/bin/dark.exe ]; then
+              mkdir -p /tmp/main-base
+              tar -xf TestResults/main.tar -C /tmp/main-base
+              (cd /tmp/main-base && ./build --quiet)
+            fi
+            scripts/compiled-speed --base-compiler /tmp/main-base/_build/default/bin/dark.exe
             EOF
           no_output_timeout: 30m
       - save_cache:
