@@ -990,7 +990,7 @@ let translateProgram ?profile
            generateChildLaunchHelper ()
            @ generateChildCleanupHelper enableLeakCheck
          else [])
-      @ genLargeBlockRoutines () @ genOomHandler ()
+      @ genLargeBlockRoutines () @ genBufferRecycleRoutine () @ genOomHandler ()
       @ X64Process.generateTerminalRuntime ()
       @
       match profile with

@@ -28,6 +28,7 @@ val loadHeapEnd : X86_64.reg -> X86_64.instr
 val largeAllocLabel : string
 val largeFreeLabel : string
 val genLargeBlockRoutines : unit -> X86_64.instr list
+val genBufferRecycleRoutine : unit -> X86_64.instr list
 val genWriteSyscall : X86_64.instr list
 val genPrintChars : char list -> X86_64.instr list
 val genExitSyscall : X86_64.instr list
