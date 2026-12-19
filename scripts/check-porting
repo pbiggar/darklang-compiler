@@ -9,9 +9,4 @@ for argument in "$@"; do
         exec python3 scripts/update-ledger.py --check "$@"
     fi
 done
-porting_temp=$(mktemp -d)
-trap 'rm -rf -- "$porting_temp"' EXIT
-porting_revision=$(python3 -c 'import yaml; print(yaml.safe_load(open("porting/sources.yaml"))["upstream_revision"])')
-git init -q "$porting_temp/upstream"
-git -C "$porting_temp/upstream" fetch -q --depth 1 https://github.com/darklang/dark.git "$porting_revision"
-python3 scripts/update-ledger.py --check --upstream "$porting_temp/upstream" "$@"
+python3 scripts/update-ledger.py --check --upstream "$(python3 scripts/fetch-upstream --cache)" "$@"
