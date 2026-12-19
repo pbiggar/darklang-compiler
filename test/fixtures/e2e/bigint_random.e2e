@@ -1,0 +1,5 @@
+// The interpreter's BigInt.random: inclusive bounds, in either order.
+Stdlib.BigInt.random 7z 7z = 7z
+let value = Stdlib.BigInt.random 10z (-10z) in value >= -10z && value <= 10z = true
+let hi = Stdlib.Int.power 2z 4000z in let value = Stdlib.BigInt.random hi (0z - hi) in value >= 0z - hi && value <= hi = true
+let value = Stdlib.BigInt.random (-3z) 4z in value >= -3z && value <= 4z = true

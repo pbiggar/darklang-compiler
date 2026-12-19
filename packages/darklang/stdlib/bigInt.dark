@@ -7,7 +7,8 @@ module Darklang.Stdlib.BigInt
 
 let __toFloat64(value: BigInt): Float = Stdlib.Int.toFloat64(value)
 let __fromFloat64(value: Float): BigInt = Stdlib.Int.fromFloat64(value)
-let __random(start: BigInt, end_: BigInt): BigInt = Stdlib.Int.random(start, end_)
+// the interpreter's random calls this with the lower bound and the span above it
+let __random(lower: BigInt, span: BigInt): BigInt = lower + Stdlib.Int.random(0, span)
 let mod(a: BigInt, b: BigInt): BigInt = Stdlib.Int.mod(a, b)
 let __parse(value: String): Stdlib.Result.Result<BigInt, Stdlib.BigInt.ParseError> =
     match Stdlib.Int.parse(value) with
