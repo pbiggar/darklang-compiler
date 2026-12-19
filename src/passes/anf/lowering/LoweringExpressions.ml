@@ -125,31 +125,9 @@ and boundAtom always ids sums typeNames inert expr gen env registry variants
                 toANFCore ids sums typeNames inert expr gen env registry
                   variants functions names modules
               in
-              let rec returnsToTypedJumps expr gen =
-                match expr with
-                | A.Return atom ->
-                    let typed, gen = A.freshVar gen in
-                    ( A.Let
-                        ( typed,
-                          A.TypedAtom (atom, resultType),
-                          A.Jump (bound, A.Var typed) ),
-                      gen )
-                | A.Jump _ -> (expr, gen)
-                | A.Join (parameter, continuation, entry) ->
-                    let continuation, gen =
-                      returnsToTypedJumps continuation gen
-                    in
-                    let entry, gen = returnsToTypedJumps entry gen in
-                    (A.Join (parameter, continuation, entry), gen)
-                | A.Let (id, cexpr, rest) ->
-                    let rest, gen = returnsToTypedJumps rest gen in
-                    (A.Let (id, cexpr, rest), gen)
-                | A.If (condition, yes, no) ->
-                    let yes, gen = returnsToTypedJumps yes gen in
-                    let no, gen = returnsToTypedJumps no gen in
-                    (A.If (condition, yes, no), gen)
+              let entry, gen =
+                K.returnsToTypedJumps bound resultType expr gen
               in
-              let entry, gen = returnsToTypedJumps expr gen in
               Ok
                 ( A.Join
                     ( { A.id = bound; typ = resultType },

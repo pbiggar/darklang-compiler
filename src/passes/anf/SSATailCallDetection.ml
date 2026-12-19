@@ -105,10 +105,44 @@ let equalFacts left right =
   && Set.equal left.retained right.retained
   && Set.equal left.released right.released
 
+(* blocks are settled in reverse postorder: taken last-in-first-out, a block
+   below a run of joins was revisited once per path into it *)
+let reversePostorder (func : S.functionDef) =
+  let successors label =
+    match S.LabelMap.find_opt label func.S.blocks with
+    | Some { S.terminator = S.Jump (target, _); _ } -> [ target ]
+    | Some { S.terminator = S.Branch (_, yes, no); _ } -> [ yes; no ]
+    | _ -> []
+  in
+  let rec visit (seen, order) label =
+    if S.LabelMap.mem label seen then (seen, order)
+    else
+      let seen, order =
+        List.fold_left visit
+          (S.LabelMap.add label () seen, order)
+          (successors label)
+      in
+      (seen, label :: order)
+  in
+  snd (visit (S.LabelMap.empty, []) func.S.entry)
+
+module Pending = Stdlib.Set.Make (Int)
+
 let incomingFacts (func : S.functionDef) =
-  let rec settle known = function
-    | [] -> known
-    | label :: rest -> (
+  let order = Array.of_list (reversePostorder func) in
+  let rank =
+    snd
+      (Array.fold_left
+         (fun (index, ranks) label ->
+           (index + 1, S.LabelMap.add label index ranks))
+         (0, S.LabelMap.empty) order)
+  in
+  let rec settle known pending =
+    match Pending.min_elt_opt pending with
+    | None -> known
+    | Some index -> (
+        let rest = Pending.remove index pending in
+        let label = order.(index) in
         match
           ( S.LabelMap.find_opt label known,
             S.LabelMap.find_opt label func.S.blocks )
@@ -124,9 +158,11 @@ let incomingFacts (func : S.functionDef) =
             let known, pending =
               List.fold_left
                 (fun (current, queue) (label, args) ->
-                  match S.LabelMap.find_opt label func.S.blocks with
-                  | None -> (current, queue)
-                  | Some target ->
+                  match
+                    ( S.LabelMap.find_opt label func.S.blocks,
+                      S.LabelMap.find_opt label rank )
+                  with
+                  | Some target, Some index ->
                       let candidate = addEdgeParameters target args after in
                       let next =
                         match S.LabelMap.find_opt label current with
@@ -138,13 +174,16 @@ let incomingFacts (func : S.functionDef) =
                         | Some previous -> equalFacts previous next
                         | None -> false
                       then (current, queue)
-                      else (S.LabelMap.add label next current, label :: queue))
+                      else
+                        ( S.LabelMap.add label next current,
+                          Pending.add index queue )
+                  | _ -> (current, queue))
                 (known, rest) edges
             in
             settle known pending
         | _ -> settle known rest)
   in
-  settle (S.LabelMap.singleton func.S.entry emptyFacts) [ func.S.entry ]
+  settle (S.LabelMap.singleton func.S.entry emptyFacts) (Pending.singleton 0)
 
 let detect recursiveMembers (func : S.functionDef) =
   if not (T.isEligibleFunctionName func.S.name) then func
