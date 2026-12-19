@@ -416,13 +416,6 @@ let __TAG_VLEAF(): Int64 = 6
 let __isVector<'a>(list: List<a>): Bool =
     __list_get_tag<a>(list) == 4
 
-let __vectorTreeGet<'a>(tree: List<a>, shift: Int64, slot: Int64): a =
-    let node = __list_to_rawptr<a>(tree) in
-    if shift == 0 then __raw_get<a>(node, 8 + Stdlib.Int64.bitwiseAnd(slot, 31) * 8)
-    else
-        let child = __raw_get<List<a>>(node, 8 + Stdlib.Int64.bitwiseAnd(Stdlib.Int64.shiftRight(slot, shift), 31) * 8) in
-        Stdlib.List.__vectorTreeGet<a>(child, shift - 5, slot)
-
 // The leaf holding `slot` of the tree at `node`. Nodes look alike whatever
 // the element type, so one copy serves every list.
 let __vectorLeafAt(node: RawPtr, shift: Int64, slot: Int64): RawPtr =
@@ -433,7 +426,9 @@ let __vectorLeafAt(node: RawPtr, shift: Int64, slot: Int64): RawPtr =
 
 let __vectorGet<'a>(root: List<a>, index: Int64): a =
     let r = __list_to_rawptr<a>(root) in
-    Stdlib.List.__vectorTreeGet<a>(__raw_get<List<a>>(r, 16), __raw_get<Int64>(r, 24), __raw_get<Int64>(r, 0) + index)
+    let slot = __raw_get<Int64>(r, 0) + index in
+    let leaf = Stdlib.List.__vectorLeafAt(__list_to_rawptr<a>(__raw_get<List<a>>(r, 16)), __raw_get<Int64>(r, 24), slot) in
+    __raw_get<a>(leaf, 8 + Stdlib.Int64.bitwiseAnd(slot, 31) * 8)
 
 let __vectorRoot<'a>(start: Int64, length: Int64, tree: List<a>, shift: Int64): List<a> =
     let root = __raw_alloc(40) in
@@ -449,31 +444,22 @@ let __vectorDrop<'a>(root: List<a>, count: Int64): List<a> =
     let r = __list_to_rawptr<a>(root) in
     let length = __raw_get<Int64>(r, 8) in
     if count >= length then __list_empty<a>()
-    else Stdlib.List.__vectorRoot<a>(__raw_get<Int64>(r, 0) + count, length - count, __raw_get<List<a>>(r, 16), __raw_get<Int64>(r, 24))
+    else __rawptr_to_list<a>(Stdlib.List.__vectorDropRoot(r, count, length), 4)
 
-// Leaves over the `count` words at `buffer`, each element retained, written as
-// owned tagged words to `level`.
-let __vectorLeaves<'a>(buffer: RawPtr, offset: Int64, count: Int64, level: RawPtr, index: Int64): Unit =
-    if index * 32 >= count then ()
-    else
-        let first = index * 32 in
-        let n = if count - first < 32 then count - first else 32 in
-        let leaf = __raw_alloc(272) in
-        let _ = __raw_write_word(leaf, 0, n) in
-        let _ = Stdlib.List.__vectorFillLeaf<a>(buffer, offset + first * 8, n, leaf, 0) in
-        let _ = __raw_write_word(leaf, 264, 1) in
-        let _ = __raw_slot_init<List<a>>(level, index * 8, __rawptr_to_list<a>(leaf, 6)) in
-        Stdlib.List.__vectorLeaves<a>(buffer, offset, count, level, index + 1)
-
-let __vectorFillLeaf<'a>(buffer: RawPtr, from: Int64, n: Int64, leaf: RawPtr, i: Int64): Unit =
-    if i >= n then ()
-    else
-        let _ = __raw_slot_init<a>(leaf, 8 + i * 8, __raw_get<a>(buffer, from + i * 8)) in
-        Stdlib.List.__vectorFillLeaf<a>(buffer, from, n, leaf, i + 1)
+// A new root over the same tree; retaining the tree is the same for any element type.
+let __vectorDropRoot(r: RawPtr, count: Int64, length: Int64): RawPtr =
+    let root = __raw_alloc(40) in
+    let _ = __raw_write_word(root, 0, __raw_get<Int64>(r, 0) + count) in
+    let _ = __raw_write_word(root, 8, length - count) in
+    let _ = __raw_slot_init<List<Int64>>(root, 16, __raw_get<List<Int64>>(r, 16)) in
+    let _ = __raw_write_word(root, 24, __raw_get<Int64>(r, 24)) in
+    let _ = __raw_write_word(root, 32, 1) in
+    root
 
 // Moves `count` owned tagged words from `level` into inner nodes, written back to the
-// front of `level`; ownership moves word by word, so nothing is retained.
-let __vectorNodes<'a>(level: RawPtr, count: Int64, index: Int64): Unit =
+// front of `level`; ownership moves word by word, so nothing is retained. The
+// builders below only move words, so one copy serves every element type.
+let __vectorNodes(level: RawPtr, count: Int64, index: Int64): Unit =
     if index * 32 >= count then ()
     else
         let first = index * 32 in
@@ -482,8 +468,8 @@ let __vectorNodes<'a>(level: RawPtr, count: Int64, index: Int64): Unit =
         let _ = __raw_write_word(node, 0, n) in
         let _ = Stdlib.List.__vectorMoveWords(level, first, n, node, 0) in
         let _ = __raw_write_word(node, 264, 1) in
-        let _ = __raw_slot_init<List<a>>(level, index * 8, __rawptr_to_list<a>(node, 5)) in
-        Stdlib.List.__vectorNodes<a>(level, count, index + 1)
+        let _ = __raw_slot_init<List<Int64>>(level, index * 8, __rawptr_to_list<Int64>(node, 5)) in
+        Stdlib.List.__vectorNodes(level, count, index + 1)
 
 let __vectorMoveWords(level: RawPtr, first: Int64, n: Int64, node: RawPtr, i: Int64): Unit =
     if i >= n then ()
@@ -491,7 +477,8 @@ let __vectorMoveWords(level: RawPtr, first: Int64, n: Int64, node: RawPtr, i: In
         let _ = __raw_write_word(node, 8 + i * 8, __raw_get<Int64>(level, (first + i) * 8)) in
         Stdlib.List.__vectorMoveWords(level, first, n, node, i + 1)
 
-let __vectorUp<'a>(level: RawPtr, count: Int64, shift: Int64, length: Int64): List<a> =
+// The root over `count` owned tagged words in `level`, untagged.
+let __vectorUp(level: RawPtr, count: Int64, shift: Int64, length: Int64): RawPtr =
     if count <= 1 then
         let root = __raw_alloc(40) in
         let _ = __raw_write_word(root, 0, 0) in
@@ -499,21 +486,20 @@ let __vectorUp<'a>(level: RawPtr, count: Int64, shift: Int64, length: Int64): Li
         let _ = __raw_write_word(root, 16, __raw_get<Int64>(level, 0)) in
         let _ = __raw_write_word(root, 24, shift) in
         let _ = __raw_write_word(root, 32, 1) in
-        __rawptr_to_list<a>(root, 4)
+        root
     else
-        let _ = Stdlib.List.__vectorNodes<a>(level, count, 0) in
-        Stdlib.List.__vectorUp<a>(level, (count + 31) / 32, shift + 5, length)
+        let _ = Stdlib.List.__vectorNodes(level, count, 0) in
+        Stdlib.List.__vectorUp(level, (count + 31) / 32, shift + 5, length)
 
 // A vector of the `count` words from byte `offset` of `buffer` (borrowed elements; each is retained).
 let __vectorFromBuffer<'a>(buffer: RawPtr, offset: Int64, count: Int64): List<a> =
-    if count == 0 then __list_empty<a>()
-    else
-        let leaves = (count + 31) / 32 in
-        let level = __raw_alloc(leaves * 8) in
-        let _ = Stdlib.List.__vectorLeaves<a>(buffer, offset, count, level, 0) in
-        let result = Stdlib.List.__vectorUp<a>(level, leaves, 0, count) in
-        let _ = __raw_free_sized(level, leaves * 8) in
-        result
+    let bytes = count * 8 in
+    let owned = __raw_alloc(bytes) in
+    let _ = Stdlib.List.__copyWords(buffer, offset, offset + bytes, owned, 0) in
+    let _ = Stdlib.List.__retainWords<a>(owned, 0, bytes) in
+    let result = Stdlib.List.__vectorFromOwnedBuffer<a>(owned, count) in
+    let _ = __raw_free_sized(owned, bytes) in
+    result
 
 // The `count` words from byte `offset` of `buffer` as a list (borrowed elements):
 // a vector past 32, else pushed digits.
@@ -525,11 +511,29 @@ let __pushWords<'a>(buffer: RawPtr, offset: Int64, end_: Int64, acc: List<a>): L
     if end_ <= offset then acc
     else Stdlib.List.__pushWords<a>(buffer, offset, end_ - 8, Stdlib.List.__push<a>(acc, __raw_get<a>(buffer, end_ - 8)))
 
-// Words of a vector's elements, in order, from `offset` on.
-let __vectorFillWords<'a>(root: List<a>, buffer: RawPtr, offset: Int64): Int64 =
-    let r = __list_to_rawptr<a>(root) in
-    let start = __raw_get<Int64>(r, 0) in
-    Stdlib.List.__vectorCopyLeaves(__list_to_rawptr<a>(__raw_get<List<a>>(r, 16)), __raw_get<Int64>(r, 24), start, start + __raw_get<Int64>(r, 8), buffer, offset)
+// Words of any list's elements, in order, from `offset` on; gives the next offset.
+// Only words move, so one copy (over List<Int64>) serves every element type.
+let __fillWords<'a>(list: List<a>, buffer: RawPtr, offset: Int64): Int64 =
+    Stdlib.List.__fillWordsOf(__list_get_tag<a>(list), __list_to_rawptr<a>(list), buffer, offset)
+
+// The list whose tag is `tag` and whose untagged pointer is `node`.
+let __fillWordsOf(tag: Int64, node: RawPtr, buffer: RawPtr, offset: Int64): Int64 =
+    if tag == 0 then offset
+    else if tag == 4 then
+        let start = __raw_get<Int64>(node, 0) in
+        Stdlib.List.__vectorCopyLeaves(__list_to_rawptr<Int64>(__raw_get<List<Int64>>(node, 16)), __raw_get<Int64>(node, 24), start, start + __raw_get<Int64>(node, 8), buffer, offset)
+    else
+        let next = Stdlib.List.__fillTreeWords(__list_to_rawptr<Int64>(__raw_get<List<Int64>>(node, 16)), __raw_get<Int64>(node, 0), buffer, offset) in
+        let rest = __raw_get<List<Int64>>(node, 24) in
+        Stdlib.List.__fillWordsOf(__list_get_tag<Int64>(rest), __list_to_rawptr<Int64>(rest), buffer, next)
+
+let __fillTreeWords(node: RawPtr, weight: Int64, buffer: RawPtr, offset: Int64): Int64 =
+    let _ = __raw_write_word(buffer, offset, __raw_get<Int64>(node, 0)) in
+    if weight == 1 then offset + 8
+    else
+        let childWeight = (weight - 1) / 2 in
+        let next = Stdlib.List.__fillTreeWords(__list_to_rawptr<Int64>(__raw_get<List<Int64>>(node, 8)), childWeight, buffer, offset + 8) in
+        Stdlib.List.__fillTreeWords(__list_to_rawptr<Int64>(__raw_get<List<Int64>>(node, 16)), childWeight, buffer, next)
 
 // Slots `slot` to `end_` of a vector tree, a leaf at a time; gives the next offset.
 let __vectorCopyLeaves(tree: RawPtr, shift: Int64, slot: Int64, end_: Int64, buffer: RawPtr, offset: Int64): Int64 =
@@ -554,45 +558,12 @@ let __retainWords<'a>(buffer: RawPtr, offset: Int64, end_: Int64): Unit =
         let _ = __raw_slot_init<a>(buffer, offset, __raw_get<a>(buffer, offset)) in
         Stdlib.List.__retainWords<a>(buffer, offset + 8, end_)
 
-// Words of any list's elements, in order, from `offset` on; gives the next offset.
-let __fillWords<'a>(list: List<a>, buffer: RawPtr, offset: Int64): Int64 =
-    if __list_is_null<a>(list) then offset
-    else if __list_get_tag<a>(list) == 4 then Stdlib.List.__vectorFillWords<a>(list, buffer, offset)
-    else
-        let digit = __list_to_rawptr<a>(list) in
-        let next = Stdlib.List.__fillTreeWords<a>(__raw_get<List<a>>(digit, 16), __raw_get<Int64>(digit, 0), buffer, offset) in
-        Stdlib.List.__fillWords<a>(__raw_get<List<a>>(digit, 24), buffer, next)
-
-let __fillTreeWords<'a>(tree: List<a>, weight: Int64, buffer: RawPtr, offset: Int64): Int64 =
-    let node = __list_to_rawptr<a>(tree) in
-    let _ = __raw_write_word(buffer, offset, __raw_get<Int64>(node, 0)) in
-    if weight == 1 then offset + 8
-    else
-        let childWeight = (weight - 1) / 2 in
-        let next = Stdlib.List.__fillTreeWords<a>(__raw_get<List<a>>(node, 8), childWeight, buffer, offset + 8) in
-        Stdlib.List.__fillTreeWords<a>(__raw_get<List<a>>(node, 16), childWeight, buffer, next)
-
-// Like __fillWords, each element retained as it is read, so the buffer owns its
-// words and nothing depends on the list staying alive.
+// Like __fillWords, each element retained, so the buffer owns its words and
+// nothing depends on the list staying alive.
 let __fillOwnedWords<'a>(list: List<a>, buffer: RawPtr, offset: Int64): Int64 =
-    if __list_is_null<a>(list) then offset
-    else if __list_get_tag<a>(list) == 4 then
-        let next = Stdlib.List.__vectorFillWords<a>(list, buffer, offset) in
-        let _ = Stdlib.List.__retainWords<a>(buffer, offset, next) in
-        next
-    else
-        let digit = __list_to_rawptr<a>(list) in
-        let next = Stdlib.List.__fillOwnedTreeWords<a>(__raw_get<List<a>>(digit, 16), __raw_get<Int64>(digit, 0), buffer, offset) in
-        Stdlib.List.__fillOwnedWords<a>(__raw_get<List<a>>(digit, 24), buffer, next)
-
-let __fillOwnedTreeWords<'a>(tree: List<a>, weight: Int64, buffer: RawPtr, offset: Int64): Int64 =
-    let node = __list_to_rawptr<a>(tree) in
-    let _ = __raw_slot_init<a>(buffer, offset, __raw_get<a>(node, 0)) in
-    if weight == 1 then offset + 8
-    else
-        let childWeight = (weight - 1) / 2 in
-        let next = Stdlib.List.__fillOwnedTreeWords<a>(__raw_get<List<a>>(node, 8), childWeight, buffer, offset + 8) in
-        Stdlib.List.__fillOwnedTreeWords<a>(__raw_get<List<a>>(node, 16), childWeight, buffer, next)
+    let next = Stdlib.List.__fillWords<a>(list, buffer, offset) in
+    let _ = Stdlib.List.__retainWords<a>(buffer, offset, next) in
+    next
 
 // Path copy: new nodes down to the slot, the rest shared.
 let __vectorTreeSet<'a>(tree: List<a>, shift: Int64, slot: Int64, replacement: a): List<a> =
@@ -800,15 +771,17 @@ let __mapWords<'a, 'b>(buffer: RawPtr, fn: a -> b, offset: Int64, end_: Int64): 
 // Like __vectorFromBuffer, for words the buffer owns: they move into the leaves.
 let __vectorFromOwnedBuffer<'a>(buffer: RawPtr, count: Int64): List<a> =
     if count == 0 then __list_empty<a>()
-    else
-        let leaves = (count + 31) / 32 in
-        let level = __raw_alloc(leaves * 8) in
-        let _ = Stdlib.List.__vectorOwnedLeaves<a>(buffer, count, level, 0) in
-        let result = Stdlib.List.__vectorUp<a>(level, leaves, 0, count) in
-        let _ = __raw_free_sized(level, leaves * 8) in
-        result
+    else __rawptr_to_list<a>(Stdlib.List.__vectorRootOfWords(buffer, count), 4)
 
-let __vectorOwnedLeaves<'a>(buffer: RawPtr, count: Int64, level: RawPtr, index: Int64): Unit =
+let __vectorRootOfWords(buffer: RawPtr, count: Int64): RawPtr =
+    let leaves = (count + 31) / 32 in
+    let level = __raw_alloc(leaves * 8) in
+    let _ = Stdlib.List.__vectorOwnedLeaves(buffer, count, level, 0) in
+    let root = Stdlib.List.__vectorUp(level, leaves, 0, count) in
+    let _ = __raw_free_sized(level, leaves * 8) in
+    root
+
+let __vectorOwnedLeaves(buffer: RawPtr, count: Int64, level: RawPtr, index: Int64): Unit =
     if index * 32 >= count then ()
     else
         let first = index * 32 in
@@ -817,8 +790,8 @@ let __vectorOwnedLeaves<'a>(buffer: RawPtr, count: Int64, level: RawPtr, index: 
         let _ = __raw_write_word(leaf, 0, n) in
         let _ = Stdlib.List.__vectorMoveWords(buffer, first, n, leaf, 0) in
         let _ = __raw_write_word(leaf, 264, 1) in
-        let _ = __raw_slot_init<List<a>>(level, index * 8, __rawptr_to_list<a>(leaf, 6)) in
-        Stdlib.List.__vectorOwnedLeaves<a>(buffer, count, level, index + 1)
+        let _ = __raw_slot_init<List<Int64>>(level, index * 8, __rawptr_to_list<Int64>(leaf, 6)) in
+        Stdlib.List.__vectorOwnedLeaves(buffer, count, level, index + 1)
 
 // Pushes slots `slot` to `end_` of a vector tree onto `acc`, first first, so
 // acc ends reversed. `leaf` holds `slot`.
