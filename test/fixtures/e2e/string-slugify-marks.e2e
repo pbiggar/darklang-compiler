@@ -1,0 +1,4 @@
+// string-slugify-marks.e2e - slugify drops combining marks one at a time, keeping the letters under them.
+
+Stdlib.String.slugify "Z̤͔ͧ̑̓ä͖̭̈̇lͮ̒ͫǧ̗͚̚o̙̔ͮ̇͐̇" = "zlo"
+Stdlib.String.slugify "Crème brûlée" = "crme-brle"

@@ -1,0 +1,11 @@
+// regex-units.e2e - Regex walks UTF-16 units, as the interpreter's engine does.
+
+Stdlib.Regex.findAll "a😀b" "." = Error Stdlib.Regex.RegexError.InvalidUnicodeMatch
+Stdlib.Regex.replaceAll "😀" "[^a]" "x" = Error Stdlib.Regex.RegexError.InvalidUnicodeMatch
+Stdlib.Regex.findAll "a😀b" ".+" = Ok ["a😀b"]
+Stdlib.Regex.findAll "a😀b" "" = Ok ["", "", "", ""]
+Stdlib.Regex.split "a😀b" "" = Ok ["", "a", "😀", "b", ""]
+Stdlib.Regex.findAllMatches "a\r\nb" (Stdlib.Regex.ofPattern "\n") |> Stdlib.Result.map (fun ms -> Stdlib.List.map ms (fun m -> (m.text, m.range.start, m.range.end, m.codepointRange.start, m.codepointRange.end))) = Ok [("\n", 1L, 2L, 2L, 3L)]
+Stdlib.Regex.findAllMatches "😀🇫🇷 ab" (Stdlib.Regex.ofPattern "ab") |> Stdlib.Result.map (fun ms -> Stdlib.List.map ms (fun m -> (m.range.start, m.codepointRange.start, m.codepointRange.end))) = Ok [(3L, 4L, 6L)]
+Stdlib.Regex.findAll "x😀y" "😀" = Ok ["😀"]
+Stdlib.Regex.findAll "é" "e" = Ok []
