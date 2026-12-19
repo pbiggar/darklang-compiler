@@ -3100,10 +3100,8 @@ packages/darklang/stdlib/hostAwait.dark	Darklang.Stdlib.Host.Awaited	blocked: up
 packages/darklang/stdlib/hostAwait.dark	Darklang.Stdlib.Host.begin	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Host.begin: Unknown function or value 'currentWatch'"
 packages/darklang/stdlib/hostAwait.dark	Darklang.Stdlib.Host.await	blocked: upstream-dependency diagnostic="Unknown type 'Event'"
 packages/darklang/stdlib/hostAwait.dark	Darklang.Stdlib.Host.wait	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Host.wait: Unknown type 'Event'"
-packages/darklang/stdlib/http.dark	Darklang.Stdlib.Http.parseQueryString	replace: packages/darklang/stdlib/http.dark#Darklang.Stdlib.Http.parseQueryString reason=perf
 packages/darklang/stdlib/http.dark	Darklang.Stdlib.Http.parseHeaders	replace: packages/darklang/stdlib/http.dark#Darklang.Stdlib.Http.parseHeaders reason=perf
 packages/darklang/stdlib/http.dark	Darklang.Stdlib.Http.urlDecode	replace: packages/darklang/stdlib/http.dark#Darklang.Stdlib.Http.urlDecode reason=perf
-packages/darklang/stdlib/http.dark	Darklang.Stdlib.Http.Request.queryParams	replace: packages/darklang/stdlib/http/request.dark#Darklang.Stdlib.Http.Request.queryParams reason=perf
 packages/darklang/stdlib/http.dark	Darklang.Stdlib.Http.Request.formParam	blocked: compiler-gap diagnostic="Darklang.Stdlib.Http.Request.formParam: Unknown function or value 'formParams'"
 packages/darklang/stdlib/httpclient.dark	Darklang.Stdlib.HttpClient.toString	replace: packages/darklang/stdlib/httpclient.dark#Darklang.Stdlib.HttpClient.toString reason=compiler-gap
 packages/darklang/stdlib/httpclient.dark	Darklang.Stdlib.HttpClient.Exchange.streamed	blocked: compiler-gap diagnostic="Darklang.Stdlib.HttpClient.Exchange.streamed: Field access requires a record value"

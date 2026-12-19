@@ -1,0 +1,4 @@
+// Query strings stop at the fragment and skip empty fields.
+Stdlib.Http.parseQueryString "https://x?a=1#top" == Stdlib.Dict.fromEntries [ ("a", "1") ] = true
+Stdlib.Http.Request.queryParams (Stdlib.Http.Request.make "GET" "/s?a=1&&b" [] Stdlib.Bytes.empty) = [ ("a", "1"), ("b", "") ]
+Stdlib.Http.Request.queryParams (Stdlib.Http.Request.make "GET" "/s?&" [] Stdlib.Bytes.empty) = []

@@ -34,8 +34,8 @@ Stdlib.Http.parseQueryString "https://x?q=List+map&word=%C3%A9&bad=%GG&trailing=
 Stdlib.Http.parseHeaders " A : one\r\nmalformed\r\nA: two:three\r\n : blank-name " = Stdlib.Dict.fromListOverwritingDuplicates ([("A", "two:three"), ("", "blank-name")])
 
 // Request accessors decode query fields and split on the first equals sign.
-let req = Stdlib.Http.Request { method = "GET", url = "https://x", headers = [], body = Stdlib.Blob.empty } in Stdlib.Http.Request.queryParams req = [("", "")]
-let req = Stdlib.Http.Request { method = "GET", url = "https://x?", headers = [], body = Stdlib.Blob.empty } in Stdlib.Http.Request.queryParams req = [("", "")]
+let req = Stdlib.Http.Request { method = "GET", url = "https://x", headers = [], body = Stdlib.Blob.empty } in Stdlib.Http.Request.queryParams req = []
+let req = Stdlib.Http.Request { method = "GET", url = "https://x?", headers = [], body = Stdlib.Blob.empty } in Stdlib.Http.Request.queryParams req = []
 let req = Stdlib.Http.Request { method = "GET", url = "https://x?a=1&a=2&bad=a=b&bare", headers = [], body = Stdlib.Blob.empty } in Stdlib.Http.Request.queryParams req = [("a", "1"), ("a", "2"), ("bad", "a=b"), ("bare", "")]
 let req = Stdlib.Http.Request { method = "GET", url = "https://x?a=1&a=2", headers = [], body = Stdlib.Blob.empty } in Stdlib.Http.Request.queryParam req "a" = Some "1,2"
 let req = Stdlib.Http.Request { method = "GET", url = "https://x?term=two+words&key=%C3%A9&eq=a=b", headers = [], body = Stdlib.Blob.empty } in Stdlib.Http.Request.queryParams req = [("term", "two words"), ("key", "é"), ("eq", "a=b")]
