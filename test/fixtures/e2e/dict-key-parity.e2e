@@ -5,9 +5,9 @@ type ParitySum = | ParitySum of number: Float * label: String
 let nanValue () : Float = Stdlib.Float64.sqrt -1.0
 let n = nanValue () in Dict { 1L: n } == Dict { 1L: n } = false
 let n = nanValue () in Dict { 1L: [n] } == Dict { 1L: [n] } = false
-let n = nanValue () in Dict { n: "value" } = exit=1 stderr="Uncaught exception: Cannot use NaN as a dict key. NaN is not equal to itself, so a key holding it could never be found.\n"
-let n = nanValue () in Stdlib.Dict.get (Dict { [1.0]: "list" }) [1.0, n] = exit=1 stderr="Uncaught exception: Cannot use [1.0, NaN] as a dict key. NaN is not equal to itself, so a key holding it could never be found.\n"
-let n = nanValue () in Stdlib.Dict.set (Dict { (1L, 0.0): "tuple" }) (1L, n) "nan" = exit=1 stderr="Uncaught exception: Cannot use (1, NaN) as a dict key. NaN is not equal to itself, so a key holding it could never be found.\n"
+let n = nanValue () in Dict { n: "value" } = exit=1 stderr="Cannot use NaN as a dict key. NaN is not equal to itself, so a key holding it could never be found.\n"
+let n = nanValue () in Stdlib.Dict.get (Dict { [1.0]: "list" }) [1.0, n] = exit=1 stderr="Cannot use [1.0, NaN] as a dict key. NaN is not equal to itself, so a key holding it could never be found.\n"
+let n = nanValue () in Stdlib.Dict.set (Dict { (1L, 0.0): "tuple" }) (1L, n) "nan" = exit=1 stderr="Cannot use (1, NaN) as a dict key. NaN is not equal to itself, so a key holding it could never be found.\n"
 let n = nanValue () in Stdlib.Dict.set (Dict { }) (ParityKey { number = n, label = "key" }) "record" = error="as a dict key. NaN is not equal to itself, so a key holding it could never be found."
 let n = nanValue () in Stdlib.Dict.member (Dict { ParitySum (1.0, "key"): "sum" }) (ParitySum (n, "key")) = error="as a dict key. NaN is not equal to itself, so a key holding it could never be found."
 let n = nanValue () in Stdlib.Dict.remove (Dict { Some 1.0: "option" }) (Some n) = error="as a dict key. NaN is not equal to itself, so a key holding it could never be found."

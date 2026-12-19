@@ -5,4 +5,4 @@
 Stdlib.Int32.__digitToString 0l = "0"
 Stdlib.Int32.__digitToString 5l = "5"
 Stdlib.Int32.__digitToString 9l = "9"
-Stdlib.Int32.__digitToString 10l = error="Uncaught exception: Stdlib.Int32.__digitToString expected a digit from 0 to 9"
+Stdlib.Int32.__digitToString 10l = error="Stdlib.Int32.__digitToString expected a digit from 0 to 9"

@@ -14,7 +14,7 @@
 
 // Values run left-to-right and failure prevents the continuation.
 (let (_, _) = (Builtin.crash "first", Builtin.crash "second")
- 0L) = error="Uncaught exception: first"
+ 0L) = error="first"
 (let (a, b) = (1L, 2L, 3L)
  Builtin.crash "continuation") = compileerror="Tuple pattern does not match the value type"
 

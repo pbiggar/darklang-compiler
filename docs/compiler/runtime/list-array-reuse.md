@@ -178,7 +178,7 @@ Repeat evaluates count and value once, in source order, even for nonpositive
 counts. Negative arbitrary-precision counts normalize to zero before narrowing.
 The checked constructor rejects counts above `(Int64.MaxValue - 40) / 8`
 before conversion or multiplication. That rejection uses the stdlib fatal-error
-mechanism (`Uncaught exception: Out of heap memory`); an OS allocation failure
+mechanism (`Out of heap memory`); an OS allocation failure
 uses the native allocator's fatal path.
 
 `allocationBudget` reports exact region allocation counts/requested bytes, copies,

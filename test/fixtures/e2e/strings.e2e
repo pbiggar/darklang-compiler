@@ -58,7 +58,7 @@ Stdlib.String.byteLength "aéz" = 4L
 Stdlib.String.byteSlice "aéz" 1L 3L = "é"
 Stdlib.String.byteRangesEqual "xxneedle" 2L "needlezz" 0L 6L = true
 Stdlib.String.byteIndexOfFrom "abcabc" "bc" 3L = Some 4L
-Stdlib.String.byteSlice "é" 1L 2L = exit=1 stderr="Uncaught exception: String byte index is not a UTF-8 scalar boundary"
+Stdlib.String.byteSlice "é" 1L 2L = exit=1 stderr="String byte index is not a UTF-8 scalar boundary"
 
 // Chained concatenation (left associative)
 "a" + "b" + "c" = "abc"

@@ -1,6 +1,9 @@
-// Public runtime failure and rejection of interpreter test infrastructure.
-Builtin.crash "literal failure" = error="Uncaught exception: literal failure"
-let message = Stdlib.String.append "dynamic " "failure" in Builtin.crash message = error="Uncaught exception: dynamic failure"
-(if true then Builtin.crash "branch failure" else 7L) = error="Uncaught exception: branch failure"
-let fail (message: String) = Builtin.crash message in fail "local failure" = error="Uncaught exception: local failure"
+// Builtin.crash prints its message as is, like the interpreter's own failures;
+// Test.raiseRuntimeError prints it as an uncaught exception. The retired
+// interpreter test builtin is rejected.
+Builtin.crash "literal failure" = exit=1 stderr="literal failure"
+1L + Stdlib.Test.raiseRuntimeError "raised" = exit=1 stderr="Uncaught exception: raised"
+let message = Stdlib.String.append "dynamic " "failure" in Builtin.crash message = error="dynamic failure"
+(if true then Builtin.crash "branch failure" else 7L) = error="branch failure"
+let fail (message: String) = Builtin.crash message in fail "local failure" = error="local failure"
 Builtin.testRuntimeError "retired builtin" = compileerror="Unknown function or value 'Builtin.testRuntimeError'"

@@ -2,7 +2,7 @@
 module Darklang.Stdlib.Test
 
 let raiseRuntimeError<'a>(message: String): 'a =
-  Builtin.crash(message)
+  Builtin.crash(Stdlib.String.append("Uncaught exception: ", message))
 
 let __renderValue<'a>(value: 'a): String =
   Builtin.crash("Assertion value renderer was not specialized")

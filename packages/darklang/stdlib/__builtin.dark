@@ -140,7 +140,7 @@ let cryptoConstantTimeEquals(presented: String, expected: String): Bool =
     else Builtin.__differingBits(presented, expected, 0, length, 0) == 0
 
 // The uncaught error an imported package test raises on purpose.
-let pmTestRaiseRuntimeError<'a>(message: String): 'a = Builtin.crash(message)
+let pmTestRaiseRuntimeError<'a>(message: String): 'a = Stdlib.Test.raiseRuntimeError(message)
 
 let __overflowed(result: Stdlib.Option.Option<Decimal>): Stdlib.Result.Result<Decimal, Stdlib.Math.Overflow> =
     match result with
