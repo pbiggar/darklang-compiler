@@ -387,14 +387,37 @@ let __dedup<'a>(remaining: List<a>, seen: List<a>, result: List<a>): List<a> =
         else Stdlib.List.__dedup(tail, Stdlib.List.push(seen, head), Stdlib.List.push(result, head))
 
 // Fold left (reduce) over a list - O(n)
+// Walks the list in place: each digit's tree value, left, right, and a vector
+// a leaf at a time, so folding splits nothing and allocates nothing.
 let __fold<'a, 'b>(list: List<a>, init: b, fn: b -> a -> b): b =
-    if Stdlib.List.__isEmpty<a>(list) then init
+    if __list_is_null<a>(list) then init
+    else if __list_get_tag<a>(list) == 4 then
+        let root = __list_to_rawptr<a>(list) in
+        let start = __raw_get<Int64>(root, 0) in
+        let tree = __list_to_rawptr<a>(__raw_get<List<a>>(root, 16)) in
+        let shift = __raw_get<Int64>(root, 24) in
+        Stdlib.List.__vectorFoldFrom<a, b>(tree, shift, Stdlib.List.__vectorLeafAt(tree, shift, start), start, start + __raw_get<Int64>(root, 8), init, fn)
     else
-        match Stdlib.List.__head<a>(list) with
-        | None -> init
-        | Some(h) ->
-            let newInit = fn(init, h) in
-            Stdlib.List.__fold<a, b>(Stdlib.List.__tail<a>(list), newInit, fn)
+        let digit = __list_to_rawptr<a>(list) in
+        let acc = Stdlib.List.__foldTree<a, b>(__raw_get<List<a>>(digit, 16), __raw_get<Int64>(digit, 0), init, fn) in
+        Stdlib.List.__fold<a, b>(__raw_get<List<a>>(digit, 24), acc, fn)
+
+let __foldTree<'a, 'b>(tree: List<a>, weight: Int64, acc: b, fn: b -> a -> b): b =
+    let node = __list_to_rawptr<a>(tree) in
+    let withValue = fn(acc, __raw_get<a>(node, 0)) in
+    if weight == 1 then withValue
+    else
+        let childWeight = (weight - 1) / 2 in
+        let withLeft = Stdlib.List.__foldTree<a, b>(__raw_get<List<a>>(node, 8), childWeight, withValue, fn) in
+        Stdlib.List.__foldTree<a, b>(__raw_get<List<a>>(node, 16), childWeight, withLeft, fn)
+
+// `leaf` holds `slot`; the next leaf is looked up when a slot starts one.
+let __vectorFoldFrom<'a, 'b>(tree: RawPtr, shift: Int64, leaf: RawPtr, slot: Int64, end_: Int64, acc: b, fn: b -> a -> b): b =
+    if slot >= end_ then acc
+    else
+        let lane = Stdlib.Int64.bitwiseAnd(slot, 31) in
+        let current = if lane == 0 then Stdlib.List.__vectorLeafAt(tree, shift, slot) else leaf in
+        Stdlib.List.__vectorFoldFrom<a, b>(tree, shift, current, slot + 1, end_, fn(acc, __raw_get<a>(current, 8 + lane * 8)), fn)
 
 
 // Internal: get head without option wrapper (caller must ensure non-empty)
