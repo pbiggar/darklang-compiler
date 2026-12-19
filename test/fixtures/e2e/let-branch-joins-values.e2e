@@ -1,4 +1,5 @@
-// A run of `let`s of a `match`, or of an `if` that builds an Option, a tuple or a record, joins
+// A run of `let`s of a `match`, or of an `if` that builds an Option, a tuple, a record, an Int,
+// a Float, a list or a function, joins
 // before the rest of the function, as does an `else if` chain whose `&&` conditions call a
 // function that matches. Copying the rest into each branch doubled it per `let` or `&&`.
 type JoinPair = { low: Int64, high: Int64 }
@@ -100,6 +101,88 @@ let joinPick (xs: List<Int64>) (n: Int64) : Int64 =
   else if joinAt xs n == 11L && joinAt xs (n + 1L) == 12L && n < 61L then 11L
   else 99L
 
+let joinInts (n: Int) : Int =
+  let i1 = if n == 1z then n + 1z else 0z
+  let i2 = if n == 2z then n + 1z else 0z
+  let i3 = if n == 3z then n + 1z else 0z
+  let i4 = if n == 4z then n + 1z else 0z
+  let i5 = if n == 5z then n + 1z else 0z
+  let i6 = if n == 6z then n + 1z else 0z
+  let i7 = if n == 7z then n + 1z else 0z
+  let i8 = if n == 8z then n + 1z else 0z
+  let i9 = if n == 9z then n + 1z else 0z
+  let i10 = if n == 10z then n + 1z else 0z
+  let i11 = if n == 11z then n + 1z else 0z
+  let i12 = if n == 12z then n + 1z else 0z
+  let i13 = if n == 13z then n + 1z else 0z
+  let i14 = if n == 14z then n + 1z else 0z
+  let i15 = if n == 15z then n + 1z else 0z
+  let i16 = if n == 16z then n + 1z else 0z
+  i1 + i2 + i3 + i4 + i5 + i6 + i7 + i8 + i9 + i10 + i11 + i12 + i13 + i14 + i15 + i16
+
+let joinFloats (n: Float) : Float =
+  let f1 = if n == 1.0 then n * 2.0 else 1.0
+  let f2 = if n == 2.0 then n * 2.0 else 1.0
+  let f3 = if n == 3.0 then n * 2.0 else 1.0
+  let f4 = if n == 4.0 then n * 2.0 else 1.0
+  let f5 = if n == 5.0 then n * 2.0 else 1.0
+  let f6 = if n == 6.0 then n * 2.0 else 1.0
+  let f7 = if n == 7.0 then n * 2.0 else 1.0
+  let f8 = if n == 8.0 then n * 2.0 else 1.0
+  let f9 = if n == 9.0 then n * 2.0 else 1.0
+  let f10 = if n == 10.0 then n * 2.0 else 1.0
+  let f11 = if n == 11.0 then n * 2.0 else 1.0
+  let f12 = if n == 12.0 then n * 2.0 else 1.0
+  let f13 = if n == 13.0 then n * 2.0 else 1.0
+  let f14 = if n == 14.0 then n * 2.0 else 1.0
+  let f15 = if n == 15.0 then n * 2.0 else 1.0
+  let f16 = if n == 16.0 then n * 2.0 else 1.0
+  f1 + f2 + f3 + f4 + f5 + f6 + f7 + f8 + f9 + f10 + f11 + f12 + f13 + f14 + f15 + f16
+
+let joinHead (xs: List<Int64>) : Int64 =
+  match xs with
+  | x :: _ -> x
+  | [] -> 0L
+
+let joinLists (n: Int64) : Int64 =
+  let l1 = if n == 1L then [0L, n] else [1L]
+  let l2 = if n == 2L then [0L, n] else [2L]
+  let l3 = if n == 3L then [0L, n] else [3L]
+  let l4 = if n == 4L then [0L, n] else [4L]
+  let l5 = if n == 5L then [0L, n] else [5L]
+  let l6 = if n == 6L then [0L, n] else [6L]
+  let l7 = if n == 7L then [0L, n] else [7L]
+  let l8 = if n == 8L then [0L, n] else [8L]
+  let l9 = if n == 9L then [0L, n] else [9L]
+  let l10 = if n == 10L then [0L, n] else [10L]
+  let l11 = if n == 11L then [0L, n] else [11L]
+  let l12 = if n == 12L then [0L, n] else [12L]
+  let l13 = if n == 13L then [0L, n] else [13L]
+  let l14 = if n == 14L then [0L, n] else [14L]
+  let l15 = if n == 15L then [0L, n] else [15L]
+  let l16 = if n == 16L then [0L, n] else [16L]
+  joinHead l1 + joinHead l2 + joinHead l3 + joinHead l4 + joinHead l5 + joinHead l6 + joinHead l7 + joinHead l8 + joinHead l9 + joinHead l10 + joinHead l11 + joinHead l12 + joinHead l13 + joinHead l14 + joinHead l15 + joinHead l16
+
+let joinFunctions (n: Int64) : Int64 =
+  let g1 = if n == 1L then (fun x -> x + n) else (fun x -> x)
+  let g2 = if n == 2L then (fun x -> x + n) else (fun x -> x)
+  let g3 = if n == 3L then (fun x -> x + n) else (fun x -> x)
+  let g4 = if n == 4L then (fun x -> x + n) else (fun x -> x)
+  let g5 = if n == 5L then (fun x -> x + n) else (fun x -> x)
+  let g6 = if n == 6L then (fun x -> x + n) else (fun x -> x)
+  let g7 = if n == 7L then (fun x -> x + n) else (fun x -> x)
+  let g8 = if n == 8L then (fun x -> x + n) else (fun x -> x)
+  let g9 = if n == 9L then (fun x -> x + n) else (fun x -> x)
+  let g10 = if n == 10L then (fun x -> x + n) else (fun x -> x)
+  let g11 = if n == 11L then (fun x -> x + n) else (fun x -> x)
+  let g12 = if n == 12L then (fun x -> x + n) else (fun x -> x)
+  let g13 = if n == 13L then (fun x -> x + n) else (fun x -> x)
+  let g14 = if n == 14L then (fun x -> x + n) else (fun x -> x)
+  let g15 = if n == 15L then (fun x -> x + n) else (fun x -> x)
+  let g16 = if n == 16L then (fun x -> x + n) else (fun x -> x)
+  g1 1L + g2 1L + g3 1L + g4 1L + g5 1L + g6 1L + g7 1L + g8 1L + g9 1L + g10 1L + g11 1L + g12 1L + g13 1L + g14 1L + g15 1L + g16 1L
+
+
 joinMatches 0L = 0L
 joinMatches 3L = 46L
 joinOptions 0L = 0L
@@ -110,3 +193,11 @@ joinRecords 0L = 0L
 joinRecords 3L = 46L
 joinPick [1L, 2L, 3L] 0L = 1L
 joinPick [1L, 2L, 3L] 5L = 99L
+joinInts 0z = 0z
+joinInts 3z = 4z
+Stdlib.Float64.toInt (joinFloats 0.0) = 16z
+Stdlib.Float64.toInt (joinFloats 3.0) = 21z
+joinLists 0L = 136L
+joinLists 3L = 133L
+joinFunctions 0L = 16L
+joinFunctions 3L = 19L
