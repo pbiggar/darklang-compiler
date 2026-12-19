@@ -1,0 +1,5 @@
+// readKey reads the pending bytes first and hands back what is left.
+(let (k, rest) = Stdlib.Cli.Stdin.readKey (Stdlib.Cli.Stdin.Input.Pending { bytes = [ 97L ], held = false }) in (Stdlib.Cli.Stdin.KeyRead.toString k, k.keyChar, rest.bytes)) = ("A", "a", [])
+(let (k, rest) = Stdlib.Cli.Stdin.readKey (Stdlib.Cli.Stdin.Input.Pending { bytes = [ 27L, 91L, 65L ], held = false }) in (Stdlib.Cli.Stdin.KeyRead.toString k, rest.bytes)) = ("UpArrow", [])
+// typed text takes the keys after it into one read, and an arrow adds no text
+(let (k, rest) = Stdlib.Cli.Stdin.readKey (Stdlib.Cli.Stdin.Input.Pending { bytes = [ 97L, 27L, 91L, 65L ], held = false }) in (Stdlib.Cli.Stdin.KeyRead.toString k, k.keyChar, rest.bytes)) = ("A", "a", [])
