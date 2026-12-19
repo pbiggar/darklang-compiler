@@ -85,8 +85,11 @@ through the annotations in those definitions; no fixture-only assertion adapter 
 
 Per-test compiler annotations are supported in both fixture formats. See the
 [upstream import](../porting/upstream-import.md) for reason tags, expected-failure
-semantics and declaration selection. An unexpected pass or unrelated failure
-fails the suite; expected failures are not batched with passing assertions.
+semantics and declaration selection. In fixtures, an unexpected pass or
+unrelated failure fails the suite; expected failures are not batched with
+passing assertions. A failing imported upstream test doesn't fail the suite:
+its result goes to `TestResults/upstream-tests.json`, and CI fails a PR only
+for imported tests that passed on main.
 
 ## Syntax fixtures
 

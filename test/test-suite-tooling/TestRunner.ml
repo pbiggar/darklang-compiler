@@ -56,6 +56,12 @@ let textLength text = Array.length (Text.scalars text)
 let substring text start count =
   Text.ofScalars (Array.sub (Text.scalars text) start count)
 
+(* Imported upstream tests don't fail the run: their results go to
+   TestResults/upstream-tests*.json and CI fails only on ones that passed on main. *)
+let isImportedTest (test : E.e2eTest) =
+  Text.contains test.E.sourceFile "upstream/packages/"
+  || Text.contains test.E.sourceFile "upstream/backend/testfiles/execution/"
+
 let truncateName maximum retained text =
   if textLength text > maximum then substring text 0 retained ^ "..." else text
 
@@ -129,7 +135,8 @@ let printHelp () =
        summary";
       "  --e2e-batch-size=N  Compile up to N compatible E2E checks together \
        (default/max 8192; 1 disables)";
-      "  --target=TARGET     Validate host (default), linux-x86_64 or linux-arm64";
+      "  --target=TARGET     Validate host (default), linux-x86_64 or \
+       linux-arm64";
       "  --shard=K/N         Run the K-th of N disjoint slices of the tests";
       "  --timings-json=PATH  Write machine-readable timing data to PATH";
       "  --results-json=PATH  Write individual E2E outcomes for ledger updates";
@@ -671,7 +678,8 @@ let runTestsWithProgressReporter completedTestReporter args =
     in
     let e2eFiles = getTestFiles "e2e" "e2e" in
     let importedFiles =
-      FileIO.readText (RepositoryTestFiles.scriptPath "porting/upstream-sources.list")
+      FileIO.readText
+        (RepositoryTestFiles.scriptPath "porting/upstream-sources.list")
       |> String.split_on_char '\n'
       |> List.filter (fun line ->
           line <> "" && not (String.starts_with ~prefix:"#" line))
@@ -954,6 +962,15 @@ let runTestsWithProgressReporter completedTestReporter args =
     in
     let runState = F.createStateWithProgressReporter completedTestReporter in
     let e2eOutcomes = Queue.create () in
+    let upstreamResults = Queue.create () in
+    let recordUpstream (test : E.e2eTest) status reason =
+      Queue.add
+        ( RepositoryTestFiles.relativePath test.E.sourceFile,
+          test.E.name,
+          status,
+          truncateDiagnostic 500 reason )
+        upstreamResults
+    in
     let trialReceiptsPath =
       if trialUpstream then
         Option.map (fun path -> path ^ ".jsonl") resultsJsonPath
@@ -1237,6 +1254,10 @@ let runTestsWithProgressReporter completedTestReporter args =
               let run = fromResult result in
               let exitCode, stdout, stderr, compile, runtime = unpack run in
               results.(index) <- Some (test, result);
+              (if isImportedTest test then
+                 match result with
+                 | Ok _ -> recordUpstream test "pass" ""
+                 | Error failure -> recordUpstream test "fail" failure.R.message);
               let outcome =
                 ( RepositoryTestFiles.relativePath test.E.sourceFile,
                   test.E.name,
@@ -1373,46 +1394,86 @@ let runTestsWithProgressReporter completedTestReporter args =
                                 recordLogicalResult index prepared.R.test result)
                               indexedBatch
                         | Ok (stdlib, ctx) ->
-                            stats.executions <- stats.executions + 1;
-                            stats.batchExecutions <- stats.batchExecutions + 1;
+                            (* A batch that fails to compile or run is split in
+                               halves until the failing tests stand alone, so
+                               one failing test doesn't fail its neighbours. *)
+                            let rec runUnit = function
+                              | [] -> ()
+                              | [ (index, prepared) ] ->
+                                  stats.executions <- stats.executions + 1;
+                                  let before = passTimingTotal () in
+                                  let result =
+                                    R.runPreparedE2ETestWithPreambleContext
+                                      stdlib ctx (Some session) prepared
+                                      (Some recordPassTiming)
+                                  in
+                                  recordPhysicalTiming (fromResult result)
+                                    (Int64.sub (passTimingTotal ()) before);
+                                  recordLogicalResult index prepared.R.test
+                                    result
+                              | indexedBatch -> (
+                                  let batchCount = List.length indexedBatch in
+                                  stats.executions <- stats.executions + 1;
+                                  stats.batchExecutions <-
+                                    stats.batchExecutions + 1;
+                                  stats.largestBatch <-
+                                    max stats.largestBatch batchCount;
+                                  if verbose then (
+                                    ProgressBar.finish progress;
+                                    println
+                                      (Printf.sprintf "  batch %d: %s:%s"
+                                         batchCount firstTest.E.sourceFile
+                                         firstTest.E.name);
+                                    ProgressBar.update progress);
+                                  let start = now ()
+                                  and before = passTimingTotal () in
+                                  let execution =
+                                    R.runE2ETestBatchWithPreambleContext stdlib
+                                      ctx (Some session)
+                                      (List.map snd indexedBatch)
+                                      (Some recordPassTiming)
+                                  in
+                                  let after = passTimingTotal ()
+                                  and duration = elapsed start in
+                                  if verbose then (
+                                    ProgressBar.finish progress;
+                                    println
+                                      ("  batch completed in "
+                                     ^ F.formatTime duration);
+                                    ProgressBar.update progress);
+                                  recordPhysicalTiming execution.R.aggregateRun
+                                    (Int64.sub after before);
+                                  match execution.R.aggregateRun with
+                                  | R.Ran (0, _, _, _, _) ->
+                                      List.iter2
+                                        (fun (index, _) (test, result) ->
+                                          recordLogicalResult index test result)
+                                        indexedBatch execution.R.results
+                                  | R.Ran _ | R.CompileFailed _ ->
+                                      let half = batchCount / 2 in
+                                      runUnit
+                                        (List.filteri
+                                           (fun i _ -> i < half)
+                                           indexedBatch);
+                                      runUnit
+                                        (List.filteri
+                                           (fun i _ -> i >= half)
+                                           indexedBatch))
+                            in
                             stats.batchedTests <-
                               stats.batchedTests + batchCount;
-                            stats.largestBatch <-
-                              max stats.largestBatch batchCount;
-                            if verbose then (
-                              ProgressBar.finish progress;
-                              println
-                                (Printf.sprintf "  batch %d: %s:%s" batchCount
-                                   firstTest.E.sourceFile firstTest.E.name);
-                              ProgressBar.update progress);
-                            let start = now ()
-                            and before = passTimingTotal () in
-                            let execution =
-                              R.runE2ETestBatchWithPreambleContext stdlib ctx
-                                (Some session)
-                                (List.map snd indexedBatch)
-                                (Some recordPassTiming)
-                            in
-                            let after = passTimingTotal ()
-                            and duration = elapsed start in
-                            if verbose then (
-                              ProgressBar.finish progress;
-                              println
-                                ("  batch completed in " ^ F.formatTime duration);
-                              ProgressBar.update progress);
-                            recordPhysicalTiming execution.R.aggregateRun
-                              (Int64.sub after before);
-                            List.iter2
-                              (fun (index, _) (test, result) ->
-                                recordLogicalResult index test result)
-                              indexedBatch execution.R.results)))
+                            runUnit indexedBatch)))
               executionUnits;
             ProgressBar.finish progress;
+            let upstreamFailed = ref 0 in
             let passed, failed, failures =
               Array.fold_left
                 (fun (passed, failed, failures) -> function
                   | None -> (passed, failed, failures)
                   | Some (_, Ok _) -> (passed + 1, failed, failures)
+                  | Some (test, Error _) when isImportedTest test ->
+                      upstreamFailed := !upstreamFailed + 1;
+                      (passed, failed, failures)
                   | Some (test, Error failure) ->
                       let details =
                         if verbose then
@@ -1435,10 +1496,15 @@ let runTestsWithProgressReporter completedTestReporter args =
               ("  " ^ C.green
               ^ Printf.sprintf "✓ %d passed" passed
               ^ C.reset
+              ^ (if failed = 0 then ""
+                 else
+                   ", " ^ C.red ^ Printf.sprintf "✗ %d failed" failed ^ C.reset)
               ^
-              if failed = 0 then ""
-              else ", " ^ C.red ^ Printf.sprintf "✗ %d failed" failed ^ C.reset
-              );
+              if !upstreamFailed = 0 then ""
+              else
+                ", " ^ C.gray
+                ^ Printf.sprintf "%d imported upstream failing" !upstreamFailed
+                ^ C.reset);
             if Option.is_some codegenProfileJsonPath then begin
               codegenMetrics := !codegenMetrics @ session#arm64CodegenMetrics;
               codegenLirOpMetrics :=
@@ -1490,14 +1556,7 @@ let runTestsWithProgressReporter completedTestReporter args =
          first assertion runs, and keeps unrelated codegen caches alive. *)
       List.iter
         (fun tests ->
-          let imported =
-            Array.exists
-              (fun test ->
-                Text.contains test.E.sourceFile "upstream/packages/"
-                || Text.contains test.E.sourceFile
-                     "upstream/backend/testfiles/execution/")
-              tests
-          in
+          let imported = Array.exists isImportedTest tests in
           let library =
             if imported then Lazy.force importedStdlib else baseStdlib
           in
@@ -1789,6 +1848,14 @@ let runTestsWithProgressReporter completedTestReporter args =
           reportParseErrors suite parseErrors;
           if Array.length allTests > 0 then begin
             let filtered = arrayFilter matchesE2EFilter allTests in
+            if inShard 0 then
+              Array.iter
+                (fun test ->
+                  match test.E.skipReason with
+                  | Some reason when isImportedTest test ->
+                      recordUpstream test "skip" reason
+                  | _ -> ())
+                filtered;
             let skipped =
               Array.fold_left
                 (fun n test ->
@@ -1989,6 +2056,42 @@ let runTestsWithProgressReporter completedTestReporter args =
                ("tests", JArray rows);
              ]))
       resultsJsonPath;
+    if not (Queue.is_empty upstreamResults) then begin
+      let path =
+        match shard with
+        | None -> "TestResults/upstream-tests.json"
+        | Some (k, n) ->
+            Printf.sprintf "TestResults/upstream-tests-%d-of-%d.json" (k + 1) n
+      in
+      let rows = queueList upstreamResults |> List.sort compare in
+      let count status =
+        List.length (List.filter (fun (_, _, s, _) -> s = status) rows)
+      in
+      writeJson false path
+        (JObject
+           [
+             ("schema", JInt 1);
+             ("filter", JString (Option.value ~default:"" filter));
+             ( "tests",
+               JArray
+                 (List.map
+                    (fun (file, name, status, reason) ->
+                      JObject
+                        [
+                          ("file", JString file);
+                          ("name", JString name);
+                          ("status", JString status);
+                          ("reason", JString reason);
+                        ])
+                    rows) );
+           ]);
+      println
+        ("  " ^ C.gray
+        ^ Printf.sprintf
+            "Imported upstream tests: %d pass, %d fail, %d skip (%s)"
+            (count "pass") (count "fail") (count "skip") path
+        ^ C.reset)
+    end;
     Option.iter
       (fun path ->
         writeTimingsJson path;
