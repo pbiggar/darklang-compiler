@@ -10,7 +10,7 @@ import subprocess
 import sys
 
 HERE = Path(__file__).resolve().parent
-EXPLICIT = {"differential_testing", "executable_path", "package_http", "package_probe"}
+EXPLICIT = {"differential_testing", "executable_path", "package_http", "package_probe", "stale_gap"}
 
 
 def names(suffix):

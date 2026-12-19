@@ -1,6 +1,7 @@
 (* check_sources.ml - Validate selected imported bodies and replacement contracts from disk. *)
 open Dark_compiler
 module X = CompilationContexts
+module W = WrittenTypes
 
 let ( let* ) = Result.bind
 let read path = In_channel.with_open_bin path In_channel.input_all
@@ -9,6 +10,22 @@ let lines path =
   String.split_on_char '\n' (read path)
   |> List.filter (fun line ->
       line <> "" && not (String.starts_with ~prefix:"#" line))
+
+let unitFor (node : SourceSelection.node) =
+  let declaration =
+    if node.SourceSelection.path = [] then node.SourceSelection.declaration
+    else
+      W.DModule
+        {
+          W.range = W.synthRange;
+          keywordModule = W.synthRange;
+          name = (W.synthRange, String.concat "." node.SourceSelection.path);
+          declarations = [ node.SourceSelection.declaration ];
+        }
+  in
+  Validation.validate Validation.Script
+    { W.range = W.synthRange; declarations = [ declaration ]; exprsToEval = [] }
+  |> Result.map_error (fun _ -> "Invalid helper declaration")
 
 let check native root =
   let* reasons =
@@ -35,6 +52,38 @@ let check native root =
         in
         Ok (file, source))
       (roots @ supplements)
+  in
+  (* a compiler fix never rechecks what a compiler-gap row blocks, so try each one on its own *)
+  let staleGaps environment =
+    let compiles (node : SourceSelection.node) =
+      let gap =
+        match node.SourceSelection.disposition with
+        | CompilerAnnotations.Blocked { reason; _ } -> reason = "compiler-gap"
+        | CompilerAnnotations.Run | CompilerAnnotations.ErrorMessage _
+        | CompilerAnnotations.Excluded _ | CompilerAnnotations.Replace _
+        | CompilerAnnotations.Xfail _ ->
+            false
+      in
+      gap
+      && List.mem
+           (SourceSelection.kind node.SourceSelection.declaration)
+           [ "function"; "val"; "type" ]
+      && Result.is_ok
+           (Result.bind (unitFor node) (fun unit_ ->
+                WrittenChecking.checkSourceUnitsWithBase (Some environment)
+                  true false [ unit_ ]))
+    in
+    match
+      List.concat_map (fun (file, source) -> SourceSelection.nodes file source) sources
+      |> List.filter compiles
+    with
+    | [] -> Ok ()
+    | stale ->
+        Error
+          ("Blocked as a compiler gap but compiles now; remove these rows and \
+            run check_sources:\n"
+          ^ String.concat "\n"
+              (List.map (fun (node : SourceSelection.node) -> node.SourceSelection.name) stale))
   in
   let validate roots label =
     let* selected =
@@ -75,9 +124,10 @@ let check native root =
       let report = CompilerLibrary.compile request in
       Result.map (fun _ -> ()) report.CompilerOptions.result)
     else
-      Result.map
-        (fun _ -> ())
-        (WrittenChecking.checkSourceUnitsWithBase None true false units)
+      let* _, _, environment =
+        WrittenChecking.checkSourceUnitsWithBase None true false units
+      in
+      staleGaps environment
   in
   let* () =
     if native then
