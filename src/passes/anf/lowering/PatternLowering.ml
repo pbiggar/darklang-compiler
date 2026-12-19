@@ -1599,7 +1599,8 @@ let lowerMatch (toANFCore : LoweringCallbacks.expressionLowerer)
                         @ [ (id, literalComparison pat (A.Var typedHead)) ],
                         conditions @ [ A.Var id ],
                         gen )
-                | C.PConstructor _ | C.PList _ | C.PListCons _ ->
+                | C.PConstructor _ | C.PList _ | C.PListCons _ | C.PString _
+                | C.PChar _ | C.PBool _ ->
                     let* env, comparisonBindings, nested, condition, gen =
                       nestedChecked pat (A.Var typedHead) elem env gen
                     in
