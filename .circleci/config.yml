@@ -12,8 +12,8 @@ jobs:
   test:
     machine:
       image: ubuntu-2404:current
-    # xlarge (8 CPUs) and eight shards: about a third less wall time than large and four, for
-    # about a third more credits.
+    # xlarge (8 CPUs) and six shards: a shard peaks near 3 GB holding the prepared stdlib and
+    # the imported-test library, and eight of those beside the in-memory /tmp ran out of memory.
     resource_class: xlarge
     steps:
       - checkout
@@ -102,7 +102,7 @@ jobs:
             }
             start check-porting bash scripts/check-porting
             start runtest dune runtest
-            for k in $(seq 8); do start shard-$k ./run-tests --ai --shard=$k/8; done
+            for k in $(seq 6); do start shard-$k ./run-tests --ai --shard=$k/6; done
             start arm64-division ./run-tests --ai --target=linux-arm64 --filter=division-operands
             (
               while sleep 60; do
@@ -141,7 +141,7 @@ jobs:
             dir=TestResults/upstream-main
             if [ "$BRANCH" = main ]; then
               rm -rf $dir; mkdir -p $dir
-              python3 scripts/upstream-test-gate --merged $dir/upstream-tests.json TestResults/upstream-tests-*-of-8.json
+              python3 scripts/upstream-test-gate --merged $dir/upstream-tests.json TestResults/upstream-tests-*-of-6.json
               echo $MAIN_SHA > $dir/sha
             elif [ ! -f $dir/sha ]; then
               echo "No cached results for main; running main's tests at $MAIN_SHA"
@@ -174,7 +174,7 @@ jobs:
               compare=(--base $base/upstream-tests.json --base-label "main at $(head -c 9 $base/sha)")
               [ "$BRANCH" = main ] && compare=()
               python3 scripts/upstream-test-gate "${compare[@]}" --merged TestResults/upstream-tests.json \
-                --report TestResults/upstream-tests.txt TestResults/upstream-tests-*-of-8.json ||
+                --report TestResults/upstream-tests.txt TestResults/upstream-tests-*-of-6.json ||
                 touch TestResults/upstream-tests.regressed'
       - store_artifacts:
           path: TestResults/upstream-tests.json
