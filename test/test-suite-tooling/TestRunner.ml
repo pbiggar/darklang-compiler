@@ -1071,7 +1071,7 @@ let runTestsWithProgressReporter completedTestReporter args =
     in
     let loadStdlib () =
       match
-        StdlibCache.buildStdlib ~directory:stdlibCache
+        StdlibCache.buildStdlib ~directory:stdlibCache ~optimizedBodies:true
           ~recorder:recordPassTiming target
       with
       | Ok value -> value

@@ -272,6 +272,23 @@ type preambleAnalysis = {
   genericFuncDefs : SpecializationIdentity.genericFuncDefs;
 }
 
+(* Executable discovery must capture launch paths before user effects, so a
+   program reaching a native state read starts with the initializer. *)
+let[@warning "-4"] rec usesExecutableState = function
+  | ANF.Let (_, ANF.CliNative (ANF.ExecutableState, _), _) -> true
+  | ANF.Let (_, _, rest) -> usesExecutableState rest
+  | ANF.If (_, yes, no) | ANF.Join (_, yes, no) ->
+      usesExecutableState yes || usesExecutableState no
+  | ANF.Return _ | ANF.Jump _ -> false
+
+let stdlibFunctionFacts (functions : ANF.functionDef M.t) =
+  ( M.map (fun (func : ANF.functionDef) -> func.ANF.id) functions,
+    M.fold
+      (fun _ (func : ANF.functionDef) ids ->
+        if usesExecutableState func.ANF.body then F.add func.ANF.id ids else ids)
+      functions F.empty,
+    M.find_opt "Builtin.__initializeExecutablePath" functions )
+
 (* Result of compiling stdlib - can be reused across compilations *)
 (*
    Type-checked stdlib with inferred types
@@ -292,6 +309,9 @@ type stdlibResult = {
   callGraphSummaries : CompilationCacheIdentity.functionSummary FunctionIdMap.t;
   stdlibCallGraph : F.t FunctionIdMap.t;
   stdlibAnfFunctions : ANF.functionDef M.t;
+  stdlibFunctionIds : AST.functionId M.t;
+  stdlibLaunchState : F.t;
+  stdlibLaunchInitializer : ANF.functionDef option;
   stdlibAnfOptimizationCandidates : ANF.functionDef M.t;
   stdlibInlineCandidates : InliningCommon.functionInfo FunctionIdMap.t;
   stdlibAnfCallGraph : F.t FunctionIdMap.t;

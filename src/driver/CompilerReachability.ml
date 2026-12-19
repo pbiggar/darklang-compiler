@@ -8,7 +8,7 @@ let ( let* ) = Result.bind
 
 (* Get all stdlib function names from the prebuilt stdlib. *)
 let getAllStdlibFunctionNamesFromStdlib (stdlib : X.stdlibResult) =
-  M.to_seq stdlib.X.stdlibAnfFunctions |> Seq.map fst |> S.of_seq
+  M.to_seq stdlib.X.stdlibFunctionIds |> Seq.map fst |> S.of_seq
 
 (* Get the set of stdlib function names reachable from user code (using prebuilt stdlib).
    Used for coverage analysis without re-compiling stdlib. *)
@@ -74,8 +74,8 @@ let getReachableStdlibFunctionsFromStdlib (stdlib : X.stdlibResult) source =
       functions
   in
   let names =
-    M.bindings stdlib.X.stdlibAnfFunctions
-    |> List.map (fun (name, (func : ANF.functionDef)) -> (func.ANF.id, name))
+    M.bindings stdlib.X.stdlibFunctionIds
+    |> List.map (fun (name, id) -> (id, name))
     |> FunctionIdMap.ofList
   in
   Ok

@@ -49,10 +49,13 @@ let executableDigest directory =
         Some digest
   with Sys_error _ | Unix.Unix_error _ -> None
 
-(* The library with upstream's tests gets its own name, so neither one's
-   cleanup removes the other. *)
-let cachePrefix withTests target =
-  (if withTests then "stdlib+tests-" else "stdlib-") ^ targetName target ^ "-"
+(* The library with upstream's tests, and one keeping optimized bodies, get
+   their own names, so no one's cleanup removes another. *)
+let cachePrefix withTests optimizedBodies target =
+  "stdlib"
+  ^ (if withTests then "+tests" else "")
+  ^ (if optimizedBodies then "+anf" else "")
+  ^ "-" ^ targetName target ^ "-"
 
 (* What UpstreamSelection worked out for this executable, kept beside its
    stdlib so a warm process doesn't work it out again. *)
@@ -102,7 +105,13 @@ let rec createDirectory path =
 (* Write to a private temporary file, then rename, so a concurrent reader
    sees either nothing or a complete value. A failed write only loses the
    cache. *)
-let write path prefix (stdlib : CompilationContexts.stdlibResult) =
+(* A compile never reads the optimized bodies (only optimization tests print
+   them), so they stay out of the file unless asked for. *)
+let write path prefix optimizedBodies (stdlib : CompilationContexts.stdlibResult) =
+  let stdlib =
+    if optimizedBodies then stdlib
+    else { stdlib with CompilationContexts.stdlibAnfFunctions = StringOrder.Map.empty }
+  in
   let directory = Filename.dirname path in
   try
     let temporary, channel =
@@ -227,8 +236,9 @@ let withLock directory report operation =
 
 (* With no directory nothing is cached: the stdlib is prepared in memory. *)
 let buildStdlib ~directory ?(progress = fun _ -> ()) ?(withTests = false)
+    ?(optimizedBodies = false)
     ?recorder target =
-  let prefix = cachePrefix withTests target in
+  let prefix = cachePrefix withTests optimizedBodies target in
   let cached stdlib =
     progress (Ready { cached = true });
     Ok stdlib
@@ -252,7 +262,7 @@ let buildStdlib ~directory ?(progress = fun _ -> ()) ?(withTests = false)
         Option.iter
           (fun path ->
             stage "write";
-            write path prefix stdlib)
+            write path prefix optimizedBodies stdlib)
           path
     | Error _ -> ());
     if Result.is_ok built then progress (Ready { cached = false });

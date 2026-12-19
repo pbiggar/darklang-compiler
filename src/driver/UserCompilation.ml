@@ -444,16 +444,6 @@ let compileUserWithPlan ?writtenSources (plan : P.userCompilePlan) =
         SSADirectCallSpecialization.reachableFrom (F.singleton entryId) ssa
       in
       let resultId = ANF.TempId 0 in
-      (* Executable discovery must capture launch paths before user effects.
-         Inspect the reachable native state operation, including stdlib bodies
-         where the initializer may already have been inlined. *)
-      let rec usesExecutableState = function
-        | ANF.Let (_, ANF.CliNative (ANF.ExecutableState, _), _) -> true
-        | ANF.Let (_, _, rest) -> usesExecutableState rest
-        | ANF.If (_, yes, no) | ANF.Join (_, yes, no) ->
-            usesExecutableState yes || usesExecutableState no
-        | ANF.Return _ | ANF.Jump _ -> false
-      in
       let launchFunctions = (entry :: programFunctions) @ dependencies in
       let launchGraph =
         List.fold_left
@@ -470,9 +460,11 @@ let compileUserWithPlan ?writtenSources (plan : P.userCompilePlan) =
       let needsLaunchState =
         List.exists
           (fun (fn : ANF.functionDef) ->
-            F.mem fn.ANF.id reachable && usesExecutableState fn.ANF.body)
-          (launchFunctions
-          @ List.map snd (M.bindings plan.P.stdlib.X.stdlibAnfFunctions))
+            F.mem fn.ANF.id reachable && X.usesExecutableState fn.ANF.body)
+          launchFunctions
+        || F.exists
+             (fun id -> F.mem id reachable)
+             plan.P.stdlib.X.stdlibLaunchState
       in
       let entryBody =
         ANF.Let (resultId, ANF.Call (entryId, []), ANF.Return (ANF.Var resultId))
@@ -480,10 +472,7 @@ let compileUserWithPlan ?writtenSources (plan : P.userCompilePlan) =
       let startBody =
         if not needsLaunchState then entryBody
         else
-          match
-            M.find_opt "Builtin.__initializeExecutablePath"
-              plan.P.stdlib.X.stdlibAnfFunctions
-          with
+          match plan.P.stdlib.X.stdlibLaunchInitializer with
           | None -> Crash.crash "Missing executable launch initializer"
           | Some init ->
               ANF.Let
