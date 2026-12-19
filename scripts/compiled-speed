@@ -1,0 +1,101 @@
+#!/usr/bin/env python3
+"""Compare compiled Stdlib speed with another darkc: instructions per call, under Cachegrind.
+
+Usage: scripts/compiled-speed [--base REV | --base-compiler EXE] [--threshold PCT] [--json OUT]
+
+Run it after ./build. benchmarks/compiled-speed/cases.dark has one loop per Stdlib fn: the fns
+that used to be interpreter builtins and the list, string, dict and bytes ones programs lean on.
+Both compilers build it, and each case runs under Cachegrind with N iterations and with none,
+so the count per call is deterministic. The base defaults to origin/main, exported and built
+in a temporary directory. Prints every case and lists the ones more than --threshold percent
+slower; it is a report and exits 0. CI runs it on PRs that move the upstream pin.
+"""
+from __future__ import annotations
+import argparse
+import concurrent.futures
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+
+ROOT = Path(__file__).resolve().parent.parent
+CASES = ROOT / 'benchmarks/compiled-speed/cases.dark'
+ITERATIONS = 2000
+TEXT = 'the quick brown fox jumps over the lazy dog'
+
+
+def names():
+    return re.findall(r'^  \| "([^"]+)" ->', CASES.read_text(), re.M)
+
+
+def build_base(revision, scratch):
+    tree = Path(scratch) / 'base'
+    tree.mkdir()
+    archive = subprocess.run(['git', '-C', ROOT, 'archive', revision], capture_output=True, check=True).stdout
+    subprocess.run(['tar', '-x', '-C', tree], input=archive, check=True)
+    built = subprocess.run([tree / 'build', '--quiet'], capture_output=True, text=True)
+    if built.returncode:
+        sys.exit(f'building {revision} failed:\n{built.stdout[-2000:]}{built.stderr[-2000:]}')
+    return tree / '_build/default/bin/dark.exe'
+
+
+def compile_cases(compiler, output, cache):
+    done = subprocess.run([compiler, '-q', CASES, '-o', output, '--cache-dir', cache], capture_output=True, text=True)
+    if done.returncode:
+        sys.exit(f'{compiler} could not compile {CASES.name}:\n{done.stdout}{done.stderr}')
+
+
+def instructions(exe, case, n):
+    done = subprocess.run(['valgrind', '--tool=cachegrind', '--cache-sim=no', '--branch-sim=no',
+                           '--cachegrind-out-file=/dev/null', exe], input=f'{case}\n{n}\n{TEXT}\n',
+                          capture_output=True, text=True)
+    found = re.search(r'I\s+refs:\s+([\d,]+)', done.stderr)
+    if done.returncode or not found:
+        sys.exit(f'{case} failed under cachegrind:\n{done.stderr[-2000:]}')
+    return int(found[1].replace(',', ''))
+
+
+def per_call(exe, cases):
+    jobs = {(case, n): None for case in cases for n in (0, ITERATIONS)}
+    with concurrent.futures.ThreadPoolExecutor(os.cpu_count()) as pool:
+        futures = {key: pool.submit(instructions, exe, *key) for key in jobs}
+    return {case: (futures[(case, ITERATIONS)].result() - futures[(case, 0)].result()) / ITERATIONS
+            for case in cases}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument('--base', default='origin/main')
+    parser.add_argument('--base-compiler', type=Path)
+    parser.add_argument('--compiler', type=Path, default=ROOT / '_build/default/bin/dark.exe')
+    parser.add_argument('--threshold', type=float, default=20)
+    parser.add_argument('--json', type=Path)
+    args = parser.parse_args()
+    cases = names()
+    with tempfile.TemporaryDirectory() as scratch:
+        base = args.base_compiler or build_base(args.base, scratch)
+        counts = {}
+        for label, compiler in (('base', base), ('now', args.compiler)):
+            exe = Path(scratch) / f'{label}.exe'
+            compile_cases(compiler.resolve(), exe, Path(scratch) / f'{label}-cache')
+            counts[label] = per_call(exe, cases)
+    if args.json:
+        args.json.write_text(json.dumps(counts, indent=1) + '\n')
+    slower = []
+    print(f'{"fn":20} {"base":>10} {"now":>10}  instructions per call')
+    for case in cases:
+        before, after = counts['base'][case], counts['now'][case]
+        ratio = after / before if before > 0 else 1
+        print(f'{case:20} {before:10,.0f} {after:10,.0f}  {ratio:.2f}x')
+        if ratio > 1 + args.threshold / 100:
+            slower.append((case, before, after, ratio))
+    print(f'\nmore than {args.threshold:g}% slower: {len(slower)}')
+    for case, before, after, ratio in slower:
+        print(f'  {case}: {before:,.0f} -> {after:,.0f} ({ratio:.2f}x)')
+
+
+if __name__ == '__main__':
+    main()
