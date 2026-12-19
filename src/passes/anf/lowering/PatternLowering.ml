@@ -2026,6 +2026,16 @@ let lowerMatch (toANFCore : LoweringCallbacks.expressionLowerer)
           A.Return (A.Var id) ),
       gen )
   in
+  let resultType =
+    lazy
+      (match
+         LoweringTypeInference.inferTypeCore sums typeNames
+           (C.Match (scrutinee, NonEmptyList.fromList cases))
+           (R.typeEnvFromVarEnv env) registry variants functions names modules
+       with
+      | Ok typ when K.isSupportedJoinArgumentType typ -> Some typ
+      | _ -> None)
+  in
   let rec buildChain remaining gen =
     match remaining with
     | [] ->
@@ -2089,18 +2099,18 @@ let lowerMatch (toANFCore : LoweringCallbacks.expressionLowerer)
           | None ->
               extractAndCompileBody pat body scrutineeAtom scrutType env gen
           | Some guard ->
-              let* elseExpr, gen = buildChain rest gen in
+              withRest rest gen @@ fun elseExpr gen ->
               extractAndCompileBodyWithGuard pat guard body scrutineeAtom
                 scrutType env gen elseExpr
         else
           match (pat, case.C.guard) with
           | C.PList (_ :: _ as pats), None when not (listArmNeedsStages pat) ->
-              let* elseExpr, gen = buildChain rest gen in
+              withRest rest gen @@ fun elseExpr gen ->
               compileListPatternWithChecks pats scrutineeAtom scrutType env body
                 elseExpr gen
           | C.PListCons (pats, tailPat), None when not (listArmNeedsStages pat)
             ->
-              let* elseExpr, gen = buildChain rest gen in
+              withRest rest gen @@ fun elseExpr gen ->
               compileListConsPatternWithChecks pats tailPat scrutineeAtom
                 scrutType env body elseExpr gen
           | _
@@ -2113,7 +2123,7 @@ let lowerMatch (toANFCore : LoweringCallbacks.expressionLowerer)
               | [], None ->
                   extractAndCompileBody pat body scrutineeAtom scrutType env gen
               | [], Some guard ->
-                  let* elseExpr, gen = buildChain rest gen in
+                  withRest rest gen @@ fun elseExpr gen ->
                   extractAndCompileBodyWithGuard pat guard body scrutineeAtom
                     scrutType env gen elseExpr
               | _, None ->
@@ -2124,7 +2134,7 @@ let lowerMatch (toANFCore : LoweringCallbacks.expressionLowerer)
                   let* elseExpr, gen = buildChain rest gen in
                   Ok (stagesToIf stages body elseExpr gen)
               | _, Some guard ->
-                  let* elseExpr, gen = buildChain rest gen in
+                  withRest rest gen @@ fun elseExpr gen ->
                   let* body, gen =
                     extractAndCompileBodyWithGuard pat guard body scrutineeAtom
                       scrutType env gen elseExpr
@@ -2140,7 +2150,7 @@ let lowerMatch (toANFCore : LoweringCallbacks.expressionLowerer)
               | None, None ->
                   extractAndCompileBody pat body scrutineeAtom scrutType env gen
               | None, Some guard ->
-                  let* elseExpr, gen = buildChain rest gen in
+                  withRest rest gen @@ fun elseExpr gen ->
                   extractAndCompileBodyWithGuard pat guard body scrutineeAtom
                     scrutType env gen elseExpr
               | Some (condition, bindings, gen), None ->
@@ -2153,7 +2163,7 @@ let lowerMatch (toANFCore : LoweringCallbacks.expressionLowerer)
                     ( K.wrapBindings bindings (A.If (condition, body, elseExpr)),
                       gen )
               | Some (condition, bindings, gen), Some guard ->
-                  let* elseExpr, gen = buildChain rest gen in
+                  withRest rest gen @@ fun elseExpr gen ->
                   let* body, gen =
                     extractAndCompileBodyWithGuard pat guard body scrutineeAtom
                       scrutType env gen elseExpr
@@ -2161,6 +2171,33 @@ let lowerMatch (toANFCore : LoweringCallbacks.expressionLowerer)
                   Ok
                     ( K.wrapBindings bindings (A.If (condition, body, elseExpr)),
                       gen )))
+  (* an arm copies the rest of the match into each test that can fail, so n
+     such arms copied the last one 2^n times. a rest that is copied and isn't
+     tiny becomes a join the copies jump to *)
+  and withRest rest gen compile =
+    let* elseExpr, gen = buildChain rest gen in
+    (* the placeholder takes no fresh var, so a match that shares nothing
+       numbers its temps as before *)
+    let (A.VarGen next) = gen in
+    let placeholder = A.TempId (-1 - next) in
+    let* arm, gen = compile (A.Jump (placeholder, A.UnitLiteral)) gen in
+    match
+      if K.jumpsTo placeholder arm < 2 || K.isSmall 8 elseExpr then None
+      else Lazy.force resultType
+    with
+    | None -> Ok (K.replaceJumps placeholder elseExpr arm, gen)
+    | Some typ ->
+        let join, gen = A.freshVar gen in
+        let exit, gen = A.freshVar gen in
+        let arm =
+          K.replaceJumps placeholder (A.Jump (join, A.UnitLiteral)) arm
+        in
+        let entry, gen =
+          K.returnsToTypedJumps exit typ
+            (A.Join ({ A.id = join; typ = AST.TUnit }, elseExpr, arm))
+            gen
+        in
+        Ok (A.Join ({ A.id = exit; typ }, A.Return (A.Var exit), entry), gen)
   in
   let* chain, gen = buildChain cases gen in
   Ok

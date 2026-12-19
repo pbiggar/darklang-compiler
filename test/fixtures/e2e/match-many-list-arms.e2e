@@ -1,0 +1,52 @@
+// Each list arm below copied the rest of the match into every test that can
+// fail, so compiling this took 2^24 copies of its last arms.
+type Seq = Read of Int64 * List<Int64> | Incomplete | NotOne
+
+let sequence (bytes: List<Int64>): Seq =
+  match bytes with
+  | 27L :: 79L :: b :: rest -> Seq.Read (b, rest)
+  | 27L :: 91L :: 91L :: b :: rest when b >= 65L && b <= 69L -> Seq.Read (b + 100L, rest)
+  | 27L :: 91L :: b :: rest when b >= 65L && b <= 90L -> Seq.Read (b, rest)
+  | 27L :: 91L :: d :: rest when d >= 49L && d <= 57L ->
+    (match rest with
+     | [] -> Seq.Incomplete
+     | [59L] -> Seq.Incomplete
+     | 59L :: m :: f :: after -> Seq.Read (d * 100L + m * 10L + f, after)
+     | 126L :: after -> Seq.Read (d, after)
+     | _ -> Seq.NotOne)
+  | 1L :: 1L :: rest -> Seq.Read (1L, rest)
+  | 2L :: 2L :: rest -> Seq.Read (2L, rest)
+  | 3L :: 3L :: rest -> Seq.Read (3L, rest)
+  | 4L :: 4L :: rest -> Seq.Read (4L, rest)
+  | 5L :: 5L :: rest -> Seq.Read (5L, rest)
+  | 6L :: 6L :: rest -> Seq.Read (6L, rest)
+  | 7L :: 7L :: rest -> Seq.Read (7L, rest)
+  | 8L :: 8L :: rest -> Seq.Read (8L, rest)
+  | 9L :: 9L :: rest -> Seq.Read (9L, rest)
+  | 10L :: 10L :: rest -> Seq.Read (10L, rest)
+  | 11L :: 11L :: rest -> Seq.Read (11L, rest)
+  | 12L :: 12L :: rest -> Seq.Read (12L, rest)
+  | 13L :: 13L :: rest -> Seq.Read (13L, rest)
+  | 14L :: 14L :: rest -> Seq.Read (14L, rest)
+  | 15L :: 15L :: rest -> Seq.Read (15L, rest)
+  | 16L :: 16L :: rest -> Seq.Read (16L, rest)
+  | [27L] -> Seq.Incomplete
+  | [27L, 79L] -> Seq.Incomplete
+  | [27L, 91L] -> Seq.Incomplete
+  | [27L, 91L, 91L] -> Seq.Incomplete
+  | _ -> Seq.NotOne
+sequence [27L, 79L, 80L, 1L] = Seq.Read (80L, [1L])
+sequence [27L, 91L, 91L, 65L] = Seq.Read (165L, [])
+sequence [27L, 91L, 65L] = Seq.Read (65L, [])
+sequence [27L, 91L, 49L, 59L, 53L, 65L] = Seq.Read (5495L, [])
+sequence [27L, 91L, 51L, 126L, 9L] = Seq.Read (51L, [9L])
+sequence [27L, 91L, 49L] = Seq.Incomplete
+sequence [27L, 91L, 49L, 59L] = Seq.Incomplete
+sequence [27L, 91L, 49L, 120L] = Seq.NotOne
+sequence [16L, 16L, 0L] = Seq.Read (16L, [0L])
+sequence [9L, 9L] = Seq.Read (9L, [])
+sequence [27L, 91L] = Seq.Incomplete
+sequence [27L, 91L, 91L] = Seq.Incomplete
+sequence [27L, 91L, 91L, 70L] = Seq.NotOne
+sequence [27L, 91L, 33L] = Seq.NotOne
+sequence [] = Seq.NotOne
