@@ -7,7 +7,7 @@
 module Ordinals = Map.Make (struct
   type t = int64
 
-  let compare = Int64.unsigned_compare
+  let compare = AST.compareFunctionIdKeys
 end)
 
 type 'a t = 'a Ordinals.t
@@ -15,14 +15,14 @@ type 'a t = 'a Ordinals.t
 let empty = Ordinals.empty
 let isEmpty = Ordinals.is_empty
 let count = Ordinals.cardinal
-let add id value entries = Ordinals.add (AST.functionIdValue id) value entries
-let remove id entries = Ordinals.remove (AST.functionIdValue id) entries
+let add id value entries = Ordinals.add (AST.functionIdKey id) value entries
+let remove id entries = Ordinals.remove (AST.functionIdKey id) entries
 
 let change id update entries =
-  Ordinals.update (AST.functionIdValue id) update entries
+  Ordinals.update (AST.functionIdKey id) update entries
 
-let tryFind id entries = Ordinals.find_opt (AST.functionIdValue id) entries
-let containsKey id entries = Ordinals.mem (AST.functionIdValue id) entries
+let tryFind id entries = Ordinals.find_opt (AST.functionIdKey id) entries
+let containsKey id entries = Ordinals.mem (AST.functionIdKey id) entries
 
 let unsigned value =
   if value < 0L then
@@ -46,53 +46,53 @@ let ofArray entries = ofSeq (Array.to_seq entries)
 
 let toSeq entries =
   Seq.map
-    (fun (ordinal, value) -> (AST.functionId ordinal, value))
+    (fun (ordinal, value) -> (AST.functionIdOfKey ordinal, value))
     (Ordinals.to_seq entries)
 
 let toList entries =
   List.map
-    (fun (ordinal, value) -> (AST.functionId ordinal, value))
+    (fun (ordinal, value) -> (AST.functionIdOfKey ordinal, value))
     (Ordinals.bindings entries)
 
 let keys entries =
-  Seq.map (fun (ordinal, _) -> AST.functionId ordinal) (Ordinals.to_seq entries)
+  Seq.map (fun (ordinal, _) -> AST.functionIdOfKey ordinal) (Ordinals.to_seq entries)
 
 let values entries = Seq.map snd (Ordinals.to_seq entries)
 
 let fold folder state entries =
   Ordinals.fold
-    (fun ordinal value state -> folder state (AST.functionId ordinal) value)
+    (fun ordinal value state -> folder state (AST.functionIdOfKey ordinal) value)
     entries state
 
 let iter action entries =
   Ordinals.iter
-    (fun ordinal value -> action (AST.functionId ordinal) value)
+    (fun ordinal value -> action (AST.functionIdOfKey ordinal) value)
     entries
 
 let map mapping entries =
   Ordinals.mapi
-    (fun ordinal value -> mapping (AST.functionId ordinal) value)
+    (fun ordinal value -> mapping (AST.functionIdOfKey ordinal) value)
     entries
 
 let filter predicate entries =
   Ordinals.filter
-    (fun ordinal value -> predicate (AST.functionId ordinal) value)
+    (fun ordinal value -> predicate (AST.functionIdOfKey ordinal) value)
     entries
 
 let exists predicate entries =
   Ordinals.exists
-    (fun ordinal value -> predicate (AST.functionId ordinal) value)
+    (fun ordinal value -> predicate (AST.functionIdOfKey ordinal) value)
     entries
 
 let forall predicate entries =
   Ordinals.for_all
-    (fun ordinal value -> predicate (AST.functionId ordinal) value)
+    (fun ordinal value -> predicate (AST.functionIdOfKey ordinal) value)
     entries
 
 let maxKeyValue entries =
   match Ordinals.max_binding_opt entries with
   | None -> Crash.crash "Empty function table has no greatest identity"
-  | Some (ordinal, value) -> (AST.functionId ordinal, value)
+  | Some (ordinal, value) -> (AST.functionIdOfKey ordinal, value)
 
 (* Overlay entries take precedence, matching the catalog merge convention. *)
 let merge baseEntries overlay =

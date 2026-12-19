@@ -327,6 +327,12 @@ val topLevelValueId : string -> bindingId
 val bindingDisplayName : bindingId -> string option
 val functionId : int64 -> functionId
 val functionIdValue : functionId -> int64
+
+(* The biased representation: signed order on keys is uint64 order on
+   values, so tables compare them without unbiasing or boxing. *)
+val functionIdKey : functionId -> int64
+val functionIdOfKey : int64 -> functionId
+val compareFunctionIdKeys : int64 -> int64 -> int
 val nextFunctionIdOrdinal : int64 -> int64
 
 val allocateFunctionIdsFromOrdinal :
