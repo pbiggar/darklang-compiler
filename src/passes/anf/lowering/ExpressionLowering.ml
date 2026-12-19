@@ -177,11 +177,28 @@ let rec bindsBranchingValue = function
   | C.ReturnScope (_, _, body) -> bindsBranchingValue body
   | _ -> false
 
+(* Branching values in the arguments and elements a value is built from: each
+   is lowered before the next and, unjoined, copies what follows. *)
+let rec nestedBranches = function
+  | C.Call (_, args) | C.TypeApp (_, _, args) ->
+      branchCount (NonEmptyList.toList args)
+  | C.Apply (callee, args) | C.IndirectApply (callee, args) ->
+      branchCount (callee :: NonEmptyList.toList args)
+  | C.ListLiteral values | C.Constructor (_, values) -> branchCount values
+  | C.BinOp (_, left, right) -> branchCount [ left; right ]
+  | _ -> 0
+
+and branchCount values =
+  List.fold_left
+    (fun total value ->
+      total + (if branches value then 1 else 0) + nestedBranches value)
+    0 values
+
 (* How many branching values the longest path through a scope binds or
    discards one after another. *)
 let rec branchingDepth = function
   | C.Let (_, value, body) | C.Sequence (value, body) ->
-      (if branches value then 1 else 0) + branchingDepth body
+      (if branches value then 1 else nestedBranches value) + branchingDepth body
   | C.If (_, yes, no) -> max (branchingDepth yes) (branchingDepth no)
   | C.Match (_, cases) ->
       List.fold_left
@@ -190,7 +207,7 @@ let rec branchingDepth = function
         0
         (NonEmptyList.toList cases)
   | C.ReturnScope (_, _, body) -> branchingDepth body
-  | _ -> 0
+  | value -> nestedBranches value
 
 let lowerExpression (toANFCore : LoweringCallbacks.expressionLowerer)
     (toAtomCore : LoweringCallbacks.atomLowerer)

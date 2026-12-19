@@ -1,0 +1,52 @@
+// A list built from several `if`s, after a `let` of a list-valued `if` chain,
+// joins each branching value instead of copying the rest of the fn into every
+// branch: the copies multiplied until compiling one such fn ran for hours.
+
+type BranchyChange =
+  { name: String
+    kind: String
+    change: String
+    was: String
+    isNew: Bool
+    followsOnly: Bool
+    diff: List<String>
+    usedBy: List<String>
+    tests: List<String>
+    folded: List<String>
+    results: List<String> }
+
+let branchyDim (s: String) : String = "<" + s + ">"
+let branchyHeading (label: String) (n: Int64) : String = branchyDim label + branchyDim (Stdlib.Int64.toString n)
+let branchyName (n: String) : String = let parts = Stdlib.String.split n "." in Stdlib.String.join parts "/"
+
+let branchyDetails (change: BranchyChange) (codeOnly: Bool) : List<String> =
+  let isTest = change.kind == "test" in
+  let usedBy =
+    if Stdlib.List.isEmpty change.usedBy then [ branchyDim "  nothing" ]
+    else
+      let shown = change.usedBy |> Stdlib.List.map (fun n -> "  " + branchyName n) in
+      let more = Stdlib.List.length change.usedBy - 3L in
+      if more > 0L then Stdlib.List.append shown (branchyDim "more") else shown in
+  let tests =
+    if codeOnly && Stdlib.List.isEmpty change.results then []
+    else if isTest && Stdlib.List.isEmpty change.tests then []
+    else if isTest && Stdlib.List.isEmpty change.results then [ branchyDim "run" ]
+    else if Stdlib.List.isEmpty change.tests then [ branchyDim "none" ]
+    else if Stdlib.List.isEmpty change.results then Stdlib.List.append (change.tests |> Stdlib.List.map (fun n -> branchyDim n)) (branchyDim "not run")
+    else change.results |> Stdlib.List.map (fun r -> if r == "passed" then "ok " + r else branchyDim r) in
+  Stdlib.List.flatten
+    [ [ branchyName change.kind + " " + change.name + branchyDim change.change, "" ]
+      (if change.followsOnly then Stdlib.List.concat [ branchyDim "a", branchyDim "b", "" ] change.diff
+       else if change.isNew then change.diff |> Stdlib.List.map (fun l -> "  " + l)
+       else if change.was != "" then
+         let old = branchyName change.was in
+         Stdlib.List.concat [ branchyDim "was" + old, "" ] (change.diff |> Stdlib.List.map (fun l -> "  " + l))
+       else change.diff)
+      (if Stdlib.List.isEmpty change.folded then [] else Stdlib.List.concat [ "", branchyHeading "followed" (Stdlib.List.length change.folded) ] (change.folded |> Stdlib.List.map (fun n -> "  " + n)))
+      (if isTest && Stdlib.List.isEmpty change.usedBy then [] else Stdlib.List.concat [ "", branchyHeading "used by" (Stdlib.List.length change.usedBy) ] usedBy)
+      (if isTest || codeOnly then (if Stdlib.List.isEmpty tests then [] else Stdlib.List.prepend tests "")
+       else Stdlib.List.concat [ "", branchyHeading "tests" (Stdlib.List.length change.tests) ] tests) ]
+
+branchyDetails (BranchyChange { name = "a.b", kind = "fn", change = "new", was = "", isNew = true, followsOnly = false, diff = ["x", "y"], usedBy = [], tests = [], folded = [], results = [] }) false = ["fn a.b<new>", "", "  x", "  y", "", "<used by><0>", "<  nothing>", "", "<tests><0>", "<none>"]
+branchyDetails (BranchyChange { name = "t", kind = "test", change = "new", was = "", isNew = false, followsOnly = false, diff = ["x", "y"], usedBy = [], tests = [], folded = [], results = [] }) false = ["test t<new>", "", "x", "y"]
+branchyDetails (BranchyChange { name = "c", kind = "fn", change = "new", was = "old.c", isNew = false, followsOnly = false, diff = ["x", "y"], usedBy = ["u.v"], tests = ["t1"], folded = ["f"], results = ["passed"] }) true = ["fn c<new>", "", "<was>old/c", "", "  x", "  y", "", "<followed><1>", "  f", "", "<used by><1>", "  u/v", "", "ok passed"]
