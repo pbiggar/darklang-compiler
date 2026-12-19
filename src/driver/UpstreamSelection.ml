@@ -29,6 +29,13 @@ let annotateWith roots decisions (file, (source : I.source)) =
     in
     (file, { source with I.entries = List.map entry source.I.entries })
 
+(* A built-in type is spelled the same in every module (upstream's `BigInt` is darkc's
+   `Int`), so an impl for one is the same implementation whichever module declares it. *)
+let builtinTarget (typ : W.typeReference) =
+  match typ with
+  | W.TList _ | W.TDict _ | W.TCustom _ | W.TVariable _ | W.TTuple _ | W.TFn _ -> false
+  | _ -> true
+
 (* Two imported impls of one trait for one type, from different files, are one
    implementation: the trait is resolved, the members and docs left out. *)
 let selectionKey traits (node : S.node) =
@@ -59,7 +66,8 @@ let selectionKey traits (node : S.node) =
             }
           in
           "impl:"
-          ^ String.concat "." node.S.path
+          ^ (if builtinTarget impl.W.forType then ""
+             else String.concat "." node.S.path)
           ^ ":"
           ^ WrittenFormatter.syntaxKey
               {
