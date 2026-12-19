@@ -442,24 +442,13 @@ let lowerAtom (toANFCore : LoweringCallbacks.expressionLowerer)
             match P.unwrapErrorPayloadToString message with
             | Some text ->
                 let id, gen = A.freshVar gen in
-                Ok
-                  ( A.UnitLiteral,
-                    [ (id, A.RuntimeError ("Uncaught exception: " ^ text)) ],
-                    gen )
+                Ok (A.UnitLiteral, [ (id, A.RuntimeError text) ], gen)
             | None ->
                 let* value, bindings, gen = atom message gen in
-                let full, gen = A.freshVar gen in
                 let err, gen = A.freshVar gen in
                 Ok
                   ( A.UnitLiteral,
-                    bindings
-                    @ [
-                        ( full,
-                          A.StringConcat
-                            (A.StringLiteral "Uncaught exception: ", value, [])
-                        );
-                        (err, A.RuntimeErrorString (A.Var full));
-                      ],
+                    bindings @ [ (err, A.RuntimeErrorString value) ],
                     gen ))
         | args ->
             Error

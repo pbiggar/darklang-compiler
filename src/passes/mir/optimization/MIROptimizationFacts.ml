@@ -463,7 +463,8 @@ let foldInstrUses folder state (instruction : instr) =
   | RefCountDecBlob source
   | RefCountIncInt source
   | RefCountDecInt source
-  | FloatToString (_, source) ->
+  | FloatToString (_, source)
+  | RuntimeErrorString source ->
       operand state source
   | Sleep (_, _, delay) -> operand state delay
   | RawFreeSized (ptr, size) -> operand (operand state ptr) size
@@ -476,8 +477,7 @@ let foldInstrUses folder state (instruction : instr) =
         (fun state (source, _) -> operand state source)
         state sources
   | CliNative (_, _, args) -> operands state args
-  | RandomInt64 _ | DateTimeNow _ | RuntimeError _ | RuntimeErrorString _ ->
-      state
+  | RandomInt64 _ | DateTimeNow _ | RuntimeError _ -> state
 
 (*
    Get all VRegs used by an instruction.

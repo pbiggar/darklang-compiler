@@ -80,10 +80,11 @@ jobs:
           name: Build (debug)
           command: docker exec dark-ci ./build --ai
       # The checks run side by side to keep every core busy: the porting check, dune
-      # runtest (which prepares the stdlib its tests share), and the test suite as eight
-      # shards, since it runs mostly on one core. A line says when each finishes, a failure
-      # shows its log's tail at once, a minute without one names what is still running,
-      # and every log prints in full at the end.
+      # runtest (which prepares the stdlib its tests share), the test suite as eight
+      # shards, since it runs mostly on one core, and the division cases on ARM64
+      # under the pinned QEMU, where SDIV does not trap as x64 IDIV does. A line says
+      # when each finishes, a failure shows its log's tail at once, a minute without one
+      # names what is still running, and every log prints in full at the end.
       - run:
           name: Run the porting check, native regression checks and the test suite
           command: |
@@ -99,6 +100,7 @@ jobs:
             start check-porting bash scripts/check-porting
             start runtest dune runtest
             for k in $(seq 8); do start shard-$k ./run-tests --ai --shard=$k/8; done
+            start arm64-division ./run-tests --ai --target=linux-arm64 --filter=division-operands
             (
               while sleep 60; do
                 running=$(cd $dir && ls *.running 2> /dev/null | sed 's/\.running$//' | paste -sd, - | sed 's/,/, /g')

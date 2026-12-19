@@ -17,7 +17,7 @@ let stream = Stdlib.Stream.fromList ([1L]) in stream == stream = true // equalit
 let left = Stdlib.Stream.fromList<Int64> ([]) in let right = Stdlib.Stream.fromList<Int64> ([]) in left == right = false // distinct handles are not equal
 let stream = Stdlib.Stream.fromList ([1L]) in stream = stdout="<stream: stub>\n" stderr="" // rendering is opaque and does not force the stream
 let stream = Stdlib.Stream.map (Stdlib.Stream.fromList ([1L])) streamFail in 0L = 0L // map construction does not invoke its callback
-let stream = Stdlib.Stream.map (Stdlib.Stream.fromList ([1L])) streamFail in Stdlib.Stream.next stream = error="Uncaught exception: stream callback failed" // callback error payload is preserved
+let stream = Stdlib.Stream.map (Stdlib.Stream.fromList ([1L])) streamFail in Stdlib.Stream.next stream = error="stream callback failed" // callback error payload is preserved
 let stream = Stdlib.Stream.fromList<Int64> ([]) in stream < stream = compileerror="Operator is unavailable for this type" // ordering is rejected during AOT type checking
 let stream = Stdlib.Stream.unfoldWithRelease 0L unfoldStep keepState in Stdlib.Stream.toList (Stdlib.Stream.take stream 3L) = [0L, 1L, 2L] // unfoldWithRelease produces like unfold
-let stream = Stdlib.Stream.unfoldWithRelease 0L unfoldStep releaseFail in Stdlib.Stream.close stream = error="Uncaught exception: stream released" // close runs the release
+let stream = Stdlib.Stream.unfoldWithRelease 0L unfoldStep releaseFail in Stdlib.Stream.close stream = error="stream released" // close runs the release

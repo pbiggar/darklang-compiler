@@ -23,7 +23,7 @@ let xs = Stdlib.List.repeatUnsafe (printedCount ()) (printedValue ()) in let ys 
 let xs = Stdlib.List.repeatUnsafe 0z (printedValue ()) in Stdlib.List.fold xs 5L (fun acc x -> let _ = Builtin.printLine "unexpected" in acc + x) = stdout="value\n5\n" stderr=""
 Stdlib.List.repeatUnsafe 3z 7L = [7L, 7L, 7L]
 capturedRepeatControl (Stdlib.List.repeatUnsafe 3z 7L) = 42L
-runtimeRepeatedPipeline 1152921504606846971z 2L = exit=1 stderr="Uncaught exception: Out of heap memory"
-let xs = Stdlib.List.repeatUnsafe 999999999999999999999999999999z (printedValue ()) in Stdlib.List.fold xs 0L (fun acc x -> acc + x) = exit=1 stdout="value\n" stderr="Uncaught exception: Out of heap memory"
+runtimeRepeatedPipeline 1152921504606846971z 2L = exit=1 stderr="Out of heap memory"
+let xs = Stdlib.List.repeatUnsafe 999999999999999999999999999999z (printedValue ()) in Stdlib.List.fold xs 0L (fun acc x -> acc + x) = exit=1 stdout="value\n" stderr="Out of heap memory"
 let xs = Stdlib.List.repeatUnsafe 3z 2L in let ys = Stdlib.List.map xs (fun x -> x + 1L) in let zs = Stdlib.List.map ys (fun x -> x + 2L) in let old = Stdlib.List.fold ys 0L (fun acc x -> acc + x) in let fresh = Stdlib.List.fold zs 0L (fun acc x -> acc + x) in old * 10L + fresh = 105L
 let xs = Stdlib.List.repeatUnsafe 3z 7L in let ys = Stdlib.List.repeatUnsafe 29z 2L in let old = Stdlib.List.fold xs 0L (fun acc x -> acc + x) in let fresh = Stdlib.List.fold ys 0L (fun acc x -> acc + x) in old * 10L + fresh = 268L
