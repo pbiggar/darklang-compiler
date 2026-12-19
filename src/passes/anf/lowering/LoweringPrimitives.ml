@@ -77,6 +77,13 @@ let sumRepresentationIndex variants =
       else index)
     variants M.empty
 
+(* Whether any case of sum [name] carries fields: one lookup instead of a scan
+   over every variant of every type. *)
+let sumHasPayload name (cases : sumRepresentationIndex) =
+  match M.find_opt name cases with
+  | None -> false
+  | Some cases -> M.exists (fun _ case -> case.fields <> []) cases
+
 let mergeSumCaseIndexes base overlay =
   M.fold
     (fun owner cases combined ->

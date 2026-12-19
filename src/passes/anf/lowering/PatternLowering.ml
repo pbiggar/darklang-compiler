@@ -393,11 +393,7 @@ let lowerMatch (toANFCore : LoweringCallbacks.expressionLowerer)
     | _ -> (scrutineeAtom, [], gen)
   in
   let variant id typ = P.tryFindVariantForTypeById id typ typeNames variants in
-  let hasPayload name =
-    M.exists
-      (fun _ (owner, _, _, fields) -> owner = name && fields <> [])
-      variants
-  in
+  let hasPayload name = P.sumHasPayload name sums.P.cases in
   let unboxed = function
     | AST.TSum (name, args) ->
         Option.is_some (P.nullablePointerSumPayloadType name args sums.P.cases)
