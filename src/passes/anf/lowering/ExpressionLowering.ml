@@ -636,7 +636,11 @@ let lowerExpression (toANFCore : LoweringCallbacks.expressionLowerer)
               K.bindReturns rightSetup (fun _ -> body)),
           gen )
   | C.If (condition, yes, no) ->
-      let* setup, condition, gen = bound condition gen in
+      (* A condition that branches itself (a chain of `&&`) joins first, so
+         each level holds one copy of `yes` and `no` instead of doubling them. *)
+      let* setup, condition, gen =
+        if branches condition then joined condition gen else bound condition gen
+      in
       let* yes, gen = anf yes gen in
       let* no, gen = anf no gen in
       Ok (K.bindReturns setup (fun _ -> A.If (condition, yes, no)), gen)
