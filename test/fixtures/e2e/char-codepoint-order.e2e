@@ -1,0 +1,6 @@
+// Chars order by code point, so U+FF71 sorts before an emoji though its UTF-16 unit is larger.
+Stdlib.Char.isLessThan (Stdlib.String.head "ｱ" |> Builtin.unwrap) (Stdlib.String.head "😂" |> Builtin.unwrap) = true
+Stdlib.Char.isLessThan (Stdlib.String.head "ｱ" |> Builtin.unwrap) (Stdlib.String.head "👩‍👩‍👧‍👦" |> Builtin.unwrap) = true
+Stdlib.Char.isLessThan (Stdlib.String.head "ｱ" |> Builtin.unwrap) (Stdlib.String.head "✋🏿" |> Builtin.unwrap) = false
+Stdlib.Char.isGreaterThanOrEqualTo (Stdlib.String.head "😂" |> Builtin.unwrap) (Stdlib.String.head "ｱ" |> Builtin.unwrap) = true
+(Stdlib.String.head "ｱ" |> Builtin.unwrap) < (Stdlib.String.head "😂" |> Builtin.unwrap) = true

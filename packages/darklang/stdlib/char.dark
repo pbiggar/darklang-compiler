@@ -35,29 +35,8 @@ let __toAsciiCodeInt(char: Char): Stdlib.Option.Option<Int> =
     | _ -> None
 
 
-let __utf16Units(codepoints: List<Int64>, acc: List<Int64>): List<Int64> =
-    match codepoints with
-    | [] -> Stdlib.List.reverse(acc)
-    | codepoint :: rest ->
-        if codepoint <= 65535 then Stdlib.Char.__utf16Units(rest, Stdlib.List.push(acc, codepoint))
-        else
-            let adjusted = codepoint - 65536 in
-            let high = 55296 + Stdlib.Int64.shiftRight(adjusted, 10) in
-            let low = 56320 + Stdlib.Int64.bitwiseAnd(adjusted, 1023) in
-            Stdlib.Char.__utf16Units(rest, Stdlib.List.push(Stdlib.List.push(acc, high), low))
-
-let __compareUnits(left: List<Int64>, right: List<Int64>): Int64 =
-    match (left, right) with
-    | ([], []) -> 0
-    | ([], _) -> -1
-    | (_, []) -> 1
-    | (leftHead :: leftRest, rightHead :: rightRest) ->
-        if leftHead < rightHead then -1
-        else if leftHead > rightHead then 1
-        else Stdlib.Char.__compareUnits(leftRest, rightRest)
-
 let __compare(left: Char, right: Char): Int64 =
-    Stdlib.Char.__compareUnits(Stdlib.Char.__utf16Units(Stdlib.String.__toCodepoints(Stdlib.Char.toString(left)), []), Stdlib.Char.__utf16Units(Stdlib.String.__toCodepoints(Stdlib.Char.toString(right)), []))
+    Stdlib.String.compare(Stdlib.Char.toString(left), Stdlib.Char.toString(right))
 
 let __isLessThan(left: Char, right: Char): Bool = Stdlib.Char.__compare(left, right) < 0
 let __isLessThanOrEqualTo(left: Char, right: Char): Bool = Stdlib.Char.__compare(left, right) <= 0
