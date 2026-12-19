@@ -55,7 +55,7 @@ instant one microsecond before the epoch has both `toMilliseconds = -1` and
 result that leaves `Int64` produces exactly:
 
 ```text
-Encountered out-of-range value for type of Int
+DateTime out of range (years -290308 to 294247): <count>
 ```
 
 Calendar calculations use the proleptic Gregorian calendar in UTC and do not

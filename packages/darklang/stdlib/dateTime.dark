@@ -45,10 +45,12 @@ let __micros(date: DateTime): Int64 =
 // 100ns ticks, for the pinned interpreter's own fns over them.
 let __ticks(date: DateTime): Int64 = Stdlib.DateTime.__micros(date) * 10
 
-// Every Int64 is a DateTime; a count that leaves Int64 crashes.
+// Every Int64 is a DateTime; a count that leaves Int64 crashes, as the interpreter raises.
 let __offsetInt(micros: Int64, count: Int, unit: Int64): DateTime =
-    Stdlib.DateTime.__fromMicroseconds(
-        Stdlib.DateTime.__intToInt64(Stdlib.Int.fromInt64(micros) + count * Stdlib.Int.fromInt64(unit)))
+    match Stdlib.Int.toInt64(Stdlib.Int.fromInt64(micros) + count * Stdlib.Int.fromInt64(unit)) with
+    | Some(total) -> Stdlib.DateTime.__fromMicroseconds(total)
+    | None ->
+        Builtin.crash("DateTime out of range (years -290308 to 294247): " + Stdlib.Int.toString(count))
 
 let __fromMillisecondsInt(milliseconds: Int): DateTime =
     Stdlib.DateTime.__offsetInt(0, milliseconds, Stdlib.DateTime.__microsPerMillisecond())
@@ -307,6 +309,9 @@ let __today(): DateTime =
 // The interpreter's DateTime representation builtins, Int64 microseconds since the Unix epoch.
 let toMicroseconds(date: DateTime): Int64 = Stdlib.DateTime.__toMicroseconds(date)
 let fromMicroseconds(micros: Int64): DateTime = Stdlib.DateTime.__fromMicroseconds(micros)
+// The interpreter's `dateTimeAdd`: <date> moved by <count> units of <unit> microseconds.
+let add(date: DateTime, count: Int64, unit: Int64): DateTime =
+  Stdlib.DateTime.__offsetInt(Stdlib.DateTime.__micros(date), Stdlib.Int.fromInt64(count), unit)
 // The pinned interpreter's 100ns-tick builtins over the same representation.
 let toUnixTicks(date: DateTime): Int64 =
   Stdlib.DateTime.__intToInt64(Stdlib.Int.fromInt64(Stdlib.DateTime.__micros(date)) * 10z)
