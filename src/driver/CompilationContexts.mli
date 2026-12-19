@@ -86,6 +86,7 @@ type stdlibResult = {
   stdlibCallGraph : SpecializationIdentity.FunctionSet.t FunctionIdMap.t;
   stdlibAnfFunctions : ANF.functionDef StringOrder.Map.t;
   stdlibFunctionIds : AST.functionId StringOrder.Map.t;
+  stdlibDefinitionNames : string list;
   stdlibLaunchState : SpecializationIdentity.FunctionSet.t;
   stdlibLaunchInitializer : ANF.functionDef option;
   stdlibAnfOptimizationCandidates : ANF.functionDef StringOrder.Map.t;

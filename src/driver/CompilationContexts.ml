@@ -310,6 +310,7 @@ type stdlibResult = {
   stdlibCallGraph : F.t FunctionIdMap.t;
   stdlibAnfFunctions : ANF.functionDef M.t;
   stdlibFunctionIds : AST.functionId M.t;
+  stdlibDefinitionNames : string list;
   stdlibLaunchState : F.t;
   stdlibLaunchInitializer : ANF.functionDef option;
   stdlibAnfOptimizationCandidates : ANF.functionDef M.t;

@@ -287,6 +287,12 @@ let buildSourceStdlibWithTrace ?(progress = fun _ -> ()) loadSources target
       stdlibCallGraph = callGraph;
       stdlibAnfFunctions = anfMap;
       stdlibFunctionIds = ids;
+      stdlibDefinitionNames =
+        CheckedAST.programTopLevels typed
+        |> List.filter_map (function
+          | CheckedAST.FunctionDef fn -> Some fn.CheckedAST.name
+          | CheckedAST.ValueDef value -> Some value.CheckedAST.name
+          | CheckedAST.TypeDef _ | CheckedAST.Expression _ -> None);
       stdlibLaunchState = launch;
       stdlibLaunchInitializer = launchInit;
       stdlibAnfOptimizationCandidates =

@@ -16,14 +16,14 @@ val printJson : unit -> progress -> unit
    cannot be read or written only costs the rebuild; with no directory nothing
    is cached. One process at a time prepares into a directory; the others wait
    for its result. [withTests] adds upstream's test sources, as the test
-   runner's imported tests need; [optimizedBodies] keeps the optimized function
-   bodies in a cached result, as optimization tests need; [recorder] gets the
+   runner's imported tests need; [testParts] keeps what only the test
+   runner reads (optimized bodies, typed AST, type map) in a cached result; [recorder] gets the
    pass timings of a build. *)
 val buildStdlib :
   directory:string option ->
   ?progress:(progress -> unit) ->
   ?withTests:bool ->
-  ?optimizedBodies:bool ->
+  ?testParts:bool ->
   ?recorder:CompilerOptions.passTimingRecorder ->
   Platform.target ->
   (CompilationContexts.stdlibResult, string) result
