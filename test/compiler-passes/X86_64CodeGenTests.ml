@@ -549,22 +549,22 @@ let testCliNativePreservesLiveCallerRegister () =
         stdout='%s', stderr='%s'"
        exitCode stdout stderr)
 
-let testDateTimeNowLowersTo100nsUnixTicks () =
+let testDateTimeNowLowersToUnixMicroseconds () =
   let program = makeSimpleProgram [ DateTimeNow (Physical X0) ] Ret in
   let* instrs =
     Result.map_error
       (fun e -> "DateTimeNow x64 lowering failed: " ^ e)
       (translate program false)
   in
-  let hasTicks =
+  let hasSeconds =
     List.exists
-      (function X.IMUL_imm (_, _, 10000000l) -> true | _ -> false)
+      (function X.IMUL_imm (_, _, 1000000l) -> true | _ -> false)
       instrs
   in
-  let hasNanoseconds = List.mem (X.MOV_imm32 (X.RDI, 100l)) instrs in
+  let hasNanoseconds = List.mem (X.MOV_imm32 (X.RDI, 1000l)) instrs in
   require
-    (hasTicks && hasNanoseconds && List.mem (X.IDIV X.RDI) instrs)
-    ("DateTimeNow did not lower to 100ns Unix ticks: " ^ xInstructions instrs)
+    (hasSeconds && hasNanoseconds && List.mem (X.IDIV X.RDI) instrs)
+    ("DateTimeNow did not lower to Unix microseconds: " ^ xInstructions instrs)
 
 let testSleepLowersToNormalizedInterruptSafeNanosleep () =
   let program = makeSimpleProgram [ Sleep (41, FPhysical D0) ] Ret in
@@ -1478,8 +1478,8 @@ let tests =
     ("LIR x64 codegen reports missing entry block", testReportsMissingEntryBlock);
     ( "LIR x64 codegen rejects conditions without block comparison",
       testRejectsConditionsWithoutBlockComparison );
-    ( "LIR DateTimeNow x64 lowering uses 100ns Unix ticks",
-      testDateTimeNowLowersTo100nsUnixTicks );
+    ( "LIR DateTimeNow x64 lowering uses Unix microseconds",
+      testDateTimeNowLowersToUnixMicroseconds );
     ( "LIR Sleep x64 lowering normalizes timeout and retries nanosleep",
       testSleepLowersToNormalizedInterruptSafeNanosleep );
     ( "LIR float x64 argument moves resolve cycles",

@@ -86,16 +86,16 @@ let dateTimeParse(value: String): Stdlib.Result.Result<DateTime, Stdlib.DateTime
     let month = Builtin.__dateTimeDigits(value, 5, 2) in
     let day = Builtin.__dateTimeDigits(value, 8, 2) in
     let dateSyntax = at(4, 45) && at(7, 45) && year >= 0 && month >= 0 && day >= 0 in
-    let validDate = year >= 1 && month >= 1 && month <= 12 && day >= 1 && day <= Stdlib.DateTime.__daysInMonth(month, year) in
+    let validDate = year >= 0 && month >= 1 && month <= 12 && day >= 1 && day <= Stdlib.DateTime.__daysInMonth(month, year) in
     let instant = fun(hour, minute, second, millisecond, offsetMinutes) ->
         if Stdlib.Bool.not(validDate) then Error(Stdlib.DateTime.ParseError.InvalidDate)
         else
-            Ok(Stdlib.DateTime.__fromValidTicks(
-                Stdlib.DateTime.__daysFromCivil(year, month, day) * Stdlib.DateTime.__ticksPerDay() +
-                hour * Stdlib.DateTime.__ticksPerHour() +
-                (minute - offsetMinutes) * Stdlib.DateTime.__ticksPerMinute() +
-                second * Stdlib.DateTime.__ticksPerSecond() +
-                millisecond * Stdlib.DateTime.__ticksPerMillisecond())) in
+            Ok(Stdlib.DateTime.__fromMicroseconds(
+                Stdlib.DateTime.__daysFromCivil(year, month, day) * Stdlib.DateTime.__microsPerDay() +
+                hour * Stdlib.DateTime.__microsPerHour() +
+                (minute - offsetMinutes) * Stdlib.DateTime.__microsPerMinute() +
+                second * Stdlib.DateTime.__microsPerSecond() +
+                millisecond * Stdlib.DateTime.__microsPerMillisecond())) in
     if Stdlib.Bool.not(dateSyntax) then Error(Stdlib.DateTime.ParseError.InvalidFormat)
     else if length == 10 then instant(0, 0, 0, 0, 0)
     else
