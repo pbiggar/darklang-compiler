@@ -15,6 +15,206 @@ let map = Result.map
 let orElse first fallback =
   match first with Some _ -> first | None -> fallback ()
 
+let rec letNames = function
+  | WT.LPVariable (_, bound) -> [ bound ]
+  | WT.LPTuple (_, first, _, second, rest, _, _) ->
+      List.concat_map letNames (first :: second :: List.map snd rest)
+  | WT.LPUnit _ | WT.LPWildcard _ -> []
+
+let rec matchNames = function
+  | WT.MPVariable (_, bound) -> [ bound ]
+  | WT.MPEnum (_, _, fields) | WT.MPOr (_, fields) ->
+      List.concat_map matchNames fields
+  | WT.MPTuple (_, first, _, second, rest, _, _) ->
+      List.concat_map matchNames (first :: second :: List.map snd rest)
+  | WT.MPList (_, elements, _, _) ->
+      List.concat_map (fun (pattern, _) -> matchNames pattern) elements
+  | WT.MPListCons (_, head, tail, _) -> matchNames head @ matchNames tail
+  | WT.MPAs (_, pattern, (_, bound)) -> bound :: matchNames pattern
+  | WT.MPRecord (_, fields) ->
+      List.concat_map (fun (_, pattern) -> matchNames pattern) fields
+  | _ -> []
+
+(* The expressions directly inside one, with pipelines lowered as checking
+   lowers them. *)
+let rec mapChildren f expression =
+  match expression with
+  | WT.EString (r, prefix, segments, a, b) ->
+      WT.EString
+        ( r,
+          prefix,
+          List.map
+            (function
+              | WT.StringText _ as text -> text
+              | WT.StringInterpolation (r, value, a, b) ->
+                  WT.StringInterpolation (r, f value, a, b))
+            segments,
+          a,
+          b )
+  | WT.EInfix (r, op, left, right) -> WT.EInfix (r, op, f left, f right)
+  | WT.ELet (r, pattern, bound, next, a, b) ->
+      WT.ELet (r, pattern, f bound, f next, a, b)
+  | WT.EApply (r, target, typeArgs, args) ->
+      WT.EApply (r, f target, typeArgs, List.map f args)
+  | WT.EList (r, elements, a, b) ->
+      WT.EList (r, List.map (fun (e, sep) -> (f e, sep)) elements, a, b)
+  | WT.ETuple (r, first, comma, second, rest, a, b) ->
+      WT.ETuple
+        ( r,
+          f first,
+          comma,
+          f second,
+          List.map (fun (c, e) -> (c, f e)) rest,
+          a,
+          b )
+  | WT.EIf (r, condition, yes, no, a, b, c) ->
+      WT.EIf (r, f condition, f yes, Option.map f no, a, b, c)
+  | WT.EUnwrap (r, e, a) -> WT.EUnwrap (r, f e, a)
+  | WT.ERecordFieldAccess (r, e, field, a) ->
+      WT.ERecordFieldAccess (r, f e, field, a)
+  | WT.ELambda (r, parameters, body, k, a) ->
+      WT.ELambda (r, parameters, f body, k, a)
+  | WT.ERecord (r, name, fields, a, b) ->
+      WT.ERecord
+        (r, name, List.map (fun (fr, n, v) -> (fr, n, f v)) fields, a, b)
+  | WT.EDict (r, entries, a, b, c) ->
+      WT.EDict
+        ( r,
+          List.map (fun (er, k, colon, v) -> (er, f k, colon, f v)) entries,
+          a,
+          b,
+          c )
+  | WT.ERecordUpdate (r, record, updates, a, b, c) ->
+      WT.ERecordUpdate
+        (r, f record, List.map (fun (n, eq, v) -> (n, eq, f v)) updates, a, b, c)
+  | WT.EEnum (r, name, caseName, fields, a) ->
+      WT.EEnum (r, name, caseName, List.map f fields, a)
+  | WT.EMatch (r, scrutinee, cases, a, b) ->
+      WT.EMatch
+        ( r,
+          f scrutinee,
+          List.map
+            (fun arm ->
+              {
+                arm with
+                WT.whenCondition =
+                  Option.map (fun (wr, g) -> (wr, f g)) arm.WT.whenCondition;
+                rhs = f arm.WT.rhs;
+              })
+            cases,
+          a,
+          b )
+  | WT.EPipe (r, first, segments) ->
+      mapChildren f (WrittenPipeSupport.lower r first segments)
+  | WT.EStatement (r, first, next) -> WT.EStatement (r, f first, f next)
+  | _ -> expression
+
+let rec children = function
+  | WT.EString (_, _, segments, _, _) ->
+      List.filter_map
+        (function
+          | WT.StringText _ -> None
+          | WT.StringInterpolation (_, value, _, _) -> Some value)
+        segments
+  | WT.EInfix (_, _, left, right) | WT.EStatement (_, left, right) ->
+      [ left; right ]
+  | WT.ELet (_, _, bound, next, _, _) -> [ bound; next ]
+  | WT.EApply (_, target, _, args) -> target :: args
+  | WT.EList (_, elements, _, _) -> List.map fst elements
+  | WT.ETuple (_, first, _, second, rest, _, _) ->
+      first :: second :: List.map snd rest
+  | WT.EIf (_, condition, yes, no, _, _, _) ->
+      condition :: yes :: Option.to_list no
+  | WT.EUnwrap (_, e, _) | WT.ERecordFieldAccess (_, e, _, _) -> [ e ]
+  | WT.ELambda (_, _, body, _, _) -> [ body ]
+  | WT.ERecord (_, _, fields, _, _) -> List.map (fun (_, _, v) -> v) fields
+  | WT.EDict (_, entries, _, _, _) ->
+      List.concat_map (fun (_, k, _, v) -> [ k; v ]) entries
+  | WT.ERecordUpdate (_, record, updates, _, _, _) ->
+      record :: List.map (fun (_, _, v) -> v) updates
+  | WT.EEnum (_, _, _, fields, _) -> fields
+  | WT.EMatch (_, scrutinee, cases, _, _) ->
+      scrutinee
+      :: List.concat_map
+           (fun arm ->
+             Option.to_list (Option.map snd arm.WT.whenCondition)
+             @ [ arm.WT.rhs ])
+           cases
+  | WT.EPipe (r, first, segments) ->
+      children (WrittenPipeSupport.lower r first segments)
+  | _ -> []
+
+(* Every name a binder in the expression introduces. *)
+let rec boundNames expression =
+  (match expression with
+    | WT.ELet (_, pattern, _, _, _, _) -> letNames pattern
+    | WT.ELambda (_, parameters, _, _, _) -> List.concat_map letNames parameters
+    | WT.EMatch (_, _, cases, _, _) ->
+        List.concat_map (fun arm -> matchNames arm.WT.pat) cases
+    | _ -> [])
+  @ List.concat_map boundNames (children expression)
+
+(* The names an expression reads from outside itself. *)
+let rec freeNames expression =
+  let without names = List.filter (fun n -> not (List.mem n names)) in
+  match expression with
+  | WT.EVariable (_, name) -> [ name ]
+  | WT.EFnName (_, called) -> [ String.concat "." (qualifiedFnName called) ]
+  | WT.ELet (_, pattern, bound, next, _, _) ->
+      freeNames bound @ without (letNames pattern) (freeNames next)
+  | WT.ELambda (_, parameters, body, _, _) ->
+      without (List.concat_map letNames parameters) (freeNames body)
+  | WT.EMatch (_, scrutinee, cases, _, _) ->
+      freeNames scrutinee
+      @ List.concat_map
+          (fun arm ->
+            without (matchNames arm.WT.pat)
+              (List.concat_map freeNames
+                 (Option.to_list (Option.map snd arm.WT.whenCondition)
+                 @ [ arm.WT.rhs ])))
+          cases
+  | _ -> List.concat_map freeNames (children expression)
+
+(* `let f = fun x -> x` used at two types: the interpreter runs each use on
+   its own, so put the lambda in place of each use and check those. Only when
+   no binder in the body could capture a name the lambda reads. *)
+let inlineLambda name lambda body =
+  let free = freeNames lambda in
+  if List.exists (fun n -> List.mem n free) (boundNames body) then None
+  else
+    let rec substitute expression =
+      match expression with
+      | WT.EVariable (_, called) when called = name -> lambda
+      | WT.EFnName (_, called) when qualifiedFnName called = [ name ] -> lambda
+      | WT.ELet (r, pattern, bound, next, a, b)
+        when List.mem name (letNames pattern) ->
+          WT.ELet (r, pattern, substitute bound, next, a, b)
+      | WT.ELambda (_, parameters, _, _, _)
+        when List.mem name (List.concat_map letNames parameters) ->
+          expression
+      | WT.EMatch (r, scrutinee, cases, a, b) ->
+          WT.EMatch
+            ( r,
+              substitute scrutinee,
+              List.map
+                (fun arm ->
+                  if List.mem name (matchNames arm.WT.pat) then arm
+                  else
+                    {
+                      arm with
+                      WT.whenCondition =
+                        Option.map
+                          (fun (wr, g) -> (wr, substitute g))
+                          arm.WT.whenCondition;
+                      rhs = substitute arm.WT.rhs;
+                    })
+                cases,
+              a,
+              b )
+      | _ -> mapChildren substitute expression
+    in
+    Some (substitute body)
+
 let check checkExpression (globals : globals) locals symbols expected
     (range : WT.range) pattern value body =
   let check = checkExpression globals locals in
@@ -326,7 +526,7 @@ let check checkExpression (globals : globals) locals symbols expected
           match Option.map recursive (fromUses ()) with
           | Some (Ok _ as checked) -> checked
           | _ -> failed))
-  | _ ->
+  | _ -> (
       let checkedValue =
         match check symbols valueExpected value with
         | Ok _ as checked -> checked
@@ -349,3 +549,15 @@ let check checkExpression (globals : globals) locals symbols expected
                 (fun (typ, body, symbols) ->
                   (typ, C.Let (pattern, checkedValue, body), symbols))
                 (checkExpression globals bodyLocals afterPattern expected body)))
+      |> function
+      | Error _ as failed -> (
+          match (pattern, value) with
+          | WT.LPVariable (_, name), WT.ELambda _ -> (
+              match inlineLambda name value body with
+              | Some inlined -> (
+                  match check symbols expected inlined with
+                  | Ok _ as checked -> checked
+                  | Error _ -> failed)
+              | None -> failed)
+          | _ -> failed)
+      | checked -> checked)
