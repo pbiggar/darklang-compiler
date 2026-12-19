@@ -15,9 +15,12 @@ val printJson : unit -> progress -> unit
    executable stored it there before, otherwise built and stored. A cache that
    cannot be read or written only costs the rebuild; with no directory nothing
    is cached. One process at a time prepares into a directory; the others wait
-   for its result. *)
+   for its result. [withTests] adds upstream's test sources, as the test
+   runner's imported tests need; [recorder] gets the pass timings of a build. *)
 val buildStdlib :
   directory:string option ->
   ?progress:(progress -> unit) ->
+  ?withTests:bool ->
+  ?recorder:CompilerOptions.passTimingRecorder ->
   Platform.target ->
   (CompilationContexts.stdlibResult, string) result

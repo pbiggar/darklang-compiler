@@ -1063,10 +1063,17 @@ let runTestsWithProgressReporter completedTestReporter args =
       run ();
       recordPhaseOverhead name (elapsed start) before (passTimingTotal ())
     in
+    (* shards share one prepared stdlib: the first prepares it while the
+       others wait, and each loads it without the build's garbage. *)
+    let stdlibCache =
+      Some
+        (Filename.concat RepositoryTestFiles.repoRoot "TestResults/stdlib-cache")
+    in
     let before = passTimingTotal () and start = now () in
     let stdlib =
       match
-        StdlibCompilation.buildStdlibWithTrace target (Some recordPassTiming)
+        StdlibCache.buildStdlib ~directory:stdlibCache
+          ~recorder:recordPassTiming target
       with
       | Ok value -> value
       | Error err -> Crash.crash ("Stdlib did not build with error: " ^ err)
@@ -1077,8 +1084,8 @@ let runTestsWithProgressReporter completedTestReporter args =
     let importedStdlib =
       lazy
         (match
-           StdlibCompilation.buildImportedTestStdlibWithTrace target
-             (Some recordPassTiming)
+           StdlibCache.buildStdlib ~directory:stdlibCache ~withTests:true
+             ~recorder:recordPassTiming target
          with
         | Ok value -> value
         | Error message ->

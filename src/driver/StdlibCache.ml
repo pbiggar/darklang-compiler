@@ -49,9 +49,10 @@ let executableDigest directory =
         Some digest
   with Sys_error _ | Unix.Unix_error _ -> None
 
-let cachePath directory target digest =
-  Filename.concat directory
-    ("stdlib-" ^ targetName target ^ "-" ^ digest ^ ".bin")
+(* The library with upstream's tests gets its own name, so neither one's
+   cleanup removes the other. *)
+let cachePrefix withTests target =
+  (if withTests then "stdlib+tests-" else "stdlib-") ^ targetName target ^ "-"
 
 let read path : CompilationContexts.stdlibResult option =
   try
@@ -67,7 +68,7 @@ let rec createDirectory path =
 (* Write to a private temporary file, then rename, so a concurrent reader
    sees either nothing or a complete value. A failed write only loses the
    cache. *)
-let write path (stdlib : CompilationContexts.stdlibResult) =
+let write path prefix (stdlib : CompilationContexts.stdlibResult) =
   let directory = Filename.dirname path in
   try
     let temporary, channel =
@@ -87,7 +88,6 @@ let write path (stdlib : CompilationContexts.stdlibResult) =
         Sys.rename temporary path;
         (* A stdlib written by an earlier build is never read again. *)
         let current = Filename.basename path in
-        let prefix = "stdlib-" ^ String.sub current 7 (String.rindex current '-' - 6) in
         Array.iter
           (fun name ->
             if
@@ -96,7 +96,7 @@ let write path (stdlib : CompilationContexts.stdlibResult) =
               && Filename.check_suffix name ".bin"
             then try Sys.remove (Filename.concat directory name) with Sys_error _ -> ())
           (Sys.readdir directory))
-  with Sys_error _ | Unix.Unix_error _ | Invalid_argument _ -> ()
+  with Sys_error _ | Unix.Unix_error _ -> ()
 
 (* Only the lock holder writes, so any partial file left while holding it
    belongs to a writer that was killed. *)
@@ -192,7 +192,9 @@ let withLock directory report operation =
         (fun () -> if acquire lock report None then Some (operation lock) else None)
 
 (* With no directory nothing is cached: the stdlib is prepared in memory. *)
-let buildStdlib ~directory ?(progress = fun _ -> ()) target =
+let buildStdlib ~directory ?(progress = fun _ -> ()) ?(withTests = false)
+    ?recorder target =
+  let prefix = cachePrefix withTests target in
   let cached stdlib =
     progress (Ready { cached = true });
     Ok stdlib
@@ -203,13 +205,17 @@ let buildStdlib ~directory ?(progress = fun _ -> ()) target =
       Option.iter (fun lock -> announce lock percent) lock;
       progress (Stage { stage = name; percent })
     in
-    let built = StdlibCompilation.buildStdlib ~progress:stage target in
+    let built =
+      if withTests then
+        StdlibCompilation.buildImportedTestStdlibWithTrace target recorder
+      else StdlibCompilation.buildStdlibWithTrace ~progress:stage target recorder
+    in
     (match built with
     | Ok stdlib ->
         Option.iter
           (fun path ->
             stage "write";
-            write path stdlib)
+            write path prefix stdlib)
           path
     | Error _ -> ());
     if Result.is_ok built then progress (Ready { cached = false });
@@ -223,7 +229,7 @@ let buildStdlib ~directory ?(progress = fun _ -> ()) target =
       match executableDigest directory with
       | None -> build ()
       | Some digest -> (
-          let path = cachePath directory target digest in
+          let path = Filename.concat directory (prefix ^ digest ^ ".bin") in
           let underLock lock =
             match read path with
             | Some stdlib -> cached stdlib
