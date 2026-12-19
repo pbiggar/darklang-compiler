@@ -258,11 +258,12 @@ let buildStdlib ~directory ?(progress = fun _ -> ()) ?(withTests = false)
     in
     let built =
       if withTests then
-        StdlibCompilation.buildImportedTestStdlibWithTrace target recorder
+        StdlibCompilation.buildImportedTestStdlibWithTrace ~testParts target
+          recorder
       else
         Result.bind (selection ~directory) (fun decisions ->
-            StdlibCompilation.buildStdlibWithTrace ~progress:stage ~decisions
-              target recorder)
+            StdlibCompilation.buildStdlibWithTrace ~progress:stage ~testParts
+              ~decisions target recorder)
     in
     (match built with
     | Ok stdlib ->
