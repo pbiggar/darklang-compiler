@@ -92,74 +92,121 @@ let dataLabelOffsets codeFileOffset codeSize
 
 (*
    Returns the final machine code bytes and label positions.
-   Pass 1: encode all instructions, collect label positions and fixups
-   Copy buffered instruction bytes into the patchable output
-   Pass 2: apply fixups (defer unknown labels for data label patching later)
-   rel32 = target - nextInstr
+   Encode every instruction once, then relax jumps: one to a label in this
+   code whose displacement fits a signed byte takes the 2-byte form. Shrinking
+   a jump only brings other jumps' targets closer, so jumps only ever go from
+   long to short and the loop ends; a jump still long keeps its rel32.
+   Then lay the code out and patch the rel32 fixups (deferring unknown labels
+   for data label patching later). rel32 = target - nextInstr
 *)
 let resolveAndEncodeWith encode instructions =
-  let output = Buffer.create 4096 in
-  let rec loop labelPositions fixups offset = function
-    | [] ->
-        let result = Buffer.to_bytes output in
-        let deferred =
-          List.fold_left
-            (fun deferred fixup ->
-              match
-                StringOrder.Map.find_opt fixup.targetLabel labelPositions
-              with
-              | None -> fixup :: deferred
-              | Some targetOffset ->
-                  let rel = sub targetOffset fixup.nextInstrOffset in
-                  patchRel32 result fixup.patchOffset rel;
-                  deferred)
-            [] fixups
-        in
-        Ok
-          {
-            machineCode = result;
-            labelPositions;
-            deferredFixups = List.rev deferred;
-          }
-    | Label name :: rest ->
-        if StringOrder.Map.mem name labelPositions then
-          Error ("Duplicate label: " ^ name)
-        else
-          loop
-            (StringOrder.Map.add name offset labelPositions)
-            fixups offset rest
-    | instr :: rest ->
-        let bytes = encode instr in
-        let nextOffset = add offset (Bytes.length bytes) in
-        let fixups =
-          match instr with
-          | CALL targetLabel | JMP targetLabel ->
-              {
-                patchOffset = add offset 1;
-                nextInstrOffset = nextOffset;
-                targetLabel;
-              }
-              :: fixups
-          | Jcc (_, targetLabel) ->
-              {
-                patchOffset = add offset 2;
-                nextInstrOffset = nextOffset;
-                targetLabel;
-              }
-              :: fixups
-          | LEA_rip (_, targetLabel) ->
-              {
-                patchOffset = add offset 3;
-                nextInstrOffset = nextOffset;
-                targetLabel;
-              }
-              :: fixups
-          | _ -> fixups
-        in
-        Buffer.add_bytes output bytes;
-        loop labelPositions fixups nextOffset rest
+  let instructions = Array.of_list instructions in
+  let count = Array.length instructions in
+  let buffer = Buffer.create 4096 in
+  let starts = Array.make count 0 and sizes = Array.make count 0 in
+  Array.iteri
+    (fun index instr ->
+      match instr with
+      | Label _ -> ()
+      | instr ->
+          let bytes = encode instr in
+          starts.(index) <- Buffer.length buffer;
+          sizes.(index) <- Bytes.length bytes;
+          Buffer.add_bytes buffer bytes)
+    instructions;
+  let encoded = Buffer.to_bytes buffer in
+  let short = Array.make count false in
+  let offsets = Array.make (count + 1) 0 in
+  let labelIndices, duplicate =
+    Array.fold_left
+      (fun (labels, duplicate, index) instr ->
+        match instr with
+        | Label name when StringOrder.Map.mem name labels ->
+            (labels, Some name, index + 1)
+        | Label name -> (StringOrder.Map.add name index labels, duplicate, index + 1)
+        | _ -> (labels, duplicate, index + 1))
+      (StringOrder.Map.empty, None, 0)
+      instructions
+    |> fun (labels, duplicate, _) -> (labels, duplicate)
   in
-  loop StringOrder.Map.empty [] 0 instructions
+  (* the instruction index of each jump's label in this code, or -1 *)
+  let targets =
+    Array.mapi
+      (fun index instr ->
+        match instr with
+        | (JMP target | Jcc (_, target)) when sizes.(index) > 2 -> (
+            match StringOrder.Map.find_opt target labelIndices with
+            | Some index -> index
+            | None -> -1)
+        | _ -> -1)
+      instructions
+  in
+  let layout () =
+    for index = 0 to count - 1 do
+      offsets.(index + 1) <-
+        add offsets.(index)
+          (if short.(index) then 2 else sizes.(index))
+    done
+  in
+  let rec relax () =
+    layout ();
+    let changed = ref false in
+    Array.iteri
+      (fun index target ->
+        if target >= 0 && not short.(index) then
+          let start = offsets.(index) and targetOffset = offsets.(target) in
+          let rel =
+            if targetOffset > start then sub targetOffset offsets.(index + 1)
+            else sub targetOffset (add start 2)
+          in
+          if rel >= -128 && rel <= 127 then (
+            short.(index) <- true;
+            changed := true))
+      targets;
+    if !changed then relax ()
+  in
+  if duplicate = None then relax ();
+  let labelPositions =
+    StringOrder.Map.map (fun index -> offsets.(index)) labelIndices
+  in
+  match duplicate with
+  | Some name -> Error ("Duplicate label: " ^ name)
+  | None ->
+      let result = Bytes.create offsets.(count) in
+      let deferred = ref [] in
+      Array.iteri
+        (fun index instr ->
+          let offset = offsets.(index) and nextOffset = offsets.(index + 1) in
+          if short.(index) then (
+            let rel = sub offsets.(targets.(index)) nextOffset in
+            let first = Bytes.get_uint8 encoded starts.(index) in
+            (* E9 rel32 becomes EB rel8, 0F 80+cc rel32 becomes 70+cc rel8. *)
+            let opcode =
+              if first = 0xE9 then 0xEB
+              else Bytes.get_uint8 encoded (starts.(index) + 1) - 0x10
+            in
+            Bytes.set_uint8 result offset opcode;
+            Bytes.set_int8 result (add offset 1) rel)
+          else (
+            Bytes.blit encoded starts.(index) result offset sizes.(index);
+            let patch at targetLabel =
+              match StringOrder.Map.find_opt targetLabel labelPositions with
+              | None ->
+                  deferred :=
+                    { patchOffset = add offset at; nextInstrOffset = nextOffset;
+                      targetLabel }
+                    :: !deferred
+              | Some targetOffset ->
+                  patchRel32 result (add offset at) (sub targetOffset nextOffset)
+            in
+            match instr with
+            | CALL targetLabel | JMP targetLabel -> patch 1 targetLabel
+            | Jcc (_, targetLabel) -> patch 2 targetLabel
+            | LEA_rip (_, targetLabel) -> patch 3 targetLabel
+            | _ -> ()))
+        instructions;
+      Ok
+        { machineCode = result; labelPositions; deferredFixups = List.rev !deferred }
 
 let resolveAndEncode instructions =
   resolveAndEncodeWith X86_64_Encoding.encodeInstruction instructions
