@@ -1,4 +1,5 @@
-// Stdlib.DateTime.dark - Portable UTC DateTime wrappers over native 100ns Unix ticks.
+// Stdlib.DateTime.dark - Portable UTC DateTime wrappers over native Int64 microseconds
+// since 1970-01-01T00:00:00Z, from -290308-12-21 to 294247-01-10.
 //
 // Calendar conversion uses the proleptic Gregorian civil-date algorithms. The
 // only representation casts and host-clock access are private compiler
@@ -15,20 +16,11 @@ impl Stdlib.Compare for DateTime =
   let greaterThan = Stdlib.DateTime.greaterThan
   let greaterThanOrEqualTo = Stdlib.DateTime.greaterThanOrEqualTo
 
-let __ticksPerMillisecond(): Int64 = 10000
-let __ticksPerSecond(): Int64 = 10000000
-let __ticksPerMinute(): Int64 = 600000000
-let __ticksPerHour(): Int64 = 36000000000
-let __ticksPerDay(): Int64 = 864000000000
-
-// NodaTime 3.2.2 Instant bounds used by the pinned interpreter.
-let __minimumTicks(): Int64 = -3776735808000000000
-let __maximumTicks(): Int64 = 2534023007999999999
-let __maximumDeltaMilliseconds(): Int64 = 631075881599999
-let __maximumDeltaSeconds(): Int64 = 631075881599
-
-let __outOfRange(): DateTime =
-    Builtin.crash("Encountered an out-of-range integer value")
+let __microsPerMillisecond(): Int64 = 1000
+let __microsPerSecond(): Int64 = 1000000
+let __microsPerMinute(): Int64 = 60000000
+let __microsPerHour(): Int64 = 3600000000
+let __microsPerDay(): Int64 = 86400000000
 
 let __intToInt64(value: Int): Int64 =
     match Stdlib.Int.toInt64(value) with
@@ -39,7 +31,7 @@ let __int64ToInt(value: Int64): Int = Stdlib.Int.fromInt64(value)
 
 // Dark integer division truncates toward zero; epoch and calendar conversion
 // require floor division for negative instants and negative proleptic years.
-let __floorDiv(value: Int64, divisor: Int64): Int64 =
+let __floorDivide(value: Int64, divisor: Int64): Int64 =
     let quotient = value / divisor in
     if value < 0 && value % divisor != 0 then quotient - 1 else quotient
 
@@ -47,115 +39,68 @@ let __floorMod(value: Int64, divisor: Int64): Int64 =
     let remainder = value % divisor in
     if remainder < 0 then remainder + divisor else remainder
 
-let __ticks(date: DateTime): Int64 =
-    Stdlib.DateTime.__toUnixTimeTicks(date)
+let __micros(date: DateTime): Int64 =
+    Stdlib.DateTime.__toMicroseconds(date)
 
-let __fromValidTicks(ticks: Int64): DateTime =
-    Stdlib.DateTime.__fromUnixTimeTicks(ticks)
+// 100ns ticks, for the pinned interpreter's own fns over them.
+let __ticks(date: DateTime): Int64 = Stdlib.DateTime.__micros(date) * 10
 
-let __checkedTicks(ticks: Int64): DateTime =
-    if ticks < Stdlib.DateTime.__minimumTicks() ||
-       ticks > Stdlib.DateTime.__maximumTicks() then
-        Stdlib.DateTime.__outOfRange()
-    else
-        Stdlib.DateTime.__fromValidTicks(ticks)
+// Every Int64 is a DateTime; a count that leaves Int64 crashes.
+let __offsetInt(micros: Int64, count: Int, unit: Int64): DateTime =
+    Stdlib.DateTime.__fromMicroseconds(
+        Stdlib.DateTime.__intToInt64(Stdlib.Int.fromInt64(micros) + count * Stdlib.Int.fromInt64(unit)))
 
 let __fromMillisecondsInt(milliseconds: Int): DateTime =
-    let milliseconds = Stdlib.DateTime.__intToInt64(milliseconds) in
-    if milliseconds < Stdlib.DateTime.__floorDiv(Stdlib.DateTime.__minimumTicks(), 10000) ||
-       milliseconds > Stdlib.DateTime.__floorDiv(Stdlib.DateTime.__maximumTicks(), 10000) then
-        Stdlib.DateTime.__outOfRange()
-    else
-        Stdlib.DateTime.__fromValidTicks(milliseconds * Stdlib.DateTime.__ticksPerMillisecond())
+    Stdlib.DateTime.__offsetInt(0, milliseconds, Stdlib.DateTime.__microsPerMillisecond())
 
 let __toMillisecondsInt(date: DateTime): Int =
     Stdlib.DateTime.__int64ToInt(
-        Stdlib.DateTime.__floorDiv(Stdlib.DateTime.__ticks(date), Stdlib.DateTime.__ticksPerMillisecond()))
+        Stdlib.DateTime.__floorDivide(Stdlib.DateTime.__micros(date), Stdlib.DateTime.__microsPerMillisecond()))
 
 let __fromSecondsInt(seconds: Int): DateTime =
-    let seconds = Stdlib.DateTime.__intToInt64(seconds) in
-    if seconds < Stdlib.DateTime.__floorDiv(Stdlib.DateTime.__minimumTicks(), 10000000) ||
-       seconds > Stdlib.DateTime.__floorDiv(Stdlib.DateTime.__maximumTicks(), 10000000) then
-        Stdlib.DateTime.__outOfRange()
-    else
-        Stdlib.DateTime.__fromValidTicks(seconds * Stdlib.DateTime.__ticksPerSecond())
+    Stdlib.DateTime.__offsetInt(0, seconds, Stdlib.DateTime.__microsPerSecond())
 
 let __toSecondsInt(date: DateTime): Int =
     Stdlib.DateTime.__int64ToInt(
-        Stdlib.DateTime.__floorDiv(Stdlib.DateTime.__ticks(date), Stdlib.DateTime.__ticksPerSecond()))
-
-let __addTicks(date: DateTime, delta: Int64): DateTime =
-    let ticks = Stdlib.DateTime.__ticks(date) in
-    if delta < Stdlib.DateTime.__minimumTicks() - ticks ||
-       delta > Stdlib.DateTime.__maximumTicks() - ticks then
-        Stdlib.DateTime.__outOfRange()
-    else
-        Stdlib.DateTime.__fromValidTicks(ticks + delta)
-
-let __subtractTicks(date: DateTime, delta: Int64): DateTime =
-    let ticks = Stdlib.DateTime.__ticks(date) in
-    if delta < ticks - Stdlib.DateTime.__maximumTicks() ||
-       delta > ticks - Stdlib.DateTime.__minimumTicks() then
-        Stdlib.DateTime.__outOfRange()
-    else
-        Stdlib.DateTime.__fromValidTicks(ticks - delta)
+        Stdlib.DateTime.__floorDivide(Stdlib.DateTime.__micros(date), Stdlib.DateTime.__microsPerSecond()))
 
 let __addSecondsInt(date: DateTime, seconds: Int): DateTime =
-    let seconds = Stdlib.DateTime.__intToInt64(seconds) in
-    if seconds < 0 - Stdlib.DateTime.__maximumDeltaSeconds() ||
-       seconds > Stdlib.DateTime.__maximumDeltaSeconds() then
-        Stdlib.DateTime.__outOfRange()
-    else
-        Stdlib.DateTime.__addTicks(date, seconds * Stdlib.DateTime.__ticksPerSecond())
+    Stdlib.DateTime.__offsetInt(Stdlib.DateTime.__micros(date), seconds, Stdlib.DateTime.__microsPerSecond())
 
 let __subtractSecondsInt(date: DateTime, seconds: Int): DateTime =
-    let seconds = Stdlib.DateTime.__intToInt64(seconds) in
-    if seconds < 0 - Stdlib.DateTime.__maximumDeltaSeconds() ||
-       seconds > Stdlib.DateTime.__maximumDeltaSeconds() then
-        Stdlib.DateTime.__outOfRange()
-    else
-        Stdlib.DateTime.__subtractTicks(date, seconds * Stdlib.DateTime.__ticksPerSecond())
+    Stdlib.DateTime.__offsetInt(Stdlib.DateTime.__micros(date), 0z - seconds, Stdlib.DateTime.__microsPerSecond())
 
 let __addMillisecondsInt(date: DateTime, milliseconds: Int): DateTime =
-    let milliseconds = Stdlib.DateTime.__intToInt64(milliseconds) in
-    if milliseconds < 0 - Stdlib.DateTime.__maximumDeltaMilliseconds() ||
-       milliseconds > Stdlib.DateTime.__maximumDeltaMilliseconds() then
-        Stdlib.DateTime.__outOfRange()
-    else
-        Stdlib.DateTime.__addTicks(date, milliseconds * Stdlib.DateTime.__ticksPerMillisecond())
+    Stdlib.DateTime.__offsetInt(Stdlib.DateTime.__micros(date), milliseconds, Stdlib.DateTime.__microsPerMillisecond())
 
 let __subtractMillisecondsInt(date: DateTime, milliseconds: Int): DateTime =
-    let milliseconds = Stdlib.DateTime.__intToInt64(milliseconds) in
-    if milliseconds < 0 - Stdlib.DateTime.__maximumDeltaMilliseconds() ||
-       milliseconds > Stdlib.DateTime.__maximumDeltaMilliseconds() then
-        Stdlib.DateTime.__outOfRange()
-    else
-        Stdlib.DateTime.__subtractTicks(date, milliseconds * Stdlib.DateTime.__ticksPerMillisecond())
+    Stdlib.DateTime.__offsetInt(Stdlib.DateTime.__micros(date), 0z - milliseconds, Stdlib.DateTime.__microsPerMillisecond())
 
-let __roundToNearestEven(value: Int64, divisor: Int64): Int64 =
-    let quotient = value / divisor in
-    let remainder = value % divisor in
-    let absoluteRemainder = if remainder < 0 then 0 - remainder else remainder in
-    let halfway = divisor / 2 in
-    if absoluteRemainder < halfway then quotient
-    else if absoluteRemainder > halfway then
-        if value < 0 then quotient - 1 else quotient + 1
-    else if quotient % 2 == 0 then quotient
-    else if value < 0 then quotient - 1
-    else quotient + 1
+// The difference in whole units, rounded half to even. Whole units and the
+// rest are split first, so the ends of the range cannot overflow.
+let __roundedDifferenceInt(endDate: DateTime, startDate: DateTime, unit: Int64): Int =
+    let endMicros = Stdlib.DateTime.__micros(endDate) in
+    let startMicros = Stdlib.DateTime.__micros(startDate) in
+    let units = Stdlib.DateTime.__floorDivide(endMicros, unit) - Stdlib.DateTime.__floorDivide(startMicros, unit) in
+    let rest = Stdlib.DateTime.__floorMod(endMicros, unit) - Stdlib.DateTime.__floorMod(startMicros, unit) in
+    let whole = if rest < 0 then units - 1 else units in
+    let rest = if rest < 0 then rest + unit else rest in
+    let twiceRest = rest * 2 in
+    let rounded =
+        if twiceRest > unit || (twiceRest == unit && Stdlib.DateTime.__floorMod(whole, 2) == 1) then whole + 1
+        else whole in
+    Stdlib.DateTime.__int64ToInt(rounded)
 
 let __subtractInt(endDate: DateTime, startDate: DateTime): Int =
-    Stdlib.DateTime.__int64ToInt(
-        Stdlib.DateTime.__roundToNearestEven(Stdlib.DateTime.__ticks(endDate) - Stdlib.DateTime.__ticks(startDate), Stdlib.DateTime.__ticksPerSecond()))
+    Stdlib.DateTime.__roundedDifferenceInt(endDate, startDate, Stdlib.DateTime.__microsPerSecond())
 
 let __subtractMsInt(endDate: DateTime, startDate: DateTime): Int =
-    Stdlib.DateTime.__int64ToInt(
-        Stdlib.DateTime.__roundToNearestEven(Stdlib.DateTime.__ticks(endDate) - Stdlib.DateTime.__ticks(startDate), Stdlib.DateTime.__ticksPerMillisecond()))
+    Stdlib.DateTime.__roundedDifferenceInt(endDate, startDate, Stdlib.DateTime.__microsPerMillisecond())
 
 // Convert a proleptic Gregorian civil date to days since 1970-01-01.
 let __daysFromCivil(year: Int64, month: Int64, day: Int64): Int64 =
     let adjustedYear = if month <= 2 then year - 1 else year in
-    let era = Stdlib.DateTime.__floorDiv(adjustedYear, 400) in
+    let era = Stdlib.DateTime.__floorDivide(adjustedYear, 400) in
     let yearOfEra = adjustedYear - era * 400 in
     let adjustedMonth = if month > 2 then month - 3 else month + 9 in
     let dayOfYear = (153 * adjustedMonth + 2) / 5 + day - 1 in
@@ -165,7 +110,7 @@ let __daysFromCivil(year: Int64, month: Int64, day: Int64): Int64 =
 // Convert days since 1970-01-01 to (year, month, day) in constant time.
 let __civilFromDays(days: Int64): (Int64 * Int64 * Int64) =
     let shifted = days + 719468 in
-    let era = Stdlib.DateTime.__floorDiv(shifted, 146097) in
+    let era = Stdlib.DateTime.__floorDivide(shifted, 146097) in
     let dayOfEra = shifted - era * 146097 in
     let yearOfEra =
         (dayOfEra - dayOfEra / 1460 + dayOfEra / 36524 - dayOfEra / 146096) / 365 in
@@ -177,47 +122,47 @@ let __civilFromDays(days: Int64): (Int64 * Int64 * Int64) =
     let year = if month <= 2 then preliminaryYear + 1 else preliminaryYear in
     (year, month, day)
 
-let __daysSinceEpoch(date: DateTime): Int64 =
-    Stdlib.DateTime.__floorDiv(Stdlib.DateTime.__ticks(date), Stdlib.DateTime.__ticksPerDay())
+let __epochDays(date: DateTime): Int64 =
+    Stdlib.DateTime.__floorDivide(Stdlib.DateTime.__micros(date), Stdlib.DateTime.__microsPerDay())
 
 let __yearInt(date: DateTime): Int =
-    let parts = Stdlib.DateTime.__civilFromDays(Stdlib.DateTime.__daysSinceEpoch(date)) in
+    let parts = Stdlib.DateTime.__civilFromDays(Stdlib.DateTime.__epochDays(date)) in
     Stdlib.DateTime.__int64ToInt(Stdlib.Tuple3.first(parts))
 
 let __monthInt(date: DateTime): Int =
-    let parts = Stdlib.DateTime.__civilFromDays(Stdlib.DateTime.__daysSinceEpoch(date)) in
+    let parts = Stdlib.DateTime.__civilFromDays(Stdlib.DateTime.__epochDays(date)) in
     Stdlib.DateTime.__int64ToInt(Stdlib.Tuple3.second(parts))
 
 let __dayInt(date: DateTime): Int =
-    let parts = Stdlib.DateTime.__civilFromDays(Stdlib.DateTime.__daysSinceEpoch(date)) in
+    let parts = Stdlib.DateTime.__civilFromDays(Stdlib.DateTime.__epochDays(date)) in
     Stdlib.DateTime.__int64ToInt(Stdlib.Tuple3.third(parts))
 
 let __weekdayInt(date: DateTime): Int =
     Stdlib.DateTime.__int64ToInt(
-        Stdlib.DateTime.__floorMod(Stdlib.DateTime.__daysSinceEpoch(date) + 3, 7) + 1)
+        Stdlib.DateTime.__floorMod(Stdlib.DateTime.__epochDays(date) + 3, 7) + 1)
 
-let __ticksWithinDay(date: DateTime): Int64 =
-    Stdlib.DateTime.__floorMod(Stdlib.DateTime.__ticks(date), Stdlib.DateTime.__ticksPerDay())
+let __microsWithinDay(date: DateTime): Int64 =
+    Stdlib.DateTime.__floorMod(Stdlib.DateTime.__micros(date), Stdlib.DateTime.__microsPerDay())
 
 let __hourInt(date: DateTime): Int =
     Stdlib.DateTime.__int64ToInt(
-        Stdlib.DateTime.__ticksWithinDay(date) / Stdlib.DateTime.__ticksPerHour())
+        Stdlib.DateTime.__microsWithinDay(date) / Stdlib.DateTime.__microsPerHour())
 
 let __minuteInt(date: DateTime): Int =
     Stdlib.DateTime.__int64ToInt(
-        (Stdlib.DateTime.__ticksWithinDay(date) / Stdlib.DateTime.__ticksPerMinute()) % 60)
+        (Stdlib.DateTime.__microsWithinDay(date) / Stdlib.DateTime.__microsPerMinute()) % 60)
 
 let __secondInt(date: DateTime): Int =
     Stdlib.DateTime.__int64ToInt(
-        (Stdlib.DateTime.__ticksWithinDay(date) / Stdlib.DateTime.__ticksPerSecond()) % 60)
+        (Stdlib.DateTime.__microsWithinDay(date) / Stdlib.DateTime.__microsPerSecond()) % 60)
 
 let __millisecondInt(date: DateTime): Int =
     Stdlib.DateTime.__int64ToInt(
-        (Stdlib.DateTime.__ticksWithinDay(date) / Stdlib.DateTime.__ticksPerMillisecond()) % 1000)
+        (Stdlib.DateTime.__microsWithinDay(date) / Stdlib.DateTime.__microsPerMillisecond()) % 1000)
 
 let atStartOfDay(date: DateTime): DateTime =
-    Stdlib.DateTime.__fromValidTicks(
-        Stdlib.DateTime.__daysSinceEpoch(date) * Stdlib.DateTime.__ticksPerDay())
+    Stdlib.DateTime.__fromMicroseconds(
+        Stdlib.DateTime.__micros(date) - Stdlib.DateTime.__microsWithinDay(date))
 
 // The public DateTime API in the interpreter's types: Int64 seconds and
 // milliseconds, small unsigned calendar fields, and Month and Weekday enums.
@@ -260,40 +205,53 @@ let __padZero4(value: Int64): String =
     else Stdlib.Int64.toString(value)
 
 let __calendarParts(date: DateTime): (Int64 * Int64 * Int64) =
-    Stdlib.DateTime.__civilFromDays(Stdlib.DateTime.__daysSinceEpoch(date))
+    Stdlib.DateTime.__civilFromDays(Stdlib.DateTime.__epochDays(date))
+
+let __padZero6(value: Int64): String =
+    if value < 1000 then "000" + Stdlib.DateTime.__padZero3(value)
+    else if value < 10000 then "00" + Stdlib.Int64.toString(value)
+    else if value < 100000 then "0" + Stdlib.Int64.toString(value)
+    else Stdlib.Int64.toString(value)
+
+// Four digits, with a sign before year 0 or after 9999, as ISO 8601 writes it.
+let __yearText(year: Int64): String =
+    if year < 0 then "-" + Stdlib.DateTime.__padZero4(0 - year)
+    else if year > 9999 then "+" + Stdlib.Int64.toString(year)
+    else Stdlib.DateTime.__padZero4(year)
 
 let toString(date: DateTime): String =
     let parts = Stdlib.DateTime.__calendarParts(date) in
     let year = Stdlib.Tuple3.first(parts) in
     let month = Stdlib.Tuple3.second(parts) in
     let day = Stdlib.Tuple3.third(parts) in
-    let withinDay = Stdlib.DateTime.__ticksWithinDay(date) in
-    let hour = withinDay / Stdlib.DateTime.__ticksPerHour() in
-    let minute = (withinDay / Stdlib.DateTime.__ticksPerMinute()) % 60 in
-    let second = (withinDay / Stdlib.DateTime.__ticksPerSecond()) % 60 in
-    let millisecond = (withinDay / Stdlib.DateTime.__ticksPerMillisecond()) % 1000 in
+    let withinDay = Stdlib.DateTime.__microsWithinDay(date) in
+    let hour = withinDay / Stdlib.DateTime.__microsPerHour() in
+    let minute = (withinDay / Stdlib.DateTime.__microsPerMinute()) % 60 in
+    let second = (withinDay / Stdlib.DateTime.__microsPerSecond()) % 60 in
+    let fraction = withinDay % 1000000 in
     let dateAndTime =
-        Stdlib.DateTime.__padZero4(year) + "-" +
+        Stdlib.DateTime.__yearText(year) + "-" +
         Stdlib.DateTime.__padZero2(month) + "-" +
         Stdlib.DateTime.__padZero2(day) + "T" +
         Stdlib.DateTime.__padZero2(hour) + ":" +
         Stdlib.DateTime.__padZero2(minute) + ":" +
         Stdlib.DateTime.__padZero2(second) in
-    if millisecond == 0 then dateAndTime + "Z"
-    else dateAndTime + "." + Stdlib.DateTime.__padZero3(millisecond) + "Z"
+    if fraction == 0 then dateAndTime + "Z"
+    else if fraction % 1000 == 0 then dateAndTime + "." + Stdlib.DateTime.__padZero3(fraction / 1000) + "Z"
+    else dateAndTime + "." + Stdlib.DateTime.__padZero6(fraction) + "Z"
 
 let toStringISO8601BasicDate(date: DateTime): String =
     let parts = Stdlib.DateTime.__calendarParts(date) in
-    Stdlib.DateTime.__padZero4(Stdlib.Tuple3.first(parts)) +
+    Stdlib.DateTime.__yearText(Stdlib.Tuple3.first(parts)) +
     Stdlib.DateTime.__padZero2(Stdlib.Tuple3.second(parts)) +
     Stdlib.DateTime.__padZero2(Stdlib.Tuple3.third(parts))
 
 let toStringISO8601BasicDateTime(date: DateTime): String =
-    let withinDay = Stdlib.DateTime.__ticksWithinDay(date) in
+    let withinDay = Stdlib.DateTime.__microsWithinDay(date) in
     Stdlib.DateTime.toStringISO8601BasicDate(date) + "T" +
-    Stdlib.DateTime.__padZero2(withinDay / Stdlib.DateTime.__ticksPerHour()) +
-    Stdlib.DateTime.__padZero2((withinDay / Stdlib.DateTime.__ticksPerMinute()) % 60) +
-    Stdlib.DateTime.__padZero2((withinDay / Stdlib.DateTime.__ticksPerSecond()) % 60) + "Z"
+    Stdlib.DateTime.__padZero2(withinDay / Stdlib.DateTime.__microsPerHour()) +
+    Stdlib.DateTime.__padZero2((withinDay / Stdlib.DateTime.__microsPerMinute()) % 60) +
+    Stdlib.DateTime.__padZero2((withinDay / Stdlib.DateTime.__microsPerSecond()) % 60) + "Z"
 
 let __digitAt(value: String, index: Int64): Stdlib.Result.Result<Int64, String> =
     if index >= Stdlib.String.__byteLength(value) then Error("Invalid date format")
@@ -337,8 +295,8 @@ let __daysInMonth(month: Int64, year: Int64): Int64 =
 // The clock itself is upstream's; these keep the compiler's DateTime representation.
 let __now(): DateTime =
   match __realtimeNanoseconds() with
-  | Ok((seconds, nanos)) -> Builtin.dateTimeFromUnixTicks(Stdlib.Int.fromInt64(seconds * 10000000 + nanos / 100))
-  | Error(_) -> Builtin.dateTimeFromUnixTicks(Stdlib.Int.fromInt64(0))
+  | Ok((seconds, nanos)) -> Stdlib.DateTime.__fromMicroseconds(seconds * 1000000 + nanos / 1000)
+  | Error(_) -> Stdlib.DateTime.__fromMicroseconds(0)
 
 let __today(): DateTime =
   let seconds = Stdlib.DateTime.__toSecondsInt(__now())
@@ -346,9 +304,14 @@ let __today(): DateTime =
   let start = if remainder < 0z then seconds - remainder - 86400z else seconds - remainder
   Stdlib.DateTime.__fromSecondsInt(start)
 
-// The interpreter's DateTime representation builtins, 100ns ticks since the Unix epoch.
-let toUnixTicks(date: DateTime): Int64 = Stdlib.DateTime.__ticks(date)
-let fromUnixTicks(ticks: Int64): DateTime = Stdlib.DateTime.__fromUnixTimeTicks(ticks)
+// The interpreter's DateTime representation builtins, Int64 microseconds since the Unix epoch.
+let toMicroseconds(date: DateTime): Int64 = Stdlib.DateTime.__toMicroseconds(date)
+let fromMicroseconds(micros: Int64): DateTime = Stdlib.DateTime.__fromMicroseconds(micros)
+// The pinned interpreter's 100ns-tick builtins over the same representation.
+let toUnixTicks(date: DateTime): Int64 =
+  Stdlib.DateTime.__intToInt64(Stdlib.Int.fromInt64(Stdlib.DateTime.__micros(date)) * 10z)
+let fromUnixTicks(ticks: Int64): DateTime =
+  Stdlib.DateTime.__fromMicroseconds(Stdlib.DateTime.__floorDivide(ticks, 10))
 // The interpreter's `dateTimeFromUnixTicks`: <ticks> moved by <count> units of <unit> ticks.
 let fromUnixTicksBy(ticks: Int64, count: Int64, unit: Int64): DateTime =
   Builtin.dateTimeFromUnixTicks(Stdlib.Int.fromInt64(ticks) + Stdlib.Int.fromInt64(count) * Stdlib.Int.fromInt64(unit))

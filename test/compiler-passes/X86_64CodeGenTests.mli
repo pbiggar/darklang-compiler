@@ -8,7 +8,7 @@ val testCliArgvHelperResolvesAsCodeLabel : unit -> (unit, string) result
 val testCliArgvReturnsNullableString : unit -> (unit, string) result
 val testCliHostOperationsExecute : unit -> (unit, string) result
 val testCliNativePreservesLiveCallerRegister : unit -> (unit, string) result
-val testDateTimeNowLowersTo100nsUnixTicks : unit -> (unit, string) result
+val testDateTimeNowLowersToUnixMicroseconds : unit -> (unit, string) result
 
 val testSleepLowersToNormalizedInterruptSafeNanosleep :
   unit -> (unit, string) result

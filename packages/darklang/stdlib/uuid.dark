@@ -280,7 +280,7 @@ let __generate(): Uuid =
 // Generate UUID v7 (RFC 9562): the Unix time in milliseconds in the top 48
 // bits, version 7, then random bits below the variant.
 let __generateV7(): Uuid =
-    let milliseconds = Stdlib.DateTime.__floorDiv(Stdlib.DateTime.__ticks(Stdlib.DateTime.now()), Stdlib.DateTime.__ticksPerMillisecond()) in
+    let milliseconds = Stdlib.DateTime.__floorDiv(Stdlib.DateTime.__micros(Stdlib.DateTime.now()), Stdlib.DateTime.__microsPerMillisecond()) in
     // 28672 = 0x7000, version 7 above 12 random bits
     let high = Stdlib.Int64.bitwiseXor(Stdlib.Int64.shiftLeft(milliseconds, 16), Stdlib.Int64.bitwiseXor(28672, Stdlib.Int64.random(0, 4095))) in
     let low = Stdlib.Int64.random(-9223372036854775808, 9223372036854775807) in

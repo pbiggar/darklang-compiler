@@ -25,7 +25,7 @@ let emitRandomInt64 (_ctx : X64CodeGenTypes.funcCtx) (dest : LIR.reg) =
       @ restores)
 
 let emitDateTimeNow (_ctx : X64CodeGenTypes.funcCtx) (dest : LIR.reg) =
-  (*  clock_gettime(CLOCK_REALTIME=0, &ts), converted to 100ns Unix ticks. *)
+  (*  clock_gettime(CLOCK_REALTIME=0, &ts), converted to Unix microseconds. *)
   resolveReg dest
   |> Result.map (fun destReg ->
       (* DateTimeNow is not a call barrier in register allocation. Preserve
@@ -42,11 +42,11 @@ let emitDateTimeNow (_ctx : X64CodeGenTypes.funcCtx) (dest : LIR.reg) =
       @ [
           X.SYSCALL;
           X.MOV_load (scratch, X.RSP, 0l);
-          X.IMUL_imm (scratch, scratch, 10000000l);
+          X.IMUL_imm (scratch, scratch, 1000000l);
           X.MOV_load (X.RAX, X.RSP, 8l);
           X.CQO;
         ]
-      @ loadImm64 X.RDI 100L
+      @ loadImm64 X.RDI 1000L
       @ [
           X.IDIV X.RDI;
           X.ADD_reg (scratch, X.RAX);

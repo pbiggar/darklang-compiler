@@ -155,7 +155,7 @@ let emitRandomInt64 (ctx : codeGenContext) (dest : LIR.reg) =
       runtimeInstrs (ClockAndRandom.generateRandomInt64 ctx.target destReg))
 
 (*
-   Generate the current UTC instant as 100ns Unix ticks.
+   Generate the current UTC instant as Unix microseconds.
 *)
 let emitDateTimeNow (ctx : codeGenContext) (dest : LIR.reg) =
   lirRegToARM64Reg dest

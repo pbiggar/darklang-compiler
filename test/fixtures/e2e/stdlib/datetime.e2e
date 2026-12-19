@@ -3,9 +3,16 @@
 Stdlib.DateTime.toMilliseconds (Stdlib.DateTime.now ()) > 1000000000000L = true
 Stdlib.DateTime.atStartOfDay (Stdlib.DateTime.today ()) = Stdlib.DateTime.today ()
 Stdlib.DateTime.hour (Stdlib.DateTime.today ()) = 0u8
-Stdlib.DateTime.toMilliseconds (Stdlib.DateTime.fromMilliseconds (-377673580800000L)) = -377673580800000L
-Stdlib.DateTime.toMilliseconds (Stdlib.DateTime.fromMilliseconds 253402300799999L) = 253402300799999L
-Stdlib.DateTime.fromMilliseconds (-377673580800001L) = error="Encountered an out-of-range integer value"
-Stdlib.DateTime.fromMilliseconds 253402300800000L = error="Encountered an out-of-range integer value"
-Stdlib.DateTime.addMilliseconds (Stdlib.DateTime.fromMilliseconds 253402300799999L) 1L = error="Encountered an out-of-range integer value"
-Stdlib.DateTime.subtractMilliseconds (Stdlib.DateTime.fromMilliseconds (-377673580800000L)) 1L = error="Encountered an out-of-range integer value"
+Stdlib.DateTime.toMilliseconds (Stdlib.DateTime.fromMilliseconds (-9223372036854775L)) = -9223372036854775L
+Stdlib.DateTime.toMilliseconds (Stdlib.DateTime.fromMilliseconds 9223372036854775L) = 9223372036854775L
+Stdlib.DateTime.fromMilliseconds (-9223372036854776L) = error="Encountered an out-of-range integer value"
+Stdlib.DateTime.fromMilliseconds 9223372036854776L = error="Encountered an out-of-range integer value"
+Stdlib.DateTime.addMilliseconds (Stdlib.DateTime.fromMilliseconds 9223372036854775L) 1L = error="Encountered an out-of-range integer value"
+Stdlib.DateTime.subtractMilliseconds (Stdlib.DateTime.fromMilliseconds (-9223372036854775L)) 1L = error="Encountered an out-of-range integer value"
+Stdlib.DateTime.toString (Stdlib.DateTime.fromMicroseconds 9223372036854775807L) = "+294247-01-10T04:00:54.775807Z"
+Stdlib.DateTime.toString (Stdlib.DateTime.fromMicroseconds (-9223372036854775808L)) = "-290308-12-21T19:59:05.224192Z"
+Stdlib.DateTime.toString (Stdlib.DateTime.fromSeconds (-62198755200L)) = "-0001-01-01T00:00:00Z"
+Stdlib.DateTime.toString (Stdlib.DateTime.fromSeconds 253402300800L) = "+10000-01-01T00:00:00Z"
+Stdlib.DateTime.toStringISO8601BasicDate (Stdlib.DateTime.fromSeconds (-62198755200L)) = "-00010101"
+Stdlib.DateTime.toString (Stdlib.DateTime.fromMicroseconds 1L) = "1970-01-01T00:00:00.000001Z"
+Stdlib.DateTime.toMicroseconds (Builtin.unwrap (Stdlib.DateTime.parse "0000-02-29")) = -62162121600000000L

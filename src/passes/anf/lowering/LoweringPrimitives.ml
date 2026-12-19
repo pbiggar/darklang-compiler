@@ -910,9 +910,9 @@ let tryRandomIntrinsic name args =
 let tryDateTimeIntrinsic name args =
   match (name, normalizeNullaryIntrinsicArgs args) with
   | "Darklang.Stdlib.DateTime.__now", [] -> Some ANF.DateTimeNow
-  | "Darklang.Stdlib.DateTime.__fromUnixTimeTicks", [ value ] ->
+  | "Darklang.Stdlib.DateTime.__fromMicroseconds", [ value ] ->
       Some (ANF.TypedAtom (value, AST.TDateTime))
-  | "Darklang.Stdlib.DateTime.__toUnixTimeTicks", [ value ] ->
+  | "Darklang.Stdlib.DateTime.__toMicroseconds", [ value ] ->
       Some (ANF.TypedAtom (value, AST.TInt64))
   | _ -> None
 

@@ -203,8 +203,8 @@ let dateTimeModule : AST.moduleDef =
     functions =
       [
         fn "__now" [] [] TDateTime;
-        fn "__fromUnixTimeTicks" [] [ TInt64 ] TDateTime;
-        fn "__toUnixTimeTicks" [] [ TDateTime ] TInt64;
+        fn "__fromMicroseconds" [] [ TInt64 ] TDateTime;
+        fn "__toMicroseconds" [] [ TDateTime ] TInt64;
       ];
   }
 
