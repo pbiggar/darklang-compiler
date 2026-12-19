@@ -628,7 +628,7 @@ let genSizedRecycle pointer loadSize =
       X86_64.POP count;
     ]
 
-let genBufferRecycle pointer =
+let genBufferRecycleInline pointer =
   genSizedRecycle pointer (fun count doneLabel ->
       [
         X86_64.MOV_load (count, pointer, 8l);
@@ -638,6 +638,26 @@ let genBufferRecycle pointer =
         X86_64.Jcc (X86_64.GT, doneLabel);
         X86_64.ADD_imm (count, 16l);
       ])
+
+(* one shared copy: inlined, it was most of the code of every release. The
+   pointer goes on the stack so the routine preserves every register. *)
+let bufferRecycleLabel = "__dark_buffer_recycle"
+
+let genBufferRecycle pointer =
+  [
+    X86_64.PUSH pointer;
+    X86_64.CALL bufferRecycleLabel;
+    X86_64.ADD_imm (X86_64.RSP, 8l);
+  ]
+
+let genBufferRecycleRoutine () =
+  [
+    X86_64.Label bufferRecycleLabel;
+    X86_64.PUSH scratch;
+    X86_64.MOV_load (scratch, X86_64.RSP, 16l);
+  ]
+  @ genBufferRecycleInline scratch
+  @ [ X86_64.POP scratch; X86_64.RET ]
 
 let genRawRecycle pointer size =
   genSizedRecycle pointer (fun count _ -> [ X86_64.MOV_reg (count, size) ])
