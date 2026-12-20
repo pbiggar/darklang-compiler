@@ -122,6 +122,7 @@ packages/darklang/cli/scm/discard.dark
 packages/darklang/cli/scm/ops.dark
 packages/darklang/cli/scm/propagate.dark
 packages/darklang/cli/scm/review.dark
+packages/darklang/cli/scm/reviewWalk.dark
 packages/darklang/cli/scm/scmjson.dark
 packages/darklang/cli/scm/sourceDiff.dark
 packages/darklang/cli/scm/status.dark
@@ -166,12 +167,15 @@ packages/darklang/cli/workspace/peek.dark
 packages/darklang/cli/workspace/prompt.dark
 packages/darklang/cli/workspace/render.dark
 packages/darklang/cli/workspace/repl.dark
+packages/darklang/cli/workspace/review-failures.dark
 packages/darklang/cli/workspace/review.dark
 packages/darklang/cli/workspace/runs.dark
 packages/darklang/cli/workspace/scm-status.dark
 packages/darklang/cli/workspace/select.dark
 packages/darklang/cli/workspace/serving.dark
+packages/darklang/cli/workspace/settings-view.dark
 packages/darklang/cli/workspace/settings.dark
+packages/darklang/cli/workspace/splash.dark
 packages/darklang/cli/workspace/tour.dark
 packages/darklang/cli/workspace/tree.dark
 packages/darklang/cli/workspace/types.dark
@@ -179,7 +183,6 @@ packages/darklang/cli/workspace/workspace.dark
 packages/darklang/compiler/access.dark
 packages/darklang/compiler/builds.dark
 packages/darklang/compiler/darkc.dark
-packages/darklang/compiler/darkcBuiltins.dark
 packages/darklang/compiler/packageServer.dark
 packages/darklang/compiler/prepare.dark
 packages/darklang/dark-packages.dark
@@ -253,6 +256,7 @@ packages/darklang/scm/packageOpsRepoints.dark
 packages/darklang/scm/packageOpsUndo.dark
 packages/darklang/scm/partialCommit.dark
 packages/darklang/scm/propagation.dark
+packages/darklang/scm/reviews.dark
 packages/darklang/scm/storeHealth.dark
 packages/darklang/stdlib/alt-json.dark
 packages/darklang/stdlib/await.dark
@@ -432,6 +436,7 @@ packages/darklang/tests/cli/renameMember.dark
 packages/darklang/tests/cli/repl.dark
 packages/darklang/tests/cli/request.dark
 packages/darklang/tests/cli/review.dark
+packages/darklang/tests/cli/reviewWalk.dark
 packages/darklang/tests/cli/save.dark
 packages/darklang/tests/cli/saveReformatted.dark
 packages/darklang/tests/cli/scripts.dark
@@ -578,6 +583,7 @@ packages/darklang/tests/stdlib/cli/posix.dark
 packages/darklang/tests/stdlib/cli/process.dark
 packages/darklang/tests/stdlib/cli/sgr.dark
 packages/darklang/tests/stdlib/cli/stdin.dark
+packages/darklang/tests/stdlib/cli/symlinks.dark
 packages/darklang/tests/stdlib/cli/sys.dark
 packages/darklang/tests/stdlib/cli/tuiText.dark
 packages/darklang/tests/stdlib/cli/uiStyles.dark

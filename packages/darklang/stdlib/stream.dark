@@ -283,7 +283,7 @@ let __closeAll<'a>(streams: List<Stream<a>>): Unit =
         let _ = Stdlib.Stream.close<a>(head) in
         Stdlib.Stream.__closeAll<a>(tail)
 
-let __concatNext<'a>(streams: List<Stream<a>>): Stdlib.Option.Option<(a * Stream<a>)> =
+let __concatPull<'a>(streams: List<Stream<a>>): Stdlib.Option.Option<(a * Stream<a>)> =
     match streams with
     | [] -> None
     | head :: tail ->
@@ -291,14 +291,14 @@ let __concatNext<'a>(streams: List<Stream<a>>): Stdlib.Option.Option<(a * Stream
         | Some(pair) ->
             let (value, rest) = pair in
             Some((value, Stdlib.Stream.__value<a>(Stdlib.Stream.__concatRead<a>(Stdlib.List.prepend<Stream<a>>(tail, rest)))))
-        | None -> Stdlib.Stream.__concatNext<a>(tail)
+        | None -> Stdlib.Stream.__concatPull<a>(tail)
 
 let __concatRead<'a>(streams: List<Stream<a>>): Bool -> Stdlib.Option.Option<(a * Stream<a>)> =
     fun closing ->
         if closing then
             let _ = Stdlib.Stream.__closeAll<a>(streams) in
             None
-        else Stdlib.Stream.__concatNext<a>(streams)
+        else Stdlib.Stream.__concatPull<a>(streams)
 
 let concat<'a>(streams: List<Stream<a>>): Stream<a> =
     Stdlib.Stream.__value<a>(Stdlib.Stream.__concatRead<a>(streams))

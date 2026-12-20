@@ -215,6 +215,24 @@ let[@warning "-4"] rec checkMatchPattern ?(coverage = false) globals symbols
       literal AST.TString (C.PString (Option.fold ~none:"" ~some:snd contents))
   | WT.MPChar (_, contents, _, _) ->
       literal AST.TChar (C.PChar (Option.fold ~none:"" ~some:snd contents))
+  | WT.MPFloat (range, negative, whole, fraction)
+    when WrittenCheckingState.resolve symbols expected
+         = AST.TSum ("Float32", []) -> (
+      (* a bare fraction where a Float32 is matched is that Float32 *)
+      match floatLiteral negative whole fraction with
+      | Some value ->
+          let nearest = Int32.float_of_bits (Int32.bits_of_float value) in
+          let whole, fraction = ParserSupport.exactFloatParts (Float.abs nearest) in
+          checkMatchPattern ~coverage globals symbols prebound expected
+            (WT.MPEnum
+               ( range,
+                 (range, "FLOAT32"),
+                 [ WT.MPFloat (range, negative, whole, fraction) ] ))
+      | None ->
+          Error
+            ("Invalid Float pattern '"
+            ^ (if negative then "-" else "")
+            ^ whole ^ "." ^ fraction ^ "'"))
   | WT.MPFloat (_, negative, whole, fraction) -> (
       match floatLiteral negative whole fraction with
       | Some value -> literal AST.TFloat64 (C.PFloat value)

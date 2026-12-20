@@ -31,8 +31,7 @@ let __httpDate(text: String): Stdlib.Result.Result<Int64, String> =
     | None -> Error("Invalid response Date")
     | Some((_, month)) ->
       let iso = Stdlib.String.__byteSlice(text, 12, 16) + "-" + month + "-" + Stdlib.String.__byteSlice(text, 5, 7) + "T" + Stdlib.String.__byteSlice(text, 17, 25) + "Z" in
-      Stdlib.DateTime.parse(iso) |> Stdlib.Result.mapError(fun _error -> "Invalid response Date") |> Stdlib.Result.andThen(fun date ->
-        match Stdlib.Int.toInt64(Stdlib.DateTime.__toSecondsInt(date)) with | None -> Error("Invalid response Date") | Some(seconds) -> Ok(seconds))
+      Stdlib.DateTime.parse(iso) |> Stdlib.Result.mapError(fun _error -> "Invalid response Date") |> Stdlib.Result.map(fun date -> Stdlib.DateTime.toSeconds(date))
 
 let __age(headers: List<(String * String)>, utc: Int64): Stdlib.Result.Result<Int64, String> =
   let ages = Stdlib.List.filterMap(headers, fun pair -> let (name, value) = pair in if Stdlib.String.toLowercase(name) == "age" then Some(value) else None) in

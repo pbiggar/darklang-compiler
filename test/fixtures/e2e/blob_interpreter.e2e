@@ -7,4 +7,3 @@ Stdlib.Blob.indexOfSegment (Stdlib.Blob.fromString "abcbc") (Stdlib.Blob.fromStr
 Stdlib.Blob.indexOfSegment (Stdlib.Blob.fromString "abc") (Stdlib.Blob.fromString "") 1L = Some 1L
 Stdlib.Blob.indexOfSegment (Stdlib.Blob.fromString "abc") (Stdlib.Blob.fromString "cd") 0L = None
 Stdlib.Blob.length Stdlib.Blob.empty = 0z
-Stdlib.DateTime.toUnixTicks (Stdlib.DateTime.fromUnixTicks 10000L) = 10000L
