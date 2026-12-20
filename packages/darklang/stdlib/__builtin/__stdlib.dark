@@ -177,22 +177,6 @@ let float64FromBits(bits: UInt64): Float =
     Darklang.Stdlib.Float64.__fromBits(bits)
 
 
-let int128ToFloat64(value: Int128): Float =
-    Darklang.Stdlib.Int128.__toFloat64(value)
-
-
-let int16ToFloat64(value: Int16): Float =
-    Darklang.Stdlib.Int16.__toFloat64(value)
-
-
-let int32ToFloat64(value: Int32): Float =
-    Darklang.Stdlib.Int32.__toFloat64(value)
-
-
-let int8ToFloat64(value: Int8): Float =
-    Darklang.Stdlib.Int8.__toFloat64(value)
-
-
 let listPrepend<'t>(list: List<t>, value: t): List<t> =
     Darklang.Stdlib.List.__prepend(list, value)
 
@@ -257,10 +241,6 @@ let listMap2shortest<'a, 'b, 'c>(listA: List<a>, listB: List<b>, fn: a -> b -> c
     Darklang.Stdlib.List.__map2Shortest(listA, listB, fn)
 
 
-let listZipShortest<'a, 'b>(listA: List<a>, listB: List<b>): List<(a * b)> =
-    Darklang.Stdlib.List.__zipShortest(listA, listB)
-
-
 let mathTan(value: Float): Float =
     Darklang.Stdlib.Math.__tan(value)
 
@@ -299,10 +279,6 @@ let notEquals<'a>(left: a, right: a): Bool =
 
 let toRepr<'a>(value: 'a): String =
     Darklang.Stdlib.__inspect(value)
-
-
-let stringIsEmpty(value: String): Bool =
-    Darklang.Stdlib.String.__isEmpty(value)
 
 
 let stringToList(value: String): List<Char> =
@@ -345,10 +321,6 @@ let stringJoin(strings: List<String>, separator: String): String =
     Darklang.Stdlib.String.__join(strings, separator)
 
 
-let stringContains(value: String, search: String): Bool =
-    Darklang.Stdlib.String.__contains(value, search)
-
-
 let stringIndexOf(value: String, search: String): Int64 =
     match Darklang.Stdlib.String.indexOf(value, search) with
     | Some(index) -> index
@@ -359,10 +331,6 @@ let stringDropFirst(value: String, characterCount: Int64): String =
     Darklang.Stdlib.String.__dropFirst(value, characterCount)
 
 
-let stringTrim(value: String): String =
-    Darklang.Stdlib.String.__trim(value)
-
-
 let stringTrimStart(value: String): String =
     Darklang.Stdlib.String.__trimStart(value)
 
@@ -371,36 +339,12 @@ let stringTrimEnd(value: String): String =
     Darklang.Stdlib.String.__trimEnd(value)
 
 
-let stringGetByteAt(value: String, index: Int64): Stdlib.Option.Option<UInt8> =
-    Darklang.Stdlib.String.__getByteAt(value, index)
-
-
 let stringStartsWith(value: String, prefix: String): Bool =
     Darklang.Stdlib.String.__startsWith(value, prefix)
 
 
 let stringEndsWith(value: String, suffix: String): Bool =
     Darklang.Stdlib.String.__endsWith(value, suffix)
-
-
-let uint128ToFloat64(value: UInt128): Float =
-    Darklang.Stdlib.UInt128.__toFloat64(value)
-
-
-let uint16ToFloat64(value: UInt16): Float =
-    Darklang.Stdlib.UInt16.__toFloat64(value)
-
-
-let uint32ToFloat64(value: UInt32): Float =
-    Darklang.Stdlib.UInt32.__toFloat64(value)
-
-
-let uint64ToFloat64(value: UInt64): Float =
-    Darklang.Stdlib.UInt64.__toFloat64(value)
-
-
-let uint8ToFloat64(value: UInt8): Float =
-    Darklang.Stdlib.UInt8.__toFloat64(value)
 
 
 let utf8Encode(s: String): Blob =

@@ -1,0 +1,12 @@
+// Stdlib.Bytes.dark - darkc's own Bytes fns, kept native when the interpreter's become plain Dark.
+
+module Darklang.Stdlib.Bytes
+
+let __lastIndexOfFrom(bytes: Blob, byte: Int64, index: Int64): Stdlib.Option.Option<Int64> =
+    if index < 0 then None
+    else if Stdlib.Blob.__getByte(bytes, index) == byte then Some(index)
+    else Stdlib.Bytes.__lastIndexOfFrom(bytes, byte, index - 1)
+
+let lastIndexOfFrom(bytes: Blob, byte: UInt8, start: Int64): Stdlib.Option.Option<Int64> =
+    if start < 0 || start >= Stdlib.Blob.__byteLength(bytes) then None
+    else Stdlib.Bytes.__lastIndexOfFrom(bytes, Stdlib.Blob.__uint8ToInt64(byte), start)

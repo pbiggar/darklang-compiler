@@ -36,6 +36,9 @@ let __prepend<'t>(list: List<t>, value: t): List<t> =
 let __append<'t>(list: List<t>, value: t): List<t> =
     Stdlib.List.__pushBackHelper<t>(list, value, false)
 
+let append<'t>(list: List<t>, value: t): List<t> =
+    Stdlib.List.__append(list, value)
+
 // Internal: force concrete monomorphization of push for compiler-generated list literals
 let __pushInt64(list: List<Int64>, value: Int64): List<Int64> =
     Stdlib.List.__push(list, value)

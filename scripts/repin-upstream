@@ -13,7 +13,10 @@ Run it after ./build, in the toolchain environment. It
 - runs the tests without a row with --trial-upstream and blocks the ones that stop the
   test host (failing tests need no row: CI compares them with main),
 - regenerates the ledger and prints what changed. Items that ran at the old pin and
-  don't now are listed first, as regressions.
+  don't now are listed first, as regressions,
+- lists the builtins the old pin called and DARK_REV doesn't, each with the fns that called
+  it and whether darkc has its own version of them. A fn without one is now compiled from
+  its Dark body, so measure it; darkc's adapter for the builtin can go.
 
 A file darkc can't parse, or a failure no annotation can block, stops the re-pin:
 that needs a compiler change. To see the rest anyway, --hold-unparsed and --hold PATH
@@ -93,6 +96,50 @@ def inventory(tsv, build_dir):
 
 def quoted(text):
     return json.dumps(text, ensure_ascii=False)
+
+
+def builtin_calls(checkout, revision):
+    """{name: [(path, line)]} for each Builtin.<name> in dark's packages/ at revision."""
+    calls = {}
+    for match in git(checkout, 'grep', '-n', '-o', '-E', r'Builtin\.[A-Za-z0-9_]+', revision, '--',
+                     'packages').splitlines():
+        _, path, line, name = match.split(':', 3)
+        calls.setdefault(name.removeprefix('Builtin.'), []).append((path, int(line)))
+    return calls
+
+
+def adapters():
+    """{name: path} for darkc's own Builtin.<name> fns, and the text of all darkc sources."""
+    defined, texts = {}, []
+    for source in sorted((ROOT / 'packages').rglob('*.dark')):
+        text = source.read_text()
+        if re.search(r'^module Builtin$', text, re.M):
+            for name in re.findall(r'^let (\w+)', text, re.M):
+                defined[name] = str(source.relative_to(ROOT))
+        texts.append(text)
+    return defined, '\n'.join(texts)
+
+
+def removed_builtins(checkout, old, new, before, now, place):
+    """[(builtin, [(caller, darkc's own?)], adapter or None)] for each builtin the old pin calls
+    and the new one doesn't."""
+    old_calls, new_calls = builtin_calls(checkout, old), builtin_calls(checkout, new)
+    starts = {}
+    for (path, item), (_, _, line) in before.items():
+        starts.setdefault(path, []).append((line, item))
+    defined, text = adapters()
+    rows = []
+    for name in sorted(set(old_calls) - set(new_calls)):
+        callers = set()
+        for path, line in old_calls[name]:
+            enclosing = [item for start, item in sorted(starts.get(path, [])) if start <= line]
+            if enclosing:
+                target = place(path, enclosing[-1])
+                callers.add((enclosing[-1], target is not None and now.get((target, enclosing[-1])) == 'replaced'))
+        # darkc's own sources calling it keep the adapter
+        adapter = None if re.search(r'\bBuiltin\.' + name + r'\b', text) else defined.get(name)
+        rows.append((name, sorted(callers), adapter))
+    return rows
 
 
 def blocked(diagnostic):
@@ -263,6 +310,7 @@ def main():
     for key, status in sorted((now or {}).items()):
         if status not in RAN and (compiled or {}).get(key) in RAN:
             regressions.append((key, status))
+    removed = removed_builtins(checkout, old, new, before, now or {}, place)
     tests = 0
     if not stuck:
         items = {key: (kind, line) for key, (kind, _, line) in after.items()}
@@ -279,6 +327,11 @@ def main():
     print(f'\nregressions, ran at {old[:9]} and not now: {len(regressions)}')
     for (path, name), decision in sorted(regressions):
         print(f'  {path}\t{name}\t{decision}')
+    print(f'\nbuiltins the new pin no longer calls: {len(removed)}')
+    for name, callers, adapter in removed:
+        print(f'  Builtin.{name}' + (f', adapter in {adapter} can go' if adapter else ''))
+        for caller, own in callers:
+            print(f'    {caller}: ' + ('darkc has its own' if own else 'compiled from its Dark body, measure it'))
     print(f'\nrows moved: {len(moved)} ({sum(1 for *_, renamed in moved if renamed)} with a renamed file)')
     print(f'rows dropped, item gone: {len(dropped)}')
     for path, name, decision in dropped:
