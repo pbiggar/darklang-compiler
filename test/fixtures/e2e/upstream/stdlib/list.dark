@@ -50,7 +50,7 @@ Stdlib.List.drop [ 5L, 4L, 3L, 2L, 1L ] 5L = []
 Stdlib.List.drop [ 5L ] 4L = []
 Stdlib.List.drop [] 4L = []
 
-Stdlib.List.dropWhile [ 1L, 2L, 3L, 4L ] (fun item -> 0L - 1L) = compileerror="Expected TBool, got TInt64"
+Stdlib.List.dropWhile [ 1L, 2L, 3L, 4L ] (fun item -> 0L - 1L) = error="Darklang.Stdlib.List.dropWhile's 2nd parameter `fn` returned Int64 (-1), but should return Bool"
 Stdlib.List.dropWhile [ 1L, 2L, 3L, 4L ] (fun item -> item < 3L) = [ 3L, 4L ]
 Stdlib.List.dropWhile [ 1L, 2L, 3L, 4L ] (fun item -> item >= 1L) = []
 Stdlib.List.dropWhile [ 1L, 5L, 2L, 2L ] (fun item -> item < 3L) = [ 5L, 2L, 2L ]
@@ -94,7 +94,7 @@ Stdlib.List.filter [ 1L, 2L, 3L ] (fun item ->
   | 1L -> Stdlib.Option.Option.None
   | 2L -> false
   | 3L -> true) = compileerror="Expected TBool, got TSum\n(\"Darklang.Stdlib.Option.Option\","
-Stdlib.List.filter [ true, false, true ] (fun item -> "a") = compileerror="Expected TBool, got TString"
+Stdlib.List.filter [ true, false, true ] (fun item -> "a") = error="Darklang.Stdlib.List.filter's 2nd parameter `f` returned String (\"a\"), but should return Bool"
 Stdlib.List.filter [ 1L, 2L, 3L ] (fun item ->
   match item with
   | 1L -> true
@@ -103,7 +103,7 @@ Stdlib.List.filter [ 1L, 2L, 3L ] (fun item ->
 
 Stdlib.List.filter [] (fun item -> true) = []
 Stdlib.List.filter [ -20L, 5L, 9L ] (fun x -> x > 20L) = []
-Stdlib.List.filter [] (fun item -> "a") = compileerror="Expected TBool, got TString"
+Stdlib.List.filter [] (fun item -> "a") = []
 
 Stdlib.List.filterMap [ 1L, 2L, 3L ] (fun item ->
   if item == 2L then
@@ -111,7 +111,7 @@ Stdlib.List.filterMap [ 1L, 2L, 3L ] (fun item ->
   else
     (Stdlib.Option.Option.Some(item * 2L))) = [ 2L, 6L ]
 
-Stdlib.List.filterMap [] (fun item -> 0L) = compileerror="Expected TSum"
+Stdlib.List.filterMap [] (fun item -> 0L) = []
 
 Stdlib.List.findFirst [ 1L, 2L, 3L ] (fun x -> x > 5L) = Stdlib.Option.Option.None
 Stdlib.List.findFirst [] (fun x -> x) = Stdlib.Option.Option.None
@@ -138,7 +138,7 @@ module Flatten =
   Stdlib.List.flatten [] = []
 
 module Fold =
-  Stdlib.List.fold [] [] (fun accum curr -> 5L) = compileerror="Expected TList"
+  Stdlib.List.fold [] [] (fun accum curr -> 5L) = []
 
   Stdlib.List.fold [ "a", "b", "c", "d" ] "x" (fun accum curr -> accum + curr) = "xabcd"
 
@@ -220,14 +220,14 @@ module Partition =
   Stdlib.List.partition [ -20L, 5L, 9L ] (fun x -> x > 0L) = ([ 5L, 9L ], [ -20L ])
 
   Stdlib.List.partition [] (fun item -> true) = ([], [])
-  Stdlib.List.partition [] (fun item -> "a") = compileerror="Expected TBool, got TString"
+  Stdlib.List.partition [] (fun item -> "a") = ([], [])
 
   Stdlib.List.partition [ 1L, 2L, 3L ] (fun item ->
     match item with
     | 1L | 3L -> true
     | 2L -> false) = compileerror="Non-exhaustive match expression"
 
-  Stdlib.List.partition [ true, false, true ] (fun item -> "a") = compileerror="Expected TBool, got TString"
+  Stdlib.List.partition [ true, false, true ] (fun item -> "a") = error="Darklang.Stdlib.List.partition's 2nd parameter `f` returned String (\"a\"), but should return Bool"
   Stdlib.List.partition [ 1L, 2L, 3L ] (fun item ->
     match item with
     | 1L -> Stdlib.Option.Option.None
@@ -269,12 +269,12 @@ Stdlib.List.sort [ 6L, 2L, 8L, 3L ] = [ 2L, 3L, 6L, 8L ]
 Stdlib.List.sort [] = []
 
 // CLEANUP: it should be a type error on the function not returning an Int64
-Stdlib.List.sortByComparator [ 3L, 1L, 2L ] (fun a b -> 0.1) = compileerror="Expected TInt, got TFloat64"
+Stdlib.List.sortByComparator [ 3L, 1L, 2L ] (fun a b -> 0.1) = error="Darklang.Stdlib.List.sortByComparator's 2nd parameter `fn` returned Float64 (0.1), but should return BigInt"
 Stdlib.List.sortByComparator [ 3L, 1L, 2L ] (fun a b -> 3z) =
   Stdlib.Result.Result.Error "Expected comparator function to return -1, 0, or 1, but it returned 3"
 
 // CLEANUP: it should be a type error on the function not returning an Int64
-Stdlib.List.sortByComparator [ 1L, 2L, 3L ] (fun a b -> "㧑༷釺") = compileerror="Expected TInt, got TString"
+Stdlib.List.sortByComparator [ 1L, 2L, 3L ] (fun a b -> "㧑༷釺") = error="Darklang.Stdlib.List.sortByComparator's 2nd parameter `fn` returned String (\"㧑༷釺\"), but should return BigInt"
 Stdlib.List.sortByComparator [ 3L, 1L, 2L ] (fun a b ->
   if Stdlib.Int64.lessThan a b then -1z else 1z) = Stdlib.Result.Result.Ok
   [ 1L, 2L, 3L ]
@@ -307,7 +307,7 @@ Stdlib.List.take [ 5L ] 4L = [ 5L ]
 Stdlib.List.take [] 4L = []
 
 // Invalid predicates are rejected during compilation.
-Stdlib.List.takeWhile [ 1L, 2L, 3L, 4L ] (fun item -> 0L - 1L) = compileerror="Expected TBool, got TInt64"
+Stdlib.List.takeWhile [ 1L, 2L, 3L, 4L ] (fun item -> 0L - 1L) = error="Darklang.Stdlib.List.takeWhile's 2nd parameter `fn` returned Int64 (-1), but should return Bool"
 Stdlib.List.takeWhile [ 1L, 2L, 3L, 4L ] (fun item -> item < 1L) = []
 Stdlib.List.takeWhile [ 1L, 2L, 3L, 4L ] (fun item -> item < 3L) = [ 1L, 2L ]
 Stdlib.List.takeWhile [ 1L, 5L, 2L, 2L ] (fun item -> item < 3L) = [ 1L ]

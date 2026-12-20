@@ -3,10 +3,10 @@
 (false || true) = true
 (false || false) = false
 
-(true || 5L) = compileerror="Expected TBool, got TInt64"
-#compileerror="Expected TBool, got TInt64"
+(true || 5L) = true
+// @compiler error-message runtime: "`||` only works on Bools, but its right side is an Int64" reason=diagnostic-difference
 (false || 5L) = error="|| only supports Booleans"
-#compileerror="Expected TInt64, got TBool"
+// @compiler error-message runtime: "`||` only works on Bools, but its left side is an Int64" reason=diagnostic-difference
 (5L || true) = error="|| only supports Booleans"
 (true |> (||) true) = true
 (true |> (||) false) = true

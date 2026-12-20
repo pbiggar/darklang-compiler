@@ -55,8 +55,8 @@ let builtinInfix = function
   | "shiftRight" -> Some (WT.InfixFnCall WT.ShiftRight)
   | _ -> None
 
-let[@warning "-4"] check checkExpression checkedLiteral globals locals symbols
-    expected infix left right =
+let[@warning "-4"] checkOperator checkExpression checkedLiteral globals locals
+    symbols expected infix left right =
   let check = checkExpression globals locals in
   let bare = function
     | WT.EInt64 (_, _, suffix) -> isBare suffix
@@ -308,3 +308,33 @@ let[@warning "-4"] check checkExpression checkedLiteral globals locals symbols
               | (AST.Eq | AST.Neq), false, _ when mixed ->
                   Error "Cannot compare Char and String"
               | _ -> Error "Operator is unavailable for this type")))
+
+(* `&&` and `||` evaluate their right side only when it decides the result, so
+   a non-Bool side raises the interpreter's error only once it runs. *)
+let[@warning "-4"] check checkExpression checkedLiteral globals locals symbols
+    expected infix left right =
+  match infix with
+  | WT.BinOp ((WT.BinOpAnd | WT.BinOpOr) as op) ->
+      let check = checkExpression globals locals in
+      let spelling, operator =
+        if op = WT.BinOpAnd then ("&&", AST.And) else ("||", AST.Or)
+      in
+      let operand symbols side expr =
+        defer check symbols AST.TBool expr
+          (check symbols (Some AST.TBool) expr)
+          (fun actual ->
+            raising
+              ("`" ^ spelling ^ "` only works on Bools, but its " ^ side
+             ^ " side is " ^ withArticle actual)
+              actual)
+      in
+      bind (operand symbols "left" left) (fun (leftType, left, symbols) ->
+          if WrittenCheckingState.resolve symbols leftType = AST.TNever then
+            checkedLiteral expected symbols AST.TNever left
+          else
+            bind (operand symbols "right" right) (fun (_, right, symbols) ->
+                checkedLiteral expected symbols AST.TBool
+                  (C.BinOp (operator, left, right))))
+  | _ ->
+      checkOperator checkExpression checkedLiteral globals locals symbols
+        expected infix left right

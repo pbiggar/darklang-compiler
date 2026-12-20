@@ -27,6 +27,20 @@ let includeAllocatedFunctions = WrittenDeclarations.includeAllocatedFunctions
 let declareDarkInternals = WrittenDeclarations.declareDarkInternals
 
 let checkExpression globals locals symbols expected expression =
+  let globals =
+    {
+      globals with
+      WrittenTypeSupport.freeNames =
+        StringOrder.Set.of_list
+          (List.filter
+             (fun name ->
+               not
+                 (StringOrder.Map.mem name locals
+                 || StringOrder.Set.mem name
+                      globals.WrittenTypeSupport.itemNames))
+             (WrittenLetSupport.freeNames expression));
+    }
+  in
   Result.bind
     (WrittenExpressions.checkExpression globals locals
        (WrittenCheckingState.create symbols)

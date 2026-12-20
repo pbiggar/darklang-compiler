@@ -1,0 +1,18 @@
+// The interpreter checks types as it runs: an ill-typed part raises its error only when it runs.
+let deferredKeep (f: Int64 -> Int64) (x: Int64): Int64 = f x
+false && 5L = false
+true || 5L = true
+true && 5L = error="`&&` only works on Bools, but its right side is an Int64"
+false || "no" = error="`||` only works on Bools, but its right side is a String"
+5L && true = error="`&&` only works on Bools, but its left side is an Int64"
+(if () then "a" else "b") = error="A condition must be a Bool, but got a Unit (())"
+(if 5L then "a" else "b") = error="A condition must be a Bool, but got an Int64 (5)"
+(if 5.0 then "a" else "b") = error="A condition must be a Bool, but got a Float64 (5.0)"
+(let f = fun x -> y in 1L) = 1L
+(fun x -> y) == (fun x -> y) = false
+(let f = fun x -> y in f 1L) = error="There is no variable named `y`"
+(let f = fun x -> null in f 1L) = error="There is no variable named `null`. Dark has no null: a value that may be missing is an Option, `None` or `Some(x)`"
+Stdlib.List.filter([], fun x -> 0L) = []
+Stdlib.List.filter([1L], fun x -> 0L) = error="Darklang.Stdlib.List.filter's 2nd parameter `f` returned Int64 (0), but should return Bool"
+Stdlib.Dict.filter(Dict {}, fun(k, v) -> 0L) = Dict {}
+deferredKeep (fun x -> "s") 1L = error="deferredKeep's 1st parameter `f` returned String (\"s\"), but should return Int64"

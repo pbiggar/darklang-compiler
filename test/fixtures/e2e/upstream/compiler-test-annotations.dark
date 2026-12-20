@@ -26,9 +26,9 @@ test overrideAndAnnotation =
   RuntimeReflection.lookup "anything"
   => raises "the original interpreter diagnostic"
 
-// @compiler xfail compile: "Expected TBool, got TInt64" class=aot-rejection reason=aot-type-error
-test staticallyInvalidBoolean =
-  (true && 5L) |> Stdlib.Test.equal true
+// @compiler xfail compile: "Expected TInt64, got TBool" class=aot-rejection reason=aot-type-error
+test staticallyInvalidAddition =
+  (5L + true) |> Stdlib.Test.equal 6L
 
 // @compiler xfail runtime: "named upstream annotation probe" class=upstream-bug reason=annotation-probe
 test upstreamBug =
@@ -39,7 +39,7 @@ test runtimeDiagnosticDifference =
   Builtin.crash "named compiler diagnostic"
   => raises "named upstream diagnostic"
 
-// @compiler error-message compile: "Expected TBool, got TInt64" reason=annotation-probe
+// @compiler error-message compile: "Expected TInt64, got TBool" reason=annotation-probe
 test compileDiagnosticDifference =
-  true && 5L
+  5L + true
   => raises "named upstream type diagnostic"

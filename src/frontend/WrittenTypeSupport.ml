@@ -17,6 +17,8 @@ type functionSignature = {
   bounds : TraitCatalog.obligation list;
   typeParams : string list;
   parameters : AST.semanticType list;
+  (* [] where the declaration names none, as for builtins *)
+  parameterNames : string list;
   return : AST.semanticType;
 }
 
@@ -74,6 +76,14 @@ type globals = {
   modulePath : string list;
   bounds : TraitCatalog.obligation list;
   returnBoundary : (AST.bindingId * AST.semanticType) option;
+  (* the fn, parameter index and name a lambda being checked is passed as *)
+  lambdaParameter : (string * int * string) option;
+  (* the names the body being checked reads where nothing binds them; a
+     speculative check of a part, missing the part's own bindings, can't tell *)
+  freeNames : StringOrder.Set.t;
+  (* the fns and values the source declares, by last name: one checked before
+     its declaration is a forward reference, not an unbound name *)
+  itemNames : StringOrder.Set.t;
 }
 
 let emptyGlobals =
@@ -89,6 +99,9 @@ let emptyGlobals =
     modulePath = [];
     bounds = [];
     returnBoundary = None;
+    lambdaParameter = None;
+    freeNames = StringOrder.Set.empty;
+    itemNames = StringOrder.Set.empty;
   }
 
 let[@warning "-4"] collidingCaseNames types =
@@ -668,3 +681,110 @@ let[@warning "-4"] raiseAsFunction message typ =
               Some (CheckedAST.checkedType return),
               CheckedAST.RuntimeError message ) )
   | _ -> CheckedAST.RuntimeError message
+
+(* English.articleFor, as the interpreter's errors pick "a" or "an". *)
+let rec articleFor word =
+  let length = String.length word in
+  if length = 0 then ""
+  else
+    let first = word.[0] in
+    let letter =
+      (first >= 'a' && first <= 'z') || (first >= 'A' && first <= 'Z')
+    in
+    if length > 1 && not letter then articleFor (String.sub word 1 (length - 1))
+    else if String.contains "AEIOUaeiou" first then
+      let lower = String.lowercase_ascii word in
+      if
+        List.exists
+          (fun prefix -> String.starts_with ~prefix lower)
+          [ "uni"; "uint"; "uuid"; "url"; "use"; "usu"; "uti"; "eu" ]
+      then "a"
+      else "an"
+    else "a"
+
+let[@warning "-4"] typeText = function
+  | AST.TFloat64 -> "Float64"
+  | typ -> ValueRendering.evalTypeArgText typ
+
+let withArticle typ =
+  let text = typeText typ in
+  articleFor text ^ " " ^ text
+
+let ordinal n =
+  let lastTwo = abs n mod 100 in
+  string_of_int n
+  ^
+  if lastTwo >= 11 && lastTwo <= 13 then "th"
+  else
+    match lastTwo mod 10 with 1 -> "st" | 2 -> "nd" | 3 -> "rd" | _ -> "th"
+
+let unboundVariable name =
+  "There is no variable named `" ^ name ^ "`"
+  ^
+  if List.mem name [ "null"; "nil"; "undefined" ] then
+    ". Dark has no null: a value that may be missing is an Option, `None` or \
+     `Some(x)`"
+  else ""
+
+type failure =
+  AST.semanticType ->
+  CheckedAST.expr ->
+  WrittenCheckingState.t ->
+  CheckedAST.expr * WrittenCheckingState.t
+
+let raising message : failure =
+ fun _ _ symbols -> (CheckedAST.StringLiteral message, symbols)
+
+let showing before typ value after symbols =
+  let render, symbols =
+    WrittenCheckingState.internFunction "Darklang.Stdlib.Test.__renderValue"
+      symbols
+  in
+  let shown =
+    CheckedAST.TypeApp
+      (render, CheckedAST.checkedTypeArgs [ typ ], NonEmptyList.singleton value)
+  in
+  ( CheckedAST.InterpolatedString
+      [
+        CheckedAST.StringText before;
+        CheckedAST.StringExpr shown;
+        CheckedAST.StringText after;
+      ],
+    symbols )
+
+(* a raise at [typ], so lowering sees the type the code around it expects *)
+let raiseAt typ message symbols =
+  let raise, symbols =
+    WrittenCheckingState.internFunction "Darklang.Stdlib.__raise" symbols
+  in
+  ( CheckedAST.TypeApp
+      ( raise,
+        CheckedAST.checkedTypeArgs [ typ ],
+        NonEmptyList.singleton message ),
+    symbols )
+
+let defer check symbols wanted expression first (failure : failure) =
+  match first with
+  | Ok _ -> first
+  | Error _ -> (
+      match check symbols None expression with
+      | Error _ -> first
+      | Ok (actual, value, symbols) ->
+          let actual = WrittenCheckingState.resolve symbols actual in
+          let wanted = WrittenCheckingState.resolve symbols wanted in
+          if
+            actual = AST.TNever
+            || Option.is_some (Unification.reconcileTypes None wanted actual)
+          then first
+          else
+            let binding, symbols =
+              WrittenCheckingState.allocateBinding "deferred" symbols
+            in
+            let message, symbols =
+              failure actual (CheckedAST.Local binding) symbols
+            in
+            let raise, symbols = raiseAt wanted message symbols in
+            Ok
+              ( wanted,
+                CheckedAST.Let (CheckedAST.LPVariable binding, value, raise),
+                symbols ))

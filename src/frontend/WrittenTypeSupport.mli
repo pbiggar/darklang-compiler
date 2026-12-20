@@ -10,6 +10,8 @@ type functionSignature = {
   bounds : TraitCatalog.obligation list;
   typeParams : string list;
   parameters : AST.semanticType list;
+  (* [] where the declaration names none, as for builtins *)
+  parameterNames : string list;
   return : AST.semanticType;
 }
 
@@ -67,6 +69,14 @@ type globals = {
   modulePath : string list;
   bounds : TraitCatalog.obligation list;
   returnBoundary : (AST.bindingId * AST.semanticType) option;
+  (* the fn, parameter index and name a lambda being checked is passed as *)
+  lambdaParameter : (string * int * string) option;
+  (* the names the body being checked reads where nothing binds them; a
+     speculative check of a part, missing the part's own bindings, can't tell *)
+  freeNames : StringOrder.Set.t;
+  (* the fns and values the source declares, by last name: one checked before
+     its declaration is a forward reference, not an unbound name *)
+  itemNames : StringOrder.Set.t;
 }
 
 val emptyGlobals : globals
@@ -157,3 +167,51 @@ val tooFewArgumentsForLambda : int -> int -> string
 
 (* An expression of type [typ] that raises [message]. *)
 val raiseAsFunction : string -> AST.semanticType -> CheckedAST.expr
+
+(* The interpreter checks types as it runs, and darkc defers to run time the
+   type errors the interpreter finds there. These name types, values and
+   parameters as its messages do. *)
+val typeText : AST.semanticType -> string
+val withArticle : AST.semanticType -> string
+val ordinal : int -> string
+val unboundVariable : string -> string
+
+(* The message a deferred part raises, given its type and value: [raising] a
+   fixed one, [showing before typ value after] one that shows the value. *)
+type failure =
+  AST.semanticType ->
+  CheckedAST.expr ->
+  WrittenCheckingState.t ->
+  CheckedAST.expr * WrittenCheckingState.t
+
+val raising : string -> failure
+
+val showing :
+  string ->
+  AST.semanticType ->
+  CheckedAST.expr ->
+  string ->
+  WrittenCheckingState.t ->
+  CheckedAST.expr * WrittenCheckingState.t
+
+(* An expression of type [typ] that raises the String [message]. *)
+val raiseAt :
+  AST.semanticType ->
+  CheckedAST.expr ->
+  WrittenCheckingState.t ->
+  CheckedAST.expr * WrittenCheckingState.t
+
+(* [first] is [expression] checked against [wanted]. When that failed but the
+   expression is well-typed on its own, at a type that can't be [wanted], the
+   expression runs and then raises [failure], where the interpreter would. *)
+val defer :
+  (WrittenCheckingState.t ->
+  AST.semanticType option ->
+  WrittenTypes.expr ->
+  (checkedExpression, string) result) ->
+  WrittenCheckingState.t ->
+  AST.semanticType ->
+  WrittenTypes.expr ->
+  (checkedExpression, string) result ->
+  failure ->
+  (checkedExpression, string) result

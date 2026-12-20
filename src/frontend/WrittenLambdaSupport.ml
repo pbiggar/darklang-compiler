@@ -133,6 +133,7 @@ let[@warning "-4"] check checkExpression (globals : globals) locals symbols
                       {
                         globals with
                         returnBoundary = Some (returnTarget, returnType);
+                        lambdaParameter = None;
                       }
                     in
                     let bodyExpected =
@@ -165,6 +166,27 @@ let[@warning "-4"] check checkExpression (globals : globals) locals symbols
                                   checkExpression bodyGlobals bodyLocals symbols
                                     (Some hint) body)
                           | _ -> original)
+                    in
+                    (* the interpreter checks what a lambda passed to a fn
+                       returns against that fn's parameter *)
+                    let checkedBody =
+                      match globals.lambdaParameter with
+                      | Some (fnName, index, parameter) ->
+                          defer
+                            (checkExpression bodyGlobals bodyLocals)
+                            symbols returnType body checkedBody
+                            (fun actual value symbols ->
+                              showing
+                                (fnName ^ "'s " ^ ordinal (index + 1)
+                               ^ " parameter `" ^ parameter ^ "` returned "
+                               ^ typeText actual ^ " (")
+                                actual value
+                                ("), but should return "
+                                ^ typeText
+                                    (WrittenCheckingState.resolve symbols
+                                       returnType))
+                                symbols)
+                      | None -> checkedBody
                     in
                     Result.map
                       (fun (bodyType, body, symbols) ->

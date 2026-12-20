@@ -18,7 +18,8 @@ later uses, as covered by `forward-arithmetic-inference.e2e`.
 
 - Preserve written annotations separately from inferred and resolved types.
 - Unify generic and local inference variables with contextual constraints.
-- Enforce statically knowable type and match errors ahead of execution.
+- Enforce statically knowable type and match errors ahead of execution,
+  except the type errors the interpreter finds only as it runs (below).
 
 ## Type representations
 
@@ -152,6 +153,25 @@ write a lambda`); a lambda called short raises `Lambda expects ...`. The
 expression keeps the function type the rest would have given, so the program
 still type-checks as written. `p.method`, a method with its receiver bound, is
 still a function value.
+
+## Type Errors Found as the Interpreter Runs
+
+The interpreter checks some types only when it gets to them, so code with an
+ill-typed part runs until that part does. darkc compiles such a part to run
+and then raise the interpreter's error, typed as the code around it expects:
+
+| Part | Raises |
+|------|--------|
+| a non-Bool side of `&&` or `\|\|` | `` `&&` only works on Bools, but its right side is an Int64 `` |
+| a non-Bool `if` condition | `A condition must be a Bool, but got a Unit (())` |
+| what a lambda passed to a fn returns, when it isn't the parameter's result type | ``f's 2nd parameter `fn` returned Int64 (0), but should return Bool`` |
+| a name the body reads where nothing binds it | ``There is no variable named `y` `` |
+
+So `false && 5` is `false`, and `true && 5` raises. A part is deferred only
+when it is well-typed on its own. Everything else stays a compile error: parse
+errors, a call of a fn darkc can't find, argument and record types, `if`
+branches of two types (the interpreter gives either back, with no error to
+raise), and match validation.
 
 ## Generic Functions
 

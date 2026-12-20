@@ -4,16 +4,15 @@
 (false && false) = false
 // @compiler blocked: compiler-gap
 (true && Builtin.testRuntimeError "msg") = error="Uncaught exception: msg"
-#compileerror="Expected TBool, got TInt64"
+// @compiler error-message runtime: "`&&` only works on Bools, but its right side is an Int64" reason=diagnostic-difference
 (true && 5L) = error="&& only supports Booleans"
-#compileerror="Expected TBool, got TInt64"
 (false && 5L) = false
 //TODO bring back short-circuiting
 //(false && Builtin.testRuntimeError "msg") = false
 
 // @compiler blocked: compiler-gap
 (Builtin.testRuntimeError "msg1" && Builtin.testRuntimeError "msg2") = error="Uncaught exception: msg1"
-#compileerror="Expected TInt, got TBool"
+// @compiler error-message runtime: "`&&` only works on Bools, but its left side is a BigInt" reason=diagnostic-difference
 (5z && true) = error="&& only supports Booleans"
 (true |> (&&) true) = true
 (true |> (&&) false) = false
