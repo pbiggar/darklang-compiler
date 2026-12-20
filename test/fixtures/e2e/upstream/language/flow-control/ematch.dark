@@ -768,7 +768,7 @@ module GuardClause =
    | _ -> false) =
      false
 
-  #compileerror="Non-exhaustive match expression"
+  // @compiler error-message runtime: "No matching case found for 5. Add a case for it, or `| _ -> ...` to catch every other value" reason=diagnostic-difference
   (match 5L with
    | 2L when x > 2L -> false
    | 3L -> true) = error="No matching case found for value 5 in match expression"
