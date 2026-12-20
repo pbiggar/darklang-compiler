@@ -105,7 +105,7 @@ module TuplesVsNonTuples =
     | Tuple of (String * Int64)
 
   (match Tuples.NotTuple("printer broke", 7L) with
-   | NotTuple(reason, 7L) -> reason) = compileerror="Non-exhaustive match expression"
+   | NotTuple(reason, 7L) -> reason) = "printer broke"
 
   #compileerror="Constructor 'TuplesVsNonTuples.Tuples.NotTuple' expects 2 fields"
   (Tuples.NotTuple(("printer broke", 7L))) = error="Expected 2 fields in TuplesVsNonTuples.Tuples.`NotTuple`, but got 1"

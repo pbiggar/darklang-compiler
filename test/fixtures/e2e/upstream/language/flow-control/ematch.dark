@@ -650,7 +650,7 @@ module Option =
 
 
 module Errors =
-  #compileerror="Non-exhaustive match expression"
+  // @compiler error-message runtime: "No matching case found for \"nothing matches\". Add a case for it, or `| _ -> ...` to catch every other value" reason=diagnostic-difference
   (match "nothing matches" with
    | "not this" -> "fail") = error="No matching case found for value \"nothing matches\" in match expression"
   // @compiler blocked: compiler-gap

@@ -499,6 +499,71 @@ let enumOfCases (globals : WrittenTypeSupport.globals)
       in
       match candidates with [ canonical ] -> Some canonical | _ -> None)
 
+let unmatchedRenderer = "Darklang.Stdlib.Test.__renderValue"
+
+let unmatchedAccess (globals : WrittenTypeSupport.globals) =
+  let access = globals.WrittenTypeSupport.internalAccess in
+  let darkDeclared =
+    StringOrder.Set.add unmatchedRenderer access.WrittenTypeSupport.darkDeclared
+  in
+  {
+    globals with
+    WrittenTypeSupport.internalAccess =
+      { access with WrittenTypeSupport.darkDeclared };
+  }
+
+(* what the interpreter raises when no arm matches *)
+let unmatchedArm range =
+  let name text = { WT.range; name = text } in
+  let value = "match'unmatched" in
+  let text t = WT.StringText (range, t) in
+  let rendered =
+    WT.EApply
+      ( range,
+        WT.EFnName
+          ( range,
+            {
+              WT.range;
+              modules =
+                List.map
+                  (fun m -> (name m, range))
+                  [ "Darklang"; "Stdlib"; "Test" ];
+              fn = name "__renderValue";
+            } ),
+        [],
+        [ WT.EVariable (range, value) ] )
+  in
+  let message =
+    WT.EString
+      ( range,
+        Some range,
+        [
+          text "No matching case found for ";
+          WT.StringInterpolation (range, rendered, range, range);
+          text ". Add a case for it, or `| _ -> ...` to catch every other value";
+        ],
+        range,
+        range )
+  in
+  {
+    WT.barRange = range;
+    pat = WT.MPVariable (range, value);
+    arrowRange = range;
+    whenCondition = None;
+    rhs =
+      WT.EApply
+        ( range,
+          WT.EFnName
+            ( range,
+              {
+                WT.range;
+                modules = [ (name "Builtin", range) ];
+                fn = name "crash";
+              } ),
+          [],
+          [ message ] );
+  }
+
 let matchExpression checkExpression literal globals locals symbols expected
     scrutinee written =
   let restructured =
@@ -576,7 +641,7 @@ let matchExpression checkExpression literal globals locals symbols expected
                     | Error _ -> None))
               cases
       in
-      let rec checkCases symbols resultType reversed = function
+      let rec checkCasesIn globals symbols resultType reversed = function
         | [] -> (
             match resultType with
             | None -> Error "Match expression must have at least one case"
@@ -628,19 +693,27 @@ let matchExpression checkExpression literal globals locals symbols expected
                                 | other -> NonEmptyList.singleton other
                             in
                             let arm : C.matchCase = { patterns; guard; body } in
-                            checkCases symbols (Some typ) (arm :: reversed) tail))))
+                            checkCasesIn globals symbols (Some typ)
+                              (arm :: reversed) tail))))
       in
+      let checkCases = checkCasesIn globals in
       bind (checkCases symbols None [] cases) (fun (typ, cases, symbols) ->
           bind
             (if restructured then coverage symbols else Ok (cases, symbols))
             (fun (covering, symbols) ->
-              if
-                not
-                  (WrittenPatternSupport.matchIsExhaustive globals symbols
+              bind
+                (if
+                   WrittenPatternSupport.matchIsExhaustive globals symbols
                      (WrittenCheckingState.resolve symbols scrutineeType)
-                     checkedScrutinee covering)
-              then Error "Non-exhaustive match expression"
-              else
+                     checkedScrutinee covering
+                 then Ok (cases, symbols)
+                 else
+                   map
+                     (fun (_, cases, symbols) -> (cases, symbols))
+                     (checkCasesIn (unmatchedAccess globals) symbols (Some typ)
+                        (List.rev cases)
+                        [ unmatchedArm (WT.exprRange scrutinee) ]))
+              @@ fun (cases, symbols) ->
                 match NonEmptyList.tryFromList cases with
                 | None -> Error "Match expression must have at least one case"
                 | Some arms ->

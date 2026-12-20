@@ -30,8 +30,8 @@ Compiler-only AOT expectations are kept beside the imported test without
 replacing its upstream expectation:
 
 ```fsharp
-#compileerror="Non-exhaustive match expression"
-(match false with | true -> 1L) = error="No matching case found"
+#compileerror="Expected TBool, got TString"
+Stdlib.List.filter [ true ] (fun item -> "a") = []
 ```
 
 The directive applies only to the immediately following test and requires a

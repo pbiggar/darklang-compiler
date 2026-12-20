@@ -369,8 +369,17 @@ match (5L > 3L) && (2L < 4L) with | true -> 1L | false -> 0L = 1L
 match (1L > 10L) || (10L > 1L) with | true -> 42L | false -> 0L = 42L
 
 // === Non-exhaustive pattern match test ===
-// A non-matching exact list pattern is rejected before lowering.
-match [1L, 2L, 3L] with | [a, b] -> a + b = compileerror="Non-exhaustive match expression"
+// An incomplete match runs; when no arm matches it fails as the interpreter does.
+match 5y with | 1y -> "one" | 5y -> "five" = "five"
+match 7y with | 1y -> "one" | 5y -> "five" = error="No matching case found for 7s8. Add a case for it, or `| _ -> ...` to catch every other value"
+match [4L, 5L] with | x :: _ -> x = 4L
+match [4L] with | x :: y :: _ -> x + y = error="No matching case found for [4]. Add a case for it, or `| _ -> ...` to catch every other value"
+match Stdlib.Result.Result.Ok 3L with | Ok x -> x = 3L
+match Stdlib.Result.Result.Error "bad" with | Ok x -> x = error="No matching case found for Error(\"bad\"). Add a case for it, or `| _ -> ...` to catch every other value"
+match Stdlib.Option.Option.Some((1L, 2L)) with | Some((1L, y)) -> y | None -> 0L = 2L
+match Stdlib.Option.Option.Some((3L, 2L)) with | Some((1L, y)) -> y | None -> 0L = error="No matching case found for Some((3, 2)). Add a case for it, or `| _ -> ...` to catch every other value"
+// A non-matching exact list pattern fails when it runs.
+match [1L, 2L, 3L] with | [a, b] -> a + b = error="No matching case found for [1, 2, 3]. Add a case for it, or `| _ -> ...` to catch every other value"
 
 // Duplicate bindings in a single pattern should be rejected by type checking.
 match (1L, 2L) with | (x, x) -> x | _ -> 0L = compileerror="Duplicate binding 'x' in the same pattern"
@@ -597,13 +606,12 @@ match 18446744073709551616Q with | 0Q -> true | _ -> false = false
 match 18446744073709551616Z with | 0Z -> true | _ -> false = false
 
 // Regression: list mismatch checks must not treat 64-bit literal patterns as 128-bit.
-// These are rejected before lowering rather than emitting a runtime match failure.
-match [1L] with | [1L, 2L] -> 0L = compileerror="Non-exhaustive match expression"
-match [1UL] with | [1UL, 2UL] -> 0UL = compileerror="Non-exhaustive match expression"
+match [1L] with | [1L, 2L] -> 0L = error="No matching case found for [1]. Add a case for it, or `| _ -> ...` to catch every other value"
+match [1UL] with | [1UL, 2UL] -> 0UL = error="No matching case found for [1u64]. Add a case for it, or `| _ -> ...` to catch every other value"
 
 // Int128/UInt128 list literal length mismatch should behave consistently with other int types.
-match [1Q] with | [1Q, 2Q] -> 0Q = compileerror="Non-exhaustive match expression"
-match [1Z] with | [1Z, 2Z] -> 0Z = compileerror="Non-exhaustive match expression"
+match [1Q] with | [1Q, 2Q] -> 0Q = error="No matching case found for [1s128]. Add a case for it, or `| _ -> ...` to catch every other value"
+match [1Z] with | [1Z, 2Z] -> 0Z = error="No matching case found for [1u128]. Add a case for it, or `| _ -> ...` to catch every other value"
 
 // Int128/UInt128 pattern coverage parity with other integer literal patterns.
 type I128Wrap = I128Wrap of Int128 | I128None
@@ -618,5 +626,5 @@ match [340282366920938463463374607431768211455Z, 1Z] with | 34028236692093846346
 match 5Q with | 4Q | 5Q -> 1L | _ -> 0L = 1L
 match 5Z with | 4Z | 5Z -> 1L | _ -> 0L = 1L
 
-// A finite scrutinee with an uncovered case must fail during AOT type checking.
-match false with | true -> 1L = compileerror="Non-exhaustive match expression"
+// A finite scrutinee with an uncovered case fails when it runs.
+match false with | true -> 1L = error="No matching case found for false. Add a case for it, or `| _ -> ...` to catch every other value"
