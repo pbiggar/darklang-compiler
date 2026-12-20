@@ -188,8 +188,10 @@ let traitMethods () =
 
 (* Build stdlib in isolation, returning reusable result.
    This can be called once and the result reused for multiple user program compilations. *)
-let buildSourceStdlibWithTrace ?(progress = fun _ -> ()) loadSources target
-    recorder =
+(* Without [testParts] the result leaves out what only the test runner reads
+   (optimized bodies, typed AST, type map), so lowering does not hold them. *)
+let buildSourceStdlibWithTrace ?(progress = fun _ -> ()) ?(testParts = true)
+    loadSources target recorder =
   let measure ?stage name operation =
     Option.iter progress stage;
     let start = Int64.to_float (Mtime_clock.elapsed_ns ()) /. 1e6 in
@@ -258,6 +260,19 @@ let buildSourceStdlibWithTrace ?(progress = fun _ -> ()) loadSources target
     List.map (fun (func : ANF.functionDef) -> (func.ANF.name, func)) functions
     |> M.of_list
   in
+  let ids, launch, launchInit = X.stdlibFunctionFacts anfMap in
+  let anfMap = if testParts then anfMap else M.empty in
+  let definitionNames =
+    CheckedAST.programTopLevels typed
+    |> List.filter_map (function
+      | CheckedAST.FunctionDef fn -> Some fn.CheckedAST.name
+      | CheckedAST.ValueDef value -> Some value.CheckedAST.name
+      | CheckedAST.TypeDef _ | CheckedAST.Expression _ -> None)
+  in
+  let typed =
+    if testParts then typed
+    else CheckedAST.programFromCheckedParts (CheckedAST.emptySymbols (), [])
+  in
   let inline =
     InliningCommon.buildExternalCandidateInfoMap InliningCommon.defaultConfig
       conversion.P.functions
@@ -285,25 +300,26 @@ let buildSourceStdlibWithTrace ?(progress = fun _ -> ()) loadSources target
       callGraphSummaries = summaries;
       stdlibCallGraph = callGraph;
       stdlibAnfFunctions = anfMap;
-      stdlibAnfOptimizationCandidates =
-        List.map
-          (fun (func : ANF.functionDef) -> (func.ANF.name, func))
-          conversion.P.functions
-        |> M.of_list;
+      stdlibFunctionIds = ids;
+      stdlibDefinitionNames = definitionNames;
+      stdlibLaunchState = launch;
+      stdlibLaunchInitializer = launchInit;
       stdlibInlineCandidates = inline;
       stdlibAnfCallGraph = anfGraph;
-      stdlibTypeMap = typeMap;
+      stdlibTypeMap = (if testParts then typeMap else ANF.TypeMap.empty);
     }
 
 let buildStdlibFromSources ?recorder target sources =
   buildSourceStdlibWithTrace (fun () -> Ok (sources, S.empty)) target recorder
 
-let buildStdlibWithTrace ?progress ?decisions target recorder =
-  buildSourceStdlibWithTrace ?progress (fun () -> loadStdlib ?decisions false)
+let buildStdlibWithTrace ?progress ?testParts ?decisions target recorder =
+  buildSourceStdlibWithTrace ?progress ?testParts (fun () ->
+      loadStdlib ?decisions false)
     target recorder
 
-let buildImportedTestStdlibWithTrace target recorder =
-  buildSourceStdlibWithTrace (fun () -> loadStdlib true) target recorder
+let buildImportedTestStdlibWithTrace ?testParts target recorder =
+  buildSourceStdlibWithTrace ?testParts (fun () -> loadStdlib true) target
+    recorder
 
 let buildStdlib ?progress ?decisions target =
   buildStdlibWithTrace ?progress ?decisions target None
@@ -345,7 +361,7 @@ let buildStdlibSpecializations (stdlib : X.stdlibResult) specs externalTypes
         specialization.SpecializationIdentity.specRegistry
     in
     let existing =
-      M.to_seq stdlib.X.stdlibAnfFunctions |> Seq.map fst |> S.of_seq
+      M.to_seq stdlib.X.stdlibFunctionIds |> Seq.map fst |> S.of_seq
     in
     let newFunctions =
       List.filter
@@ -532,12 +548,7 @@ let buildStdlibSpecializations (stdlib : X.stdlibResult) specs externalTypes
       let allLir = stdlib.X.allocatedFunctions @ allocated in
       let typeMap = ANF.TypeMap.merge stdlib.X.stdlibTypeMap typeMap in
       let anfMap = M.fold M.add newMap stdlib.X.stdlibAnfFunctions in
-      let candidates =
-        List.fold_left
-          (fun values (func : ANF.functionDef) ->
-            M.add func.ANF.name func values)
-          stdlib.X.stdlibAnfOptimizationCandidates anf
-      in
+      let newIds, newLaunch, newInitializer = X.stdlibFunctionFacts newMap in
       let newInline =
         InliningCommon.buildExternalCandidateInfoMap
           InliningCommon.defaultConfig anf
@@ -595,7 +606,12 @@ let buildStdlibSpecializations (stdlib : X.stdlibResult) specs externalTypes
               stdlib.X.callGraphSummaries summaries;
           stdlibCallGraph = callGraph;
           stdlibAnfFunctions = anfMap;
-          stdlibAnfOptimizationCandidates = candidates;
+          stdlibFunctionIds = M.fold M.add newIds stdlib.X.stdlibFunctionIds;
+          stdlibLaunchState = F.union newLaunch stdlib.X.stdlibLaunchState;
+          stdlibLaunchInitializer =
+            (match newInitializer with
+            | Some _ -> newInitializer
+            | None -> stdlib.X.stdlibLaunchInitializer);
           stdlibInlineCandidates = inline;
           stdlibAnfCallGraph = anfGraph;
           stdlibTypeMap = typeMap;

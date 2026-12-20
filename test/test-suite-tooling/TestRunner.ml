@@ -1071,7 +1071,7 @@ let runTestsWithProgressReporter completedTestReporter args =
     in
     let loadStdlib () =
       match
-        StdlibCache.buildStdlib ~directory:stdlibCache
+        StdlibCache.buildStdlib ~directory:stdlibCache ~testParts:true
           ~recorder:recordPassTiming target
       with
       | Ok value -> value
@@ -1087,6 +1087,7 @@ let runTestsWithProgressReporter completedTestReporter args =
       lazy
         (match
            StdlibCache.buildStdlib ~directory:stdlibCache ~withTests:true
+             ~testParts:true
              ~recorder:recordPassTiming target
          with
         | Ok value -> value

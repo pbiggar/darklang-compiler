@@ -3,6 +3,6 @@ val lower :
   int64 ->
   ANFConstants.optimizeContext ->
   SpecializationIdentity.FunctionSet.t ->
-  ANF.functionDef StringOrder.Map.t ->
+  AST.functionId StringOrder.Map.t ->
   ANF.program ->
   ANF.program

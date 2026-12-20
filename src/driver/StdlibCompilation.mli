@@ -6,9 +6,12 @@ val buildStdlibFromSources :
   Validation.validatedSourceFile list ->
   (CompilationContexts.stdlibResult, string) result
 
-(* [progress] hears each stage's name as it starts. *)
+(* [progress] hears each stage's name as it starts. Without [testParts]
+   (default true) the result leaves out what only the test runner reads:
+   optimized bodies, typed AST, type map. *)
 val buildStdlibWithTrace :
   ?progress:(string -> unit) ->
+  ?testParts:bool ->
   ?decisions:UpstreamSelection.decisions ->
   Platform.target ->
   CompilerOptions.passTimingRecorder option ->
@@ -16,6 +19,7 @@ val buildStdlibWithTrace :
 
 (* Imported test helpers are checked together without entering application scope. *)
 val buildImportedTestStdlibWithTrace :
+  ?testParts:bool ->
   Platform.target ->
   CompilerOptions.passTimingRecorder option ->
   (CompilationContexts.stdlibResult, string) result

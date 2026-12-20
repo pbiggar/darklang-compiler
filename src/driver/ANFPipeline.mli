@@ -17,7 +17,7 @@ val buildAnf :
   int64 ->
   InliningCommon.inliningConfig ->
   InliningCommon.functionInfo FunctionIdMap.t ->
-  ANF.functionDef StringOrder.Map.t ->
+  AST.functionId StringOrder.Map.t ->
   SpecializationIdentity.FunctionSet.t ->
   ANF.functionDef list ->
   OwnedIR.callSignature FunctionIdMap.t ->

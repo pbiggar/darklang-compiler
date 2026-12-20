@@ -1212,15 +1212,16 @@ let transformTailRecursionModuloSubtraction helpers initialVarGen
 let transformTailRecursionModuloListConstructors helpers externalFunctions
     initialVarGen (Program (functions, main)) =
   let externalNamesById =
-    FunctionIdMap.ofList
-      (List.map
-         (fun (name, (func : functionDef)) -> (func.id, name))
-         (StringOrder.Map.bindings externalFunctions))
+    lazy
+      (FunctionIdMap.ofList
+         (List.map
+            (fun (name, id) -> (id, name))
+            (StringOrder.Map.bindings externalFunctions)))
   in
   let isListPush id =
     Option.fold ~none:false
       ~some:(String.starts_with ~prefix:"Darklang.Stdlib.List.push_")
-      (FunctionIdMap.tryFind id externalNamesById)
+      (FunctionIdMap.tryFind id (Lazy.force externalNamesById))
   in
   let replaceAll text pattern replacement =
     let output = Buffer.create (String.length text) in
@@ -1281,7 +1282,7 @@ let transformTailRecursionModuloListConstructors helpers externalFunctions
           Option.map
             (fun id ->
               let name =
-                match FunctionIdMap.tryFind id externalNamesById with
+                match FunctionIdMap.tryFind id (Lazy.force externalNamesById) with
                 | Some name -> name
                 | None ->
                     Crash.crash "List push target has no external function name"
@@ -1308,7 +1309,7 @@ let transformTailRecursionModuloListConstructors helpers externalFunctions
           in
           let target =
             match StringOrder.Map.find_opt targetName externalFunctions with
-            | Some (func : functionDef) -> func.id
+            | Some id -> id
             | None -> Crash.crash "Eligible list TRMC finish target is absent"
           in
           let helperName, helperId = FunctionIdMap.find func.id helpers in
