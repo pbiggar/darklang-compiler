@@ -144,6 +144,7 @@ packages/darklang/scm/branch.dark
 packages/darklang/stdlib/valueSearch.dark
 packages/darklang/stdlib/dateTime.dark
 packages/darklang/stdlib/blob.dark
+packages/darklang/stdlib/bytes.dark
 packages/darklang/stdlib/utf8.dark
 packages/darklang/stdlib/__builtin/__bytes.dark
 packages/darklang/stdlib/stream.dark

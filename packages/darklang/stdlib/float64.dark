@@ -85,6 +85,8 @@ let __floor(value: Float): Int64 = Builtin.unwrap(Stdlib.Int.toInt64(Stdlib.Floa
 let __ceiling(value: Float): Int64 = Builtin.unwrap(Stdlib.Int.toInt64(Stdlib.Float64.__ceilingInt(value)))
 let __round(value: Float): Int64 = Builtin.unwrap(Stdlib.Int.toInt64(Stdlib.Float64.__roundInt(value)))
 
+let truncate(value: Float): Int64 = Stdlib.Float64.__truncate(value)
+
 let mod(value: Float, modulus: Float): Float =
     value - Stdlib.Int.toFloat64(Stdlib.Float64.__floorInt(value / modulus)) * modulus
 
