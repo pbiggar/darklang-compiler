@@ -6,11 +6,16 @@ Usage: scripts/porting-regressions MAIN_DIR
 Compares TestResults/porting/declarations.tsv (tools/ledger/check_sources writes it) with
 the same file from main's CI run in MAIN_DIR. Items new since main don't count; items
 gone since main don't either. Without main's file there's nothing to compare, so it passes.
+
+A re-pin may lose declarations: porting/accepted-regressions.tsv names each one with its
+reason (scripts/repin-upstream writes it). A loss it doesn't name fails, and so does an
+entry that compiles again or is gone, so the list can't go stale.
 """
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+ACCEPTED = ROOT / 'porting/accepted-regressions.tsv'
 COMPILES = ('compiles', 'replaced')
 
 
@@ -22,22 +27,42 @@ def read(path):
     return rows
 
 
+def read_accepted(path):
+    if not path.exists():
+        return {}
+    accepted = {}
+    for line in path.read_text().splitlines():
+        if line.strip() and not line.startswith('#'):
+            file, item, reason = line.split('\t')
+            accepted[(file, item)] = reason
+    return accepted
+
+
+def compare(now, main_, accepted):
+    """(losses not accepted, accepted entries that compile again or are gone)."""
+    regressed = sorted(k for k, (status, _) in now.items()
+                       if status not in COMPILES and main_.get(k, ('',))[0] in COMPILES and k not in accepted)
+    stale = sorted(k for k in accepted if now.get(k, ('compiles',))[0] in COMPILES)
+    return regressed, stale
+
+
 def main():
     if len(sys.argv) != 2:
         sys.exit(__doc__.strip())
     now = read(ROOT / 'TestResults/porting/declarations.tsv')
+    accepted = read_accepted(ACCEPTED)
     old = Path(sys.argv[1]) / 'declarations.tsv'
+    main_ = read(old) if old.exists() else {}
     if not old.exists():
         print(f'no result from main in {sys.argv[1]}: nothing to compare against')
-        return
-    main_ = read(old)
-    regressed = sorted(k for k, (status, _) in now.items()
-                       if status not in COMPILES and main_.get(k, ('',))[0] in COMPILES)
+    regressed, stale = compare(now, main_, accepted)
     improved = sorted(k for k, (status, _) in now.items()
                       if status in COMPILES and k in main_ and main_[k][0] not in COMPILES)
     compiling = sum(status in COMPILES for status, _ in now.values())
-    print(f'{compiling} of {len(now)} imported declarations compile '
-          f'(main: {sum(s in COMPILES for s, _ in main_.values())} of {len(main_)})')
+    if main_:
+        print(f'{compiling} of {len(now)} imported declarations compile '
+              f'(main: {sum(s in COMPILES for s, _ in main_.values())} of {len(main_)}; '
+              f'{len(accepted)} losses accepted)')
     if improved:
         print(f'compile now, not on main: {len(improved)}')
         for file, item in improved[:50]:
@@ -46,6 +71,11 @@ def main():
         print(f'compiled on main, not now: {len(regressed)}')
         for file, item in regressed:
             print(f'  {item}  ({file}): {now[(file, item)][1][:300]}')
+    if stale:
+        print(f'in {ACCEPTED.relative_to(ROOT)} but compiling or gone now; remove them: {len(stale)}')
+        for file, item in stale:
+            print(f'  {item}  ({file})')
+    if regressed or stale:
         sys.exit(1)
 
 

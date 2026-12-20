@@ -16,7 +16,10 @@ Run it after ./build, in the toolchain environment. It
   don't now are listed first, as regressions,
 - lists the builtins the old pin called and DARK_REV doesn't, each with the fns that called
   it and whether darkc has its own version of them. A fn without one is now compiled from
-  its Dark body, so measure it; darkc's adapter for the builtin can go.
+  its Dark body, so measure it; darkc's adapter for the builtin can go,
+- writes each declaration that compiled at the old pin and doesn't now to
+  porting/accepted-regressions.tsv with the reason, for review: scripts/porting-regressions
+  accepts exactly those.
 
 A file darkc can't parse, or a failure no annotation can block, stops the re-pin:
 that needs a compiler change. To see the rest anyway, --hold-unparsed and --hold PATH
@@ -37,6 +40,11 @@ TSV = ROOT / 'porting/upstream-annotations.tsv'
 SOURCES = ROOT / 'porting/sources.yaml'
 DARK = 'https://github.com/darklang/dark.git'
 RAN = ('run', 'replace', 'compiles', 'replaced')
+COMPILES = ('compiles', 'replaced')
+ACCEPTED = ROOT / 'porting/accepted-regressions.tsv'
+ACCEPTED_HEADER = ('# Imported declarations a re-pin lost, each with what it now needs that compiled\n'
+                   '# code lacks: path<TAB>declaration<TAB>reason. scripts/repin-upstream writes it and\n'
+                   '# scripts/porting-regressions accepts exactly these.\n')
 TRIAL_LIMIT = 40
 
 
@@ -161,6 +169,53 @@ def declarations(build_dir):
     return rows, ''
 
 
+def root_reason(diagnostics, item):
+    """What <param item> fails on, following "Unknown function or value" through the
+    declarations that fail only for lack of another."""
+    seen = set()
+    while item in diagnostics and item not in seen:
+        seen.add(item)
+        status, diagnostic = diagnostics[item]
+        missing = re.search(r"Unknown (?:function or value|type) '([^']+)'", diagnostic)
+        if status != 'upstream-dependency' or not missing:
+            break
+        module = item.rsplit('.', 1)[0]
+        short = missing[1]
+        candidates = sorted((name for name in diagnostics if name == short or name.endswith('.' + short)),
+                            key=lambda name: (not name.startswith(module), len(name)))
+        if not candidates:
+            break
+        item = candidates[0]
+    return diagnostics[item][1] if item in diagnostics else ''
+
+
+def write_accepted(compiled, build_dir_rows):
+    """Keep the accepted losses that still don't compile and add the new ones; return the new."""
+    diagnostics = {item: (status, diagnostic) for (_, item), (status, diagnostic) in build_dir_rows.items()}
+    kept = {}
+    if ACCEPTED.exists():
+        for line in ACCEPTED.read_text().splitlines():
+            if line.strip() and not line.startswith('#'):
+                path, item, reason = line.split('\t')
+                if build_dir_rows.get((path, item), ('compiles',))[0] not in COMPILES:
+                    kept[(path, item)] = reason
+    new = sorted(key for key, (status, _) in build_dir_rows.items()
+                 if status not in COMPILES and compiled.get(key) in COMPILES and key not in kept)
+    for path, item in new:
+        kept[(path, item)] = re.sub(r'\s+', ' ', root_reason(diagnostics, item))[:300]
+    ACCEPTED.write_text(ACCEPTED_HEADER + ''.join(f'{path}\t{item}\t{reason}\n'
+                                                  for (path, item), reason in sorted(kept.items())))
+    return new
+
+
+def declaration_rows():
+    rows = {}
+    for line in (ROOT / 'TestResults/porting/declarations.tsv').read_text().splitlines():
+        path, item, status, diagnostic = line.split('\t', 3)
+        rows[(path, item)] = (status, diagnostic)
+    return rows
+
+
 def test_run(build_dir, *args):
     """Build, run the imported tests and return the stdout and each outcome by item."""
     built = run(ROOT / 'build', '--ai')
@@ -253,7 +308,7 @@ def main():
     fetch(checkout, [old])
 
     before, _ = inventory(TSV, args.build_dir)
-    compiled, _ = declarations(args.build_dir)
+    compiled, unchecked = declarations(args.build_dir)
     renames = {}
     for line in git(checkout, 'diff', '-M', '--name-status', old, new, '--', 'packages').splitlines():
         status, *paths = line.split('\t')
@@ -307,9 +362,7 @@ def main():
 
     regressions = []
     now, stuck = declarations(args.build_dir)
-    for key, status in sorted((now or {}).items()):
-        if status not in RAN and (compiled or {}).get(key) in RAN:
-            regressions.append((key, status))
+    lost = write_accepted(compiled or {}, declaration_rows()) if now else []
     removed = removed_builtins(checkout, old, new, before, now or {}, place)
     tests = 0
     if not stuck:
@@ -324,6 +377,12 @@ def main():
     if stuck:
         print('\nstopped: check_sources fails on what no imported declaration explains (needs a compiler change):')
         print(''.join(f'  {m[:300]}\n' for m in stuck.splitlines()), end='')
+    if compiled is None:
+        # then nothing is known to have compiled at the old pin, so no loss can be found
+        print(f'\ncheck_sources fails at {old[:9]}, so declarations lost are unknown:\n  {unchecked[:300]}')
+    print(f'\ndeclarations lost, written to {ACCEPTED.relative_to(ROOT)}: {len(lost)}')
+    for path, name in lost:
+        print(f'  {path}\t{name}')
     print(f'\nregressions, ran at {old[:9]} and not now: {len(regressions)}')
     for (path, name), decision in sorted(regressions):
         print(f'  {path}\t{name}\t{decision}')
