@@ -1,8 +1,11 @@
 // One-call clock buffers and scalar-to-timespec ABI marshalling.
 module Builtin
 
-let dateTimeFromUnixTicks(ticks: Int): DateTime =
-    Stdlib.DateTime.fromUnixTicks(Builtin.__posixInt64(ticks))
+let dateTimeToMicroseconds(date: DateTime): Int64 = Stdlib.DateTime.toMicroseconds(date)
+
+let dateTimeFromMicroseconds(micros: Int64): DateTime = Stdlib.DateTime.fromMicroseconds(micros)
+
+let dateTimeAdd(date: DateTime, count: Int64, unit: Int64): DateTime = Stdlib.DateTime.add(date, count, unit)
 
 let __clockRecord(count: Int64, action: RawPtr -> Int64): Stdlib.Result.Result<Blob, Int64> =
     let buffer = __mapped_alloc(count) in

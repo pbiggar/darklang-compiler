@@ -501,7 +501,7 @@ def main():
             # A batch report gives each failure a one-line reason an audit can count.
             items = []
             for index, text in enumerate(("Hosted.pipePlus 1L\n", "Hosted.unknownPattern 1L\n",
-                                          'Stdlib.Dict.containsKey (Dict { a: 1L }) "a"\n')):
+                                          'Stdlib.Dict.noSuchFunction (Dict { a: 1L }) "a"\n')):
                 item = directory / f"item{index}.dark"
                 item.write_text(text)
                 items.append(dict(kind="function", name=f"item{index}", source=str(item),
@@ -513,7 +513,7 @@ def main():
                 "--keep-going", "--report", str(report)], env=env, capture_output=True, timeout=300)
             reasons = [json.loads(line)["reason"] for line in report.read_text().splitlines()]
             assert reasons == ["", "uses the match pattern MPFuture, which this compiler does not support",
-                "uses function or value Stdlib.Dict.containsKey, which the compiler does not define"], reasons
+                "uses function or value Stdlib.Dict.noSuchFunction, which the compiler does not define"], reasons
             # --check answers per package item, without a caller or arguments.
             checked = subprocess.run([compiler, *cache, "--check", "--package-server",
                 f"http://127.0.0.1:{server.server_port}", "Hosted.pipePlus", "Hosted.price",

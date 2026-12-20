@@ -21,7 +21,10 @@ files the first is kept; everything else is kept unless checking it fails, and t
 whatever then fails for lack of it. darkc does this once per build and keeps the
 result beside its prepared stdlib. `tools/ledger/check_sources` writes each
 declaration's status to `TestResults/porting/declarations.tsv`, and CI fails when
-a declaration that compiled on main doesn't (`scripts/porting-regressions`).
+a declaration that compiled on main doesn't (`scripts/porting-regressions`). A re-pin may lose declarations
+that now need what compiled code lacks: `scripts/repin-upstream` names each in
+[`accepted-regressions.tsv`](../../porting/accepted-regressions.tsv) with its reason, the
+gate accepts exactly those, and it fails on an entry that compiles again or is gone.
 
 Decisions about tests live in
 [`upstream-annotations.tsv`](../../porting/upstream-annotations.tsv), one

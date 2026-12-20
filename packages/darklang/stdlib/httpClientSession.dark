@@ -73,11 +73,12 @@ let __lookup(cell: RawPtr, url: String, now: Int64): List<Stdlib.__HttpsService.
     found.services
 
 let __learn(cell: RawPtr, url: String, status: Int64, headers: List<(String * String)>, started: Int64): Unit =
-  match Stdlib.__HttpWire.parseUrl(url), Stdlib.__Network.monotonicMillis(), Stdlib.Int.toInt64(Stdlib.DateTime.__toSecondsInt(Stdlib.DateTime.now())) with
-  | Ok(parsed), Ok(now), Some(utc) ->
+  match Stdlib.__HttpWire.parseUrl(url), Stdlib.__Network.monotonicMillis() with
+  | Ok(parsed), Ok(now) ->
+    let utc = Stdlib.DateTime.toSeconds(Stdlib.DateTime.now()) in
     let state = Stdlib.Stream.__cellGet<Stdlib.HttpClientSession.__State>(cell) in
     Stdlib.Stream.__cellSet(cell, { state with cache = Stdlib.__AltSvcCache.learn(state.cache, parsed, Stdlib.Int.fromInt64(status), headers, started, now, utc) })
-  | _, _, _ -> ()
+  | _, _ -> ()
 
 let __request(cell: RawPtr, lifecycle: Stream<Unit>, trusted: Bool, roots: Stdlib.Option.Option<List<Blob>>, method: String, url: String, headers: List<(String * String)>, body: Blob): Stdlib.Result.Result<Stdlib.HttpClient.__Received, Stdlib.HttpClient.RequestError> =
   match Stdlib.Stream.__pull(lifecycle) with

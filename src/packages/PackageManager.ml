@@ -585,7 +585,6 @@ let renamedBuiltins =
     ("base16Decode", "Stdlib.Blob.fromHex");
     ("cryptoDigest", "Stdlib.Crypto.digest");
     ("toRepr", "Stdlib.inspect");
-    ("dateTimeFromUnixTicks", "Stdlib.DateTime.fromUnixTicksBy");
   ]
   @ List.map
       (fun fn -> ("bigInt" ^ String.capitalize_ascii fn, "Stdlib.Int." ^ fn))
