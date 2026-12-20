@@ -9,11 +9,11 @@
 // @compiler blocked: compiler-gap
 (if true then 0L else Builtin.testRuntimeError "a") = 0L
 (if false then "" else "correct") = "correct"
-#compileerror="Expected TBool, got TUnit"
+// @compiler error-message runtime: "A condition must be a Bool, but got a Unit (())" reason=diagnostic-difference
 (if () then "" else "") = error="Encountered a condition that must be a Bool, but got an Unit (())"
 // @compiler blocked: compiler-gap
 (if Builtin.testRuntimeError "msg" then "" else "") = error="Uncaught exception: msg"
-#compileerror="Expected TBool, got TInt64"
+// @compiler error-message runtime: "A condition must be a Bool, but got an Int64 (5)" reason=diagnostic-difference
 (if 5L then "" else "") = error="Encountered a condition that must be a Bool, but got an Int64 (5)"
 (if true then ()) = ()
 (if 1L > 3L then 4L) = compileerror="Expected TInt64, got TUnit"
@@ -22,7 +22,7 @@
 #compileerror="Expected TString, got TUnit"
 (if 1L < 3L then "msg") = "msg"
 
-#compileerror="Expected TBool, got TUnit"
+#compileerror="Expected TString, got TUnit"
 (if () then "msg") = error="Encountered a condition that must be a Bool, but got an Unit (())"
 
 // @compiler blocked: compiler-gap

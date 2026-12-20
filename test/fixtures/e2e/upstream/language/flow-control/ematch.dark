@@ -749,11 +749,10 @@ module GuardClause =
    | (x, y) when x > 0L && Stdlib.String.length y == 5L -> "pass"
    | _ -> "fail") = "pass"
 
-  #compileerror="Unbound local variable 'y'"
+  // @compiler error-message runtime: "There is no variable named `y`" reason=diagnostic-difference
   (match -5L with
    | x when y > 0L -> true
    | _ -> false) = error="There is no variable named: y"
-  #compileerror="Unbound local variable 'y'"
   (match 5L with
    | 5L -> false
    | x when y > 0L -> true) = false
@@ -769,7 +768,7 @@ module GuardClause =
    | _ -> false) =
      false
 
-  #compileerror="Unbound local variable 'x'"
+  #compileerror="Non-exhaustive match expression"
   (match 5L with
    | 2L when x > 2L -> false
    | 3L -> true) = error="No matching case found for value 5 in match expression"

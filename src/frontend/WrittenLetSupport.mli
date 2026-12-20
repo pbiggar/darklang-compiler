@@ -1,3 +1,6 @@
+(* The names an expression reads from outside itself. *)
+val freeNames : WrittenTypes.expr -> string list
+
 (* Continuation inference and local recursive bindings from WrittenLetSupport.mli. *)
 val check :
   WrittenLambdaSupport.expressionChecker ->

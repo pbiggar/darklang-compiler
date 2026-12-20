@@ -119,3 +119,9 @@ let __inspect<'a>(value: 'a): String =
 // specialized to one or the other for its type.
 let __interpolate<'a>(value: 'a): String =
   Builtin.crash("Interpolation was not specialized")
+
+
+// A type error the interpreter finds only as it runs raises there, at the type the code around
+// it expects.
+let __raise<'a>(message: String): 'a =
+  Builtin.crash(message)

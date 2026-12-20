@@ -67,4 +67,4 @@ Stdlib.Int64.add 4L 1L = 5L
 
 // Ordinary values do not acquire recursive scope. Value-annotation rejection
 // is parser-only and lives in syntax/recursion.syntax.
-((let eagerCycle = eagerCycle in eagerCycle)) = compileerror="Unbound local variable 'eagerCycle'"
+((let eagerCycle = eagerCycle in eagerCycle)) = error="There is no variable named `eagerCycle`"

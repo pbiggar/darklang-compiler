@@ -314,8 +314,23 @@ let[@warning "-4"] checkNamed ?(receiverValue = false) checkExpression
                         parameterType)
                     inferred
               in
-              bind (check symbols argumentExpected arg)
-                (fun (typ, arg, symbols) ->
+              let index = List.length reversed in
+              let argumentGlobals =
+                match
+                  ( arg,
+                    functionName globals (qualifiedFnName name),
+                    List.nth_opt signature.parameterNames index )
+                with
+                | WT.ELambda _, Some fnName, Some parameter ->
+                    {
+                      globals with
+                      lambdaParameter = Some (fnName, index, parameter);
+                    }
+                | _ -> globals
+              in
+              bind
+                (checkExpression argumentGlobals locals symbols
+                   argumentExpected arg) (fun (typ, arg, symbols) ->
                   checkArgs givenTypeArgs symbols ((typ, arg) :: reversed) tail)
         in
         bind explicitArgs (fun givenTypeArgs ->

@@ -191,7 +191,17 @@ let rec checkExpression (globals : globals) locals symbols expected expression =
       | None -> (
           match resolveFunction globals [ name ] with
           | Some signature -> functionValue signature symbols
-          | None -> Error ("Unbound local variable '" ^ name ^ "'")))
+          | None when not (S.mem name globals.freeNames) ->
+              Error ("Unbound local variable '" ^ name ^ "'")
+          | None -> (
+              let message = C.StringLiteral (unboundVariable name) in
+              match expected with
+              | Some wanted ->
+                  let raise, symbols = raiseAt wanted message symbols in
+                  checkedLiteral expected symbols wanted raise
+              | None ->
+                  checkedLiteral expected symbols AST.TNever
+                    (C.RuntimeError (unboundVariable name)))))
   | WT.ELambda (range, patterns, body, keyword, arrow) ->
       WrittenLambdaSupport.check checkExpression globals locals symbols expected
         range patterns body keyword arrow
@@ -320,6 +330,12 @@ let rec checkExpression (globals : globals) locals symbols expected expression =
                         (WrittenTraitSupport.namedMethod range traitName
                            methodName)
                         typeArgs (record :: args))))
+  | WT.EApply (_, WT.EVariable (_, name), _, _)
+    when (not (M.mem name locals))
+         && Option.is_none (resolveValue globals [ name ])
+         && Option.is_none (resolveFunction globals [ name ]) ->
+      (* a call of a name darkc can't find may be a fn it lacks *)
+      Error ("Unknown function '" ^ name ^ "'")
   | WT.EApply (range, target, typeArgs, args) ->
       WrittenApplicationSupport.indirect checkExpression checkedLiteral globals
         locals symbols expected range target typeArgs args
@@ -368,8 +384,15 @@ let rec checkExpression (globals : globals) locals symbols expected expression =
   | WT.EPipe (range, first, segments) ->
       check symbols expected (WrittenPipeSupport.lower range first segments)
   | WT.EIf (_, condition, yes, no, _, _, _) ->
-      bind (check symbols (Some AST.TBool) condition)
-        (fun (_, condition, symbols) ->
+      let conditionFailure actual value =
+        showing
+          ("A condition must be a Bool, but got " ^ withArticle actual ^ " (")
+          actual value ")"
+      in
+      bind
+        (defer check symbols AST.TBool condition
+           (check symbols (Some AST.TBool) condition)
+           conditionFailure) (fun (_, condition, symbols) ->
           (* The else branch's type names inference variables made while
              checking it, so the then branch goes on from that state: from
              the earlier one its fresh variables would reuse those names. *)

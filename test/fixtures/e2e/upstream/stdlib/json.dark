@@ -937,7 +937,7 @@ module Uuid =
 module BadTypes =
   // @compiler error-message compile: "Cannot parse JSON into function type (Int64) -> Int64: JSON cannot represent executable functions" reason=diagnostic-difference
   Stdlib.Json.parse<Int64 -> Int64> "{}" = error="Unsupported type in JSON: (Int64) -> Int64. Some types are not supported in Json serialization, and cannot be used as arguments to Builtin.jsonParse or Builtin.jsonSerialize"
-  #compileerror="Expected TInt64, got TInt"
+  #compileerror="Unsupported type in JSON"
   Stdlib.Json.serialize<Int64 -> Int64> (fun i -> 5z) = error="Cannot serialize (lambda) into JSON"
 module List =
   type MyString = String

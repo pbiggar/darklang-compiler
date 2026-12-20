@@ -52,4 +52,4 @@ Stdlib.List.sortByComparator ([3L, 1L, 2L]) (fun a b -> if a < b then -1z else i
 Stdlib.List.sortByComparator ([(1L, "first"), (1L, "second"), (0L, "zero")]) (fun (a, _) (b, _) -> if a < b then -1z else if a > b then 1z else 0z) = Ok ([(0L, "zero"), (1L, "first"), (1L, "second")])
 Stdlib.List.sortByComparator ([1L, 2L]) (fun _ _ -> 2z) = Error "Expected comparator function to return -1, 0, or 1, but it returned 2"
 Stdlib.List.sortByComparator ([3L, 1L, 2L]) (fun a b -> if a == 3L && b == 2L then 2z else if a < b then -1z else if a > b then 1z else 0z) = Error "Expected comparator function to return -1, 0, or 1, but it returned 2"
-Stdlib.List.sortByComparator ([1L, 2L]) (fun _ _ -> 0L) = compileerror="Expected TInt, got TInt64"
+Stdlib.List.sortByComparator ([1L, 2L]) (fun _ _ -> 0L) = error="Darklang.Stdlib.List.sortByComparator's 2nd parameter `fn` returned Int64 (0), but should return BigInt"

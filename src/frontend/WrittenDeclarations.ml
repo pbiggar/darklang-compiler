@@ -291,6 +291,7 @@ let[@warning "-4"] predeclareFunctions internalAccess types items symbols =
               bounds = [];
               typeParams = [];
               parameters = [ AST.TString ];
+              parameterNames = [];
               return = AST.TNever;
             }
             functions,
@@ -308,6 +309,7 @@ let[@warning "-4"] predeclareFunctions internalAccess types items symbols =
               bounds = [];
               typeParams = entry.AST.typeParams;
               parameters = entry.AST.paramTypes;
+              parameterNames = [];
               return = entry.AST.returnType;
             }
             functions,
@@ -360,6 +362,14 @@ let[@warning "-4"] predeclareFunctions internalAccess types items symbols =
                                 bounds = [];
                                 typeParams = allParams;
                                 parameters;
+                                parameterNames =
+                                  List.map
+                                    (function
+                                      | WT.FPUnit _ -> ""
+                                      | WT.FPNormal (_, identifier, _, _, _, _, _)
+                                        ->
+                                          identifier.WT.name)
+                                    fn.WT.parameters;
                                 return;
                               }
                               functions,
@@ -665,6 +675,16 @@ let checkItems ?only (checkExpression : expressionChecker) baseEnvironment
                   internalAccess;
                   modulePath = [];
                   typeParams = S.empty;
+                  itemNames =
+                    List.fold_left
+                      (fun names item ->
+                        match item with
+                        | WS.Function (_, fn) -> S.add fn.WT.name.WT.name names
+                        | WS.Value (_, value) ->
+                            S.add value.WT.name.WT.name names
+                        | WS.Type _ | WS.Trait _ | WS.Impl _ | WS.Expression _ ->
+                            names)
+                      baseGlobals.itemNames items;
                 }
               in
               bind (WrittenTraitSupport.prepareBounds initialGlobals items)

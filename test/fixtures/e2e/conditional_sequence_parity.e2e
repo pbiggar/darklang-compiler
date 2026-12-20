@@ -7,8 +7,8 @@ let paritySequenceTail (): Int64 = 43L
 if false then 1L elif true then 2L else 3L = 2L
 if true then (if false then 1L else 2L) else 3L = 2L
 
-// Conditions are Boolean and the compiler statically unifies branch types
-if 5L then "yes" else "no" = compileerror="Expected TBool, got TInt64"
+// A non-Bool condition raises when it runs; branches must have one type
+if 5L then "yes" else "no" = error="A condition must be a Bool, but got an Int64 (5)"
 if true then "yes" else 0L = compileerror="Expected TString, got TInt64"
 if false then [] else [1L] = [1L]
 if true then (if false then [] else [1L]) else [2L] = [1L]

@@ -30,7 +30,6 @@ module ConstructionErrors =
 #compileerror="Expected TInt32, got TString"
   Dict { "a": 1l, "b": "two" } = error="Cannot add a String (\"two\") to a dict of Int32. Failed at key \"b\"."
 module FilterMap =
-#compileerror="Expected TSum"
   Stdlib.Dict.filterMap (Dict { }) (fun key value -> 0L) = (Dict { })
 
   (Stdlib.Dict.filterMap
@@ -58,10 +57,9 @@ module Filter =
   Stdlib.Dict.filter (Dict { "key1": 1L, "key2": 3L }) (fun k v -> v < 2L) =
     (Dict { "key1": 1L })
 
-#compileerror="Expected TBool, got TInt64"
   Stdlib.Dict.filter (Dict { }) (fun k v -> 0L) = (Dict { })
 
-#compileerror="Expected TBool, got TInt64"
+  // @compiler error-message runtime: "Darklang.Stdlib.Dict.filter's 2nd parameter `fn` returned Int64 (2), but should return Bool" reason=diagnostic-difference
   Stdlib.Dict.filter (Dict { "a": 1L, "b": 2L, "c": 3L }) (fun k v -> 2L) = error="Encountered a condition that must be a Bool, but got an Int64 (2)"
 module FromListOverwritingDuplicates =
   Stdlib.Dict.fromListOverwritingDuplicates [] = (Dict { })

@@ -10,7 +10,7 @@
 (let x = 10L
  let x = x + 1L
  x) = 11L
-(let x = x + 1L in x) = compileerror="Unbound local variable 'x'"
+(let x = x + 1L in x) = error="There is no variable named `x`"
 
 // Values run left-to-right and failure prevents the continuation.
 (let (_, _) = (Builtin.crash "first", Builtin.crash "second")
@@ -40,7 +40,7 @@
    f ()) = 3L
 
 // Bindings in child expressions never escape their expression region.
-(let _ = (if (let c = true in c) then (let arm = 1L in arm) else 0L) in arm) = compileerror="Unbound local variable 'arm'"
-(let _ = (match (let subject = 1L in subject) with | caseValue -> caseValue) in caseValue) = compileerror="Unbound local variable 'caseValue'"
-(let _ = (fun lambdaValue -> lambdaValue) 1L in lambdaValue) = compileerror="Unbound local variable 'lambdaValue'"
-(let _ = (let operand = 1L in operand) + 1L in operand) = compileerror="Unbound local variable 'operand'"
+(let _ = (if (let c = true in c) then (let arm = 1L in arm) else 0L) in arm) = error="There is no variable named `arm`"
+(let _ = (match (let subject = 1L in subject) with | caseValue -> caseValue) in caseValue) = error="There is no variable named `caseValue`"
+(let _ = (fun lambdaValue -> lambdaValue) 1L in lambdaValue) = error="There is no variable named `lambdaValue`"
+(let _ = (let operand = 1L in operand) + 1L in operand) = error="There is no variable named `operand`"
