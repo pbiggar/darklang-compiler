@@ -805,12 +805,12 @@ let lowerExpression (toANFCore : LoweringCallbacks.expressionLowerer)
           match P.unwrapErrorPayloadToString message with
           | Some text ->
               let id, gen = A.freshVar gen in
-              Ok (A.Let (id, A.RuntimeError text, A.Return A.UnitLiteral), gen)
+              Ok (A.Let (id, A.RuntimeError text, A.Return (A.Var id)), gen)
           | None ->
               let* setup, value, gen = bound message gen in
               let id, gen = A.freshVar gen in
               let body =
-                A.Let (id, A.RuntimeErrorString value, A.Return A.UnitLiteral)
+                A.Let (id, A.RuntimeErrorString value, A.Return (A.Var id))
               in
               Ok (K.bindReturns setup (fun _ -> body), gen))
       | values ->

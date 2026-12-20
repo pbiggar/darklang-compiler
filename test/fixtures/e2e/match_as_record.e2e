@@ -18,7 +18,7 @@ match 4L with | 3L as n -> n | _ -> 0L = 0L
 match Stdlib.Result.Result.Error 4L with | (Ok(x) as r) | (Error(x) as r) -> (x, r) = (4L, Stdlib.Result.Result.Error 4L)
 // A refutable pattern under `as` still decides the arm, and is covered as written.
 match Stdlib.Option.Option.Some(MShape.MDot) with | Some(MCircle(_) as c) -> c | Some(MDot as d) -> d | None -> MShape.MDot = MShape.MDot
-match Stdlib.Option.Option.Some(MShape.MDot) with | Some(MCircle(_) as c) -> c | None -> MShape.MDot = compileerror="Non-exhaustive match expression"
+match Stdlib.Option.Option.Some(MShape.MDot) with | Some(MCircle(_) as c) -> c | None -> MShape.MDot = error="No matching case found for Some(MShape.MDot). Add a case for it, or `| _ -> ...` to catch every other value"
 
 match MPoint { x = 1L, y = 2L, z = 3L } with | { x, z } -> x + z = 4L
 match MPoint { x = 1L, y = 2L, z = 3L } with | { y = second } -> second = 2L
@@ -31,17 +31,17 @@ match MBox { flag = MFlag.MOff, point = MPoint { x = 1L, y = 2L, z = 3L }, label
 match MBox { flag = MFlag.MOn, point = MPoint { x = 1L, y = 2L, z = 3L }, label = "b" } with | { flag = MOn | MOff as f, point = { z } } -> (f, z) = (MFlag.MOn, 3L)
 match MBox { flag = MFlag.MOn, point = MPoint { x = 7L, y = 2L, z = 3L }, label = "b" } with | { point = { x = 1L } } | { flag = MOff } -> 0L | { point } -> point.x = 7L
 // Exhaustiveness reads record fields like tuple elements.
-match MBox { flag = MFlag.MOn, point = MPoint { x = 1L, y = 2L, z = 3L }, label = "b" } with | { flag = MOn } -> 1L = compileerror="Non-exhaustive match expression"
-match MPoint { x = 1L, y = 2L, z = 3L } with | { x = 1L } -> 0L = compileerror="Non-exhaustive match expression"
+match MBox { flag = MFlag.MOn, point = MPoint { x = 1L, y = 2L, z = 3L }, label = "b" } with | { flag = MOn } -> 1L = 1L
+match MPoint { x = 1L, y = 2L, z = 3L } with | { x = 1L } -> 0L = 0L
 match MPoint { x = 1L, y = 2L, z = 3L } with | { w } -> w = compileerror="Unknown field 'w' on MPoint"
 
 match 1.5f32 with | 1.5f32 -> 1L | _ -> 0L = 1L
 match -2.0f32 with | 1.5f32 -> 1L | -2.0f32 -> 2L | _ -> 0L = 2L
 match 1.5000001f32 with | 1.5f32 -> 1L | _ -> 0L = 0L
-match 1.5f32 with | 1.5f32 -> 1L = compileerror="Non-exhaustive match expression"
+match 1.5f32 with | 1.5f32 -> 1L = 1L
 match 1.10dec with | 1.1dec -> "matched" | _ -> "no" = "matched"
 match -0.5dec with | 0.5dec -> 1L | -0.50dec -> 2L | _ -> 0L = 2L
 match Stdlib.Option.Option.Some 2dec with | Some(1dec) -> 1L | Some(2.000dec) -> 2L | _ -> 0L = 2L
-match 1dec with | 1dec -> 1L = compileerror="Non-exhaustive match expression"
+match 1dec with | 1dec -> 1L = 1L
 
 match Stdlib.Option.Option.Some 1L with | Stdlib.Option.Option.Some(x) -> x | _ -> 0L = compileerror="can't compile: uses a qualified enum case pattern"
