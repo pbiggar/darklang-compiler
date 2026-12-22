@@ -20,11 +20,11 @@ while [[ $# -gt 0 ]]; do
 done
 run_build() {
     if ! command -v dune >/dev/null || ! command -v ocamlc >/dev/null; then
-        echo "OCaml 5.5.1 and Dune 3.24.2 are required; activate the pinned opam switch." >&2
+        echo "OCaml 5.5.2 and Dune 3.25.0 are required; activate the pinned opam switch." >&2
         return 1
     fi
-    if [[ $(ocamlc -version) != 5.5.1 || $(dune --version) != 3.24.2 ]]; then
-        echo "Toolchain differs from the pinned OCaml 5.5.1 / Dune 3.24.2 versions." >&2
+    if [[ $(ocamlc -version) != 5.5.2 || $(dune --version) != 3.25.0 ]]; then
+        echo "Toolchain differs from the pinned OCaml 5.5.2 / Dune 3.25.0 versions." >&2
         return 1
     fi
     python3 "$SCRIPT_DIR/scripts/fetch-upstream" || return 1

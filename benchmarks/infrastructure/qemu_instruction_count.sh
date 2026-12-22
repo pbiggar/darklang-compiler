@@ -55,7 +55,7 @@ else
     echo "Unexpected QEMU $architecture instruction counter version" >&2
     exit 1
 fi
-if [[ "$qemu_version" != "11.1.1" ]]; then
+if [[ "$qemu_version" != "11.2.0" ]]; then
     echo "Unexpected QEMU $architecture instruction counter version" >&2
     exit 1
 fi

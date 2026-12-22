@@ -4,7 +4,7 @@ set -euo pipefail
 repo=$(cd "$(dirname "$0")/../.." && pwd)
 root=${1:?Usage: scripts/vm/setup-qemu ABSOLUTE_TOOLCHAIN_DIRECTORY}
 case "$root" in /*) ;; *) echo 'Use an absolute directory' >&2; exit 1;; esac
-revision=c3d48b7d1e89604920e5b81b91140c2ad39a1943
+revision=88504569ca0b866453260fbc01f7990bbbf40b47
 qemu_root="$root/qemu-deps"
 mkdir -p "$root/tmp" "$qemu_root/python" "$qemu_root/sysroot"
 export TMPDIR="$root/tmp"

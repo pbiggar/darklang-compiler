@@ -8,12 +8,16 @@ BENCHMARKS_DIR="$(dirname "$SCRIPT_DIR")"
 PROJECT_ROOT="$(dirname "$BENCHMARKS_DIR")"
 COMPILER="$PROJECT_ROOT/dark"
 OUTPUT_DIR=""
+TARGET_ARGS=()
+KEEP_GOING=false
 BENCHMARKS=()
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --compiler=*) COMPILER="${1#*=}" ;;
         --output-dir=*) OUTPUT_DIR="${1#*=}" ;;
+        --target=*) TARGET_ARGS=("$1") ;;
+        --keep-going) KEEP_GOING=true ;;
         --*)
             echo "Unknown option: $1" >&2
             exit 1
@@ -24,7 +28,7 @@ while [[ $# -gt 0 ]]; do
 done
 
 if [[ -z "$OUTPUT_DIR" || ${#BENCHMARKS[@]} -eq 0 ]]; then
-    echo "Usage: $0 [--compiler=PATH] --output-dir=PATH BENCHMARK..." >&2
+    echo "Usage: $0 [--compiler=PATH] [--target=TARGET] [--keep-going] --output-dir=PATH BENCHMARK..." >&2
     exit 1
 fi
 
@@ -34,7 +38,11 @@ if [[ ! -x "$COMPILER" ]]; then
 fi
 
 # Trusted benchmark inputs use the private positional-argument helper.
-BATCH_ARGS=(--batch --quiet --allow-internal --)
+BATCH_ARGS=(--batch --quiet --allow-internal "${TARGET_ARGS[@]}")
+if "$KEEP_GOING"; then
+    BATCH_ARGS+=(--keep-going)
+fi
+BATCH_ARGS+=(--)
 OUTPUTS=()
 for benchmark in "${BENCHMARKS[@]}"; do
     source_path="$BENCHMARKS_DIR/problems/$benchmark/dark/main.dark"
@@ -49,13 +57,19 @@ for benchmark in "${BENCHMARKS[@]}"; do
     OUTPUTS+=("$output_path")
 done
 
-if ! "$COMPILER" "${BATCH_ARGS[@]}"; then
+status=0
+"$COMPILER" "${BATCH_ARGS[@]}" || status=$?
+if [[ "$status" -ne 0 ]] && ! "$KEEP_GOING"; then
     for output_path in "${OUTPUTS[@]}"; do
         rm -f "$output_path"
     done
-    exit 1
+    exit "$status"
 fi
 
 for output_path in "${OUTPUTS[@]}"; do
+    if "$KEEP_GOING" && [[ ! -f "$output_path" ]]; then
+        continue
+    fi
     chmod +x "$output_path"
 done
+exit "$status"

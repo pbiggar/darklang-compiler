@@ -12,5 +12,5 @@
  (name dark_compiler)
  (libraries digestif.ocaml unix threads cohttp-lwt-unix tls-lwt ca-certs sqlite3 uutf uucp uunf uuseg zarith yojson mtime.clock.os uri uuidm)
  ; Shared field names are part of the frozen syntax schema. Warning 42 only
- ; concerns compatibility with OCaml before 4.01; this port pins 5.5.1.
+ ; concerns compatibility with OCaml before 4.01; this port pins 5.5.2.
  (flags (:standard -w @a-42 -warn-error +a-42)))

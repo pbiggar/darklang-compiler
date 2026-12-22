@@ -7,130 +7,130 @@
     "profile": "quick",
     "architecture": "x86_64",
     "backend": "qemu",
-    "measurement_policy": "qemu-tcg-plugin-guest-insns-v1:qemu-11.1.1:rustc-1.89.0"
+    "measurement_policy": "qemu-tcg-plugin-guest-insns-v1:qemu-11.2.0:rustc-1.100.1"
   },
-  "contract_sha256": "8ff76a1489130005454c01a346d8a6771889dd1a9ba52842232bcf19529e37fb",
-  "generated_at": "2026-09-15T20:45:50.212199+00:00",
+  "contract_sha256": "f964978c3f2727738d08eb354c707228e98f8c924b0b457a2bdd7cb864a12f88",
+  "generated_at": "2026-12-22T00:02:46.297997+00:00",
   "compiler": {
-    "commit": "e7954cd317a4e9df891d8ccf93a03e47c243766c",
-    "subject": "Optimize public Int64 float conversion"
+    "commit": "221a0cc772d9dc44a647482d0aa2a728bd63f370",
+    "subject": "Refresh development toolchains on December upstream"
   },
   "benchmarks": [
     {
       "name": "ackermann",
-      "instructions": 2849810
+      "instructions": 2840993
     },
     {
       "name": "binary_trees",
-      "instructions": 1278194
+      "instructions": 938795
     },
     {
       "name": "collatz",
-      "instructions": 926709
+      "instructions": 760257
     },
     {
       "name": "edigits",
-      "instructions": 6698480
+      "instructions": 2382373
     },
     {
       "name": "factorial",
-      "instructions": 17787
+      "instructions": 5426
     },
     {
       "name": "fannkuch",
-      "instructions": 845201
+      "instructions": 333507
     },
     {
       "name": "fasta",
-      "instructions": 11912187
+      "instructions": 429139
     },
     {
       "name": "fft",
-      "instructions": 528590727
+      "instructions": 2659039
     },
     {
       "name": "fib",
-      "instructions": 346092
+      "instructions": 341628
     },
     {
       "name": "huffman",
-      "instructions": 27214753
+      "instructions": 3622032
     },
     {
       "name": "leibniz",
-      "instructions": 2158704
+      "instructions": 2152887
     },
     {
       "name": "mandelbrot",
-      "instructions": 1378291
+      "instructions": 1359284
     },
     {
       "name": "matmul",
-      "instructions": 74981
+      "instructions": 57253
     },
     {
       "name": "merkletrees",
-      "instructions": 602837
+      "instructions": 592903
     },
     {
       "name": "myers_diff",
-      "instructions": 3792789291
+      "instructions": 1442273
     },
     {
       "name": "nbody",
-      "instructions": 225954
+      "instructions": 118419
     },
     {
       "name": "nqueen",
-      "instructions": 533649
+      "instructions": 529475
     },
     {
       "name": "nsieve",
-      "instructions": 1155278
+      "instructions": 441933
     },
     {
       "name": "pisum",
-      "instructions": 166064
+      "instructions": 155022
     },
     {
       "name": "primes",
-      "instructions": 174137
+      "instructions": 156041
     },
     {
       "name": "quicksort",
-      "instructions": 697448
+      "instructions": 247581
     },
     {
       "name": "raytracer",
-      "instructions": 2903079
+      "instructions": 1818837
     },
     {
       "name": "regex_lite",
-      "instructions": 31947900
+      "instructions": 308905
     },
     {
       "name": "spectral_norm",
-      "instructions": 1693382
+      "instructions": 225024
     },
     {
       "name": "string_equality",
-      "instructions": 810743
+      "instructions": 752228
     },
     {
       "name": "sum_to_n",
-      "instructions": 64787
+      "instructions": 54542
     },
     {
       "name": "tak",
-      "instructions": 54879270
+      "instructions": 56730993
     },
     {
       "name": "tinytemplate",
-      "instructions": 10486538239
+      "instructions": 98636375
     },
     {
       "name": "warden",
-      "instructions": 20514739
+      "instructions": 244921
     }
   ]
 }

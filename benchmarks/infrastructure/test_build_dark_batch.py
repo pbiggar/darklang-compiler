@@ -11,6 +11,43 @@ from pathlib import Path
 
 
 class BuildDarkBatchTests(unittest.TestCase):
+    def test_partial_batch_preserves_successful_executable(self) -> None:
+        infrastructure = Path(__file__).resolve().parent
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            compiler = root / "compiler"
+            compiler.write_text(
+                "#!/bin/bash\n"
+                "while [[ $# -gt 0 && \"$1\" != -- ]]; do shift; done\n"
+                "shift\n"
+                "printf '#!/bin/sh\\necho success\\n' > \"$2\"\n"
+                "exit 1\n"
+            )
+            compiler.chmod(0o755)
+            outputs = root / "outputs"
+
+            completed = subprocess.run(
+                [
+                    infrastructure / "build_dark_batch.sh",
+                    f"--compiler={compiler}",
+                    f"--output-dir={outputs}",
+                    "--target=linux-x86_64",
+                    "--keep-going",
+                    "ackermann",
+                    "fib",
+                ],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+
+            self.assertEqual(completed.returncode, 1)
+            successful = subprocess.run(
+                [outputs / "ackermann/dark/main"], capture_output=True, text=True, check=True
+            )
+            self.assertEqual(successful.stdout, "success\n")
+            self.assertFalse((outputs / "fib/dark/main").exists())
+
     def test_all_benchmarks_use_one_compiler_invocation(self) -> None:
         infrastructure = Path(__file__).resolve().parent
         with tempfile.TemporaryDirectory() as temporary:

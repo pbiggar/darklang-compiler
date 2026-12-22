@@ -6,189 +6,189 @@
     "profile": "quick",
     "architecture": "x86_64",
     "backend": "qemu",
-    "measurement_policy": "qemu-tcg-plugin-guest-insns-v1:qemu-11.1.1:rustc-1.89.0"
+    "measurement_policy": "qemu-tcg-plugin-guest-insns-v1:qemu-11.2.0:rustc-1.100.1"
   },
-  "contract_sha256": "8ff76a1489130005454c01a346d8a6771889dd1a9ba52842232bcf19529e37fb",
+  "contract_sha256": "f964978c3f2727738d08eb354c707228e98f8c924b0b457a2bdd7cb864a12f88",
   "compiler": {
-    "commit": "e7954cd317a4e9df891d8ccf93a03e47c243766c",
-    "subject": "Optimize public Int64 float conversion"
+    "commit": "221a0cc772d9dc44a647482d0aa2a728bd63f370",
+    "subject": "Refresh development toolchains on December upstream"
   },
-  "generated_at": "2026-09-15T20:45:50.212199+00:00",
-  "overall_dark_rust_ratio": 4.632611913867143,
+  "generated_at": "2026-12-22T00:02:46.297997+00:00",
+  "overall_dark_rust_ratio": 1.0716842005126228,
   "benchmarks": [
     {
       "name": "ackermann",
-      "dark": 2849810,
-      "rust": 1751820,
-      "dark_rust_ratio": 1.6267710152869588
+      "dark": 2840993,
+      "rust": 1756887,
+      "dark_rust_ratio": 1.6170607443734286
     },
     {
       "name": "binary_trees",
-      "dark": 1278194,
-      "rust": 4497789,
-      "dark_rust_ratio": 0.2841827395638168
+      "dark": 938795,
+      "rust": 4501922,
+      "dark_rust_ratio": 0.20853204475777234
     },
     {
       "name": "collatz",
-      "dark": 926709,
-      "rust": 840205,
-      "dark_rust_ratio": 1.1029558262566874
+      "dark": 760257,
+      "rust": 841580,
+      "dark_rust_ratio": 0.9033686637039854
     },
     {
       "name": "edigits",
-      "dark": 6698480,
-      "rust": 318369,
-      "dark_rust_ratio": 21.039988189804912
+      "dark": 2382373,
+      "rust": 322845,
+      "dark_rust_ratio": 7.379308956310304
     },
     {
       "name": "factorial",
-      "dark": 17787,
-      "rust": 298180,
-      "dark_rust_ratio": 0.05965188812126903
+      "dark": 5426,
+      "rust": 302578,
+      "dark_rust_ratio": 0.017932566148232854
     },
     {
       "name": "fannkuch",
-      "dark": 845201,
-      "rust": 237180,
-      "dark_rust_ratio": 3.563542457205498
+      "dark": 333507,
+      "rust": 297932,
+      "dark_rust_ratio": 1.1194064417383833
     },
     {
       "name": "fasta",
-      "dark": 11912187,
-      "rust": 319196,
-      "dark_rust_ratio": 37.31934923996541
+      "dark": 429139,
+      "rust": 327415,
+      "dark_rust_ratio": 1.310688270238077
     },
     {
       "name": "fft",
-      "dark": 528590727,
-      "rust": 492853,
-      "dark_rust_ratio": 1072.5119396655798
+      "dark": 2659039,
+      "rust": 492850,
+      "dark_rust_ratio": 5.395229785938927
     },
     {
       "name": "fib",
-      "dark": 346092,
-      "rust": 510153,
-      "dark_rust_ratio": 0.6784082422332124
+      "dark": 341628,
+      "rust": 507768,
+      "dark_rust_ratio": 0.6728033275038994
     },
     {
       "name": "huffman",
-      "dark": 27214753,
-      "rust": 390542,
-      "dark_rust_ratio": 69.68457425833842
+      "dark": 3622032,
+      "rust": 384569,
+      "dark_rust_ratio": 9.418419061338797
     },
     {
       "name": "leibniz",
-      "dark": 2158704,
-      "rust": 988845,
-      "dark_rust_ratio": 2.1830559895635817
+      "dark": 2152887,
+      "rust": 1093511,
+      "dark_rust_ratio": 1.9687840360087827
     },
     {
       "name": "mandelbrot",
-      "dark": 1378291,
-      "rust": 1253128,
-      "dark_rust_ratio": 1.0998804591390505
+      "dark": 1359284,
+      "rust": 1258227,
+      "dark_rust_ratio": 1.080316985726741
     },
     {
       "name": "matmul",
-      "dark": 74981,
-      "rust": 297381,
-      "dark_rust_ratio": 0.2521378299218847
+      "dark": 57253,
+      "rust": 299870,
+      "dark_rust_ratio": 0.19092606796278389
     },
     {
       "name": "merkletrees",
-      "dark": 602837,
-      "rust": 648332,
-      "dark_rust_ratio": 0.9298276191827644
+      "dark": 592903,
+      "rust": 653065,
+      "dark_rust_ratio": 0.907877470083376
     },
     {
       "name": "myers_diff",
-      "dark": 3792789291,
-      "rust": 529042,
-      "dark_rust_ratio": 7169.164813001615
+      "dark": 1442273,
+      "rust": 522058,
+      "dark_rust_ratio": 2.7626681326595897
     },
     {
       "name": "nbody",
-      "dark": 225954,
-      "rust": 350109,
-      "dark_rust_ratio": 0.6453818667900568
+      "dark": 118419,
+      "rust": 351002,
+      "dark_rust_ratio": 0.33737414601626203
     },
     {
       "name": "nqueen",
-      "dark": 533649,
-      "rust": 690214,
-      "dark_rust_ratio": 0.773164554761277
+      "dark": 529475,
+      "rust": 694518,
+      "dark_rust_ratio": 0.7623632504845087
     },
     {
       "name": "nsieve",
-      "dark": 1155278,
-      "rust": 291688,
-      "dark_rust_ratio": 3.9606634486163297
+      "dark": 441933,
+      "rust": 296816,
+      "dark_rust_ratio": 1.4889123227858336
     },
     {
       "name": "pisum",
-      "dark": 166064,
-      "rust": 414545,
-      "dark_rust_ratio": 0.40059342170331325
+      "dark": 155022,
+      "rust": 375183,
+      "dark_rust_ratio": 0.4131903631028058
     },
     {
       "name": "primes",
-      "dark": 174137,
-      "rust": 382856,
-      "dark_rust_ratio": 0.4548368054830014
+      "dark": 156041,
+      "rust": 393741,
+      "dark_rust_ratio": 0.3963036615440099
     },
     {
       "name": "quicksort",
-      "dark": 697448,
-      "rust": 307853,
-      "dark_rust_ratio": 2.265522830701666
+      "dark": 247581,
+      "rust": 315126,
+      "dark_rust_ratio": 0.7856571657051465
     },
     {
       "name": "raytracer",
-      "dark": 2903079,
-      "rust": 432190,
-      "dark_rust_ratio": 6.71713598185983
+      "dark": 1818837,
+      "rust": 490547,
+      "dark_rust_ratio": 3.707773159350684
     },
     {
       "name": "regex_lite",
-      "dark": 31947900,
-      "rust": 285453,
-      "dark_rust_ratio": 111.92000084076888
+      "dark": 308905,
+      "rust": 345760,
+      "dark_rust_ratio": 0.8934087228135122
     },
     {
       "name": "spectral_norm",
-      "dark": 1693382,
-      "rust": 298183,
-      "dark_rust_ratio": 5.679002491758417
+      "dark": 225024,
+      "rust": 305976,
+      "dark_rust_ratio": 0.7354302298219468
     },
     {
       "name": "string_equality",
-      "dark": 810743,
-      "rust": 743341,
-      "dark_rust_ratio": 1.0906744011160423
+      "dark": 752228,
+      "rust": 735447,
+      "dark_rust_ratio": 1.0228174158029062
     },
     {
       "name": "sum_to_n",
-      "dark": 64787,
-      "rust": 290038,
-      "dark_rust_ratio": 0.22337417855591335
+      "dark": 54542,
+      "rust": 294721,
+      "dark_rust_ratio": 0.1850631614306412
     },
     {
       "name": "tak",
-      "dark": 54879270,
-      "rust": 42395241,
-      "dark_rust_ratio": 1.2944676974474565
+      "dark": 56730993,
+      "rust": 42400451,
+      "dark_rust_ratio": 1.337980886099537
     },
     {
       "name": "tinytemplate",
-      "dark": 10486538239,
-      "rust": 670683,
-      "dark_rust_ratio": 15635.610622305918
+      "dark": 98636375,
+      "rust": 668897,
+      "dark_rust_ratio": 147.46123095185058
     },
     {
       "name": "warden",
-      "dark": 20514739,
-      "rust": 301241,
-      "dark_rust_ratio": 68.1007532175235
+      "dark": 244921,
+      "rust": 303633,
+      "dark_rust_ratio": 0.806634983680957
     }
   ]
 }
