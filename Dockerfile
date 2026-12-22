@@ -27,13 +27,14 @@ RUN if [ -n "$PROXY_CA_CERT_B64" ]; then \
       update-ca-certificates; \
     fi
 WORKDIR /ocaml-build
+# Parallel bootstrap can produce invalid compiled interfaces in the image build.
 RUN curl --fail --location --retry 2 \
       "https://github.com/ocaml/ocaml/archive/refs/tags/${OCAML_VERSION}.tar.gz" \
       --output ocaml.tar.gz && \
     echo 'bb3ffef5e4fce4f04915b9f254f570663311e1f227fd669aa87a5ef7de9a1523  ocaml.tar.gz' | sha256sum --check && \
     tar --extract --gzip --file ocaml.tar.gz --strip-components=1 && \
     ./configure --prefix=/opt/ocaml && \
-    make -j"$(nproc)" world.opt && make install
+    make -j1 world.opt && make install
 
 FROM ubuntu:resolute AS qemu-builder
 ARG QEMU_VERSION
@@ -181,7 +182,7 @@ RUN --mount=type=bind,source=dependencies.lock,target=/tmp/native-dependencies.l
     printf '#!/bin/sh\nexec ocamlbuild "$@" -j 1\n' > /tmp/serial-ocamlbuild && \
     chmod 0755 /tmp/serial-ocamlbuild && \
     sed '/^[[:space:]]*#/d; /^[[:space:]]*$/d' /tmp/native-dependencies.lock | \
-    xargs env HOST_OS_OCAMLBUILD=/tmp/serial-ocamlbuild opam install --switch=dark --yes --jobs="$(nproc)" --no-depexts && \
+    xargs env HOST_OS_OCAMLBUILD=/tmp/serial-ocamlbuild opam install --switch=dark --yes --jobs=1 --no-depexts && \
     rm /tmp/serial-ocamlbuild
 
 # Verify the installed compiler and reference toolchains in the runtime image.

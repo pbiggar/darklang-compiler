@@ -7,130 +7,130 @@
     "profile": "quick",
     "architecture": "x86_64",
     "backend": "qemu",
-    "measurement_policy": "qemu-tcg-plugin-guest-insns-v1:qemu-11.1.1:rustc-1.89.0"
+    "measurement_policy": "qemu-tcg-plugin-guest-insns-v1:qemu-11.2.0:rustc-1.100.1"
   },
-  "contract_sha256": "8ff76a1489130005454c01a346d8a6771889dd1a9ba52842232bcf19529e37fb",
-  "generated_at": "2026-09-15T20:39:24.365696+00:00",
+  "contract_sha256": "f964978c3f2727738d08eb354c707228e98f8c924b0b457a2bdd7cb864a12f88",
+  "generated_at": "2026-12-22T00:02:46.297997+00:00",
   "compiler": {
-    "commit": "a83739b5da5f8a013876fd478cad7b71877f8a6e",
-    "subject": "Keep benchmarks on public stdlib APIs"
+    "commit": "221a0cc772d9dc44a647482d0aa2a728bd63f370",
+    "subject": "Refresh development toolchains on December upstream"
   },
   "benchmarks": [
     {
       "name": "ackermann",
-      "instructions": 1751820
+      "instructions": 1756887
     },
     {
       "name": "binary_trees",
-      "instructions": 4497789
+      "instructions": 4501922
     },
     {
       "name": "collatz",
-      "instructions": 840205
+      "instructions": 841580
     },
     {
       "name": "edigits",
-      "instructions": 318369
+      "instructions": 322845
     },
     {
       "name": "factorial",
-      "instructions": 298180
+      "instructions": 302578
     },
     {
       "name": "fannkuch",
-      "instructions": 237180
+      "instructions": 297932
     },
     {
       "name": "fasta",
-      "instructions": 319196
+      "instructions": 327415
     },
     {
       "name": "fft",
-      "instructions": 492853
+      "instructions": 492850
     },
     {
       "name": "fib",
-      "instructions": 510153
+      "instructions": 507768
     },
     {
       "name": "huffman",
-      "instructions": 390542
+      "instructions": 384569
     },
     {
       "name": "leibniz",
-      "instructions": 988845
+      "instructions": 1093511
     },
     {
       "name": "mandelbrot",
-      "instructions": 1253128
+      "instructions": 1258227
     },
     {
       "name": "matmul",
-      "instructions": 297381
+      "instructions": 299870
     },
     {
       "name": "merkletrees",
-      "instructions": 648332
+      "instructions": 653065
     },
     {
       "name": "myers_diff",
-      "instructions": 529042
+      "instructions": 522058
     },
     {
       "name": "nbody",
-      "instructions": 350109
+      "instructions": 351002
     },
     {
       "name": "nqueen",
-      "instructions": 690214
+      "instructions": 694518
     },
     {
       "name": "nsieve",
-      "instructions": 291688
+      "instructions": 296816
     },
     {
       "name": "pisum",
-      "instructions": 414545
+      "instructions": 375183
     },
     {
       "name": "primes",
-      "instructions": 382856
+      "instructions": 393741
     },
     {
       "name": "quicksort",
-      "instructions": 307853
+      "instructions": 315126
     },
     {
       "name": "raytracer",
-      "instructions": 432190
+      "instructions": 490547
     },
     {
       "name": "regex_lite",
-      "instructions": 285453
+      "instructions": 345760
     },
     {
       "name": "spectral_norm",
-      "instructions": 298183
+      "instructions": 305976
     },
     {
       "name": "string_equality",
-      "instructions": 743341
+      "instructions": 735447
     },
     {
       "name": "sum_to_n",
-      "instructions": 290038
+      "instructions": 294721
     },
     {
       "name": "tak",
-      "instructions": 42395241
+      "instructions": 42400451
     },
     {
       "name": "tinytemplate",
-      "instructions": 670683
+      "instructions": 668897
     },
     {
       "name": "warden",
-      "instructions": 301241
+      "instructions": 303633
     }
   ]
 }
