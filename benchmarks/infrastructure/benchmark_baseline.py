@@ -45,7 +45,7 @@ def _track(
 
 
 CACHEGRIND_POLICY = "cachegrind-ir-v1:cache-sim=no,branch-sim=no,extract=summary-I-refs"
-QEMU_QUICK_POLICY = "qemu-tcg-plugin-guest-insns-v1:qemu-11.1.1:rustc-1.89.0"
+QEMU_QUICK_POLICY = "qemu-tcg-plugin-guest-insns-v1:qemu-11.2.0:rustc-1.100.1"
 TRACKS = {
     track.id: track
     for track in (

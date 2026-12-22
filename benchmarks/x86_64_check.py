@@ -40,7 +40,7 @@ TOTAL_PATTERN = re.compile(r"^total insns: ([1-9][0-9]*)$", re.MULTILINE)
 QEMU_VERSION_PATTERN = re.compile(
     r"^qemu-x86_64 version (?P<version>[0-9]+(?:\.[0-9]+){2})(?: \([^()\r\n]+\))?$"
 )
-PINNED_QEMU_VERSION = "11.1.1"
+PINNED_QEMU_VERSION = "11.2.0"
 
 
 def command_result(arguments: list[str], cwd: Path, timeout: int = 60):
@@ -76,38 +76,35 @@ def validate_qemu_version(banner: str) -> None:
         raise ValueError(f"expected QEMU {PINNED_QEMU_VERSION}, found {banner}")
 
 
-def toolchains(repository: Path) -> dict[str, str]:
+def toolchains(repository: Path, qemu_root: Path) -> dict[str, str]:
     versions = {
         "ocaml": tool_version(repository, ["ocamlopt", "-version"]),
         "rustc": tool_version(repository, ["rustc", "--version"]),
         "x86_64_linker": tool_version(repository, ["x86_64-linux-gnu-gcc", "--version"]),
-        "qemu": tool_version(repository, ["/opt/dcb/qemu/qemu-x86_64", "--version"]),
+        "qemu": tool_version(repository, [str(qemu_root / "qemu-x86_64"), "--version"]),
     }
-    if not versions["rustc"].startswith("rustc 1.89.0 "):
-        raise ValueError(f"expected rustc 1.89.0, found {versions['rustc']}")
+    if not versions["rustc"].startswith("rustc 1.100.1 "):
+        raise ValueError(f"expected rustc 1.100.1, found {versions['rustc']}")
     validate_qemu_version(versions["qemu"])
     return versions
 
 
-def build_dark(repository: Path, name: str, output: Path) -> str | None:
+def build_dark(repository: Path, names: tuple[str, ...], output_root: Path) -> str | None:
     compiler = repository / "_build" / "default" / "bin" / "dark.exe"
-    source = repository / "benchmarks" / "problems" / name / "dark" / "main.dark"
     if not compiler.is_file():
         return "compiler output is missing"
-    if not source.is_file():
-        return "Dark source is missing"
-    output.parent.mkdir(parents=True, exist_ok=True)
+    batch = repository / "benchmarks" / "infrastructure" / "build_dark_batch.sh"
     result = command_result(
         [
-            str(compiler),
-            "--emit-result",
+            str(batch),
+            f"--compiler={compiler}",
+            f"--output-dir={output_root}",
             "--target=linux-x86_64",
-            str(source),
-            "-o",
-            str(output),
-            "-q",
+            "--keep-going",
+            *names,
         ],
         repository,
+        timeout=600,
     )
     if result.returncode == 0:
         return None
@@ -164,12 +161,13 @@ def build_rust(repository: Path, name: str, output: Path) -> str | None:
     return detail[0] if detail else f"Rust compiler exited {result.returncode}"
 
 
-def measure_binary(repository: Path, name: str, binary: Path) -> tuple[int | None, str | None]:
+def measure_binary(repository: Path, name: str, binary: Path, qemu_root: Path) -> tuple[int | None, str | None]:
     invocation = load_invocation(repository / "benchmarks", "quick", name)
     counter = repository / "benchmarks" / "infrastructure" / "qemu_instruction_count.sh"
     try:
         result = command_result(
-            [str(counter), "x86_64", str(binary), *invocation.args], repository, timeout=150
+            [str(counter), f"--qemu-root={qemu_root}", "x86_64", str(binary), *invocation.args],
+            repository, timeout=150
         )
     except subprocess.TimeoutExpired:
         return None, "execution exceeded 150 seconds"
@@ -183,17 +181,24 @@ def measure_binary(repository: Path, name: str, binary: Path) -> tuple[int | Non
     return int(matches[0]), None
 
 def measure_language(
-    repository: Path, language: str, names: tuple[str, ...], output_root: Path
+    repository: Path, language: str, names: tuple[str, ...], output_root: Path, qemu_root: Path
 ) -> tuple[list[dict[str, object]], list[dict[str, str]]]:
-    builder = build_dark if language == "dark" else build_rust
-    binaries = {name: output_root / language / name for name in names}
-    with concurrent.futures.ThreadPoolExecutor(max_workers=min(4, len(names))) as executor:
-        failures = dict(
-            zip(
-                names,
-                executor.map(lambda name: builder(repository, name, binaries[name]), names),
+    if language == "dark":
+        binaries = {name: output_root / name / "dark" / "main" for name in names}
+        error = build_dark(repository, names, output_root)
+        failures = {
+            name: None if binary.is_file() else error or "compiler output is missing"
+            for name, binary in binaries.items()
+        }
+    else:
+        binaries = {name: output_root / language / name for name in names}
+        with concurrent.futures.ThreadPoolExecutor(max_workers=min(4, len(names))) as executor:
+            failures = dict(
+                zip(
+                    names,
+                    executor.map(lambda name: build_rust(repository, name, binaries[name]), names),
+                )
             )
-        )
     rows: list[dict[str, object]] = []
     unavailable: list[dict[str, str]] = []
     for name in names:
@@ -202,7 +207,7 @@ def measure_language(
                 {"language": language, "name": name, "phase": "build", "reason": failures[name]}
             )
             continue
-        instructions, error = measure_binary(repository, name, binaries[name])
+        instructions, error = measure_binary(repository, name, binaries[name], qemu_root)
         if error is not None:
             unavailable.append(
                 {"language": language, "name": name, "phase": "execute", "reason": error}
@@ -213,19 +218,19 @@ def measure_language(
 
 
 def measurement(
-    repository: Path, output: Path, allow_partial: bool, languages: tuple[str, ...]
+    repository: Path, output: Path, allow_partial: bool, languages: tuple[str, ...], qemu_root: Path
 ) -> int:
-    versions = toolchains(repository)
+    versions = toolchains(repository, qemu_root)
     dark_names = tuple(load_profile(repository / "benchmarks", "quick"))
     rust_names = snapshot_names(repository / "benchmarks", "rust", "quick")
     output_root = output.parent / f".{output.stem}-binaries"
     dark_rows, dark_unavailable = (
-        measure_language(repository, "dark", dark_names, output_root)
+        measure_language(repository, "dark", dark_names, output_root, qemu_root)
         if "dark" in languages
         else ([], [])
     )
     rust_rows, rust_unavailable = (
-        measure_language(repository, "rust", rust_names, output_root)
+        measure_language(repository, "rust", rust_names, output_root, qemu_root)
         if "rust" in languages
         else ([], [])
     )
@@ -455,6 +460,7 @@ def main() -> int:
     measure_parser = subparsers.add_parser("measure")
     measure_parser.add_argument("--output", type=Path, required=True)
     measure_parser.add_argument("--allow-partial", action="store_true")
+    measure_parser.add_argument("--qemu-root", type=Path, default=Path("/opt/dcb/qemu"))
     measure_parser.add_argument(
         "--languages", choices=("dark", "dark,rust"), required=True
     )
@@ -470,7 +476,7 @@ def main() -> int:
     record_parser.add_argument("--refresh-rust", action="store_true")
     args = parser.parse_args()
     repository = Path.cwd().resolve()
-    if not (repository / "ocaml" / "dune-project").is_file():
+    if not (repository / "dune-project").is_file():
         parser.error("run from the C4D repository root")
     try:
         if args.action == "record" and args.initialize and args.refresh_rust:
@@ -481,6 +487,7 @@ def main() -> int:
                 args.output.resolve(),
                 args.allow_partial,
                 tuple(args.languages.split(",")),
+                args.qemu_root.resolve(),
             )
         if args.action == "compare":
             return compare(args.baseline.resolve(), args.candidate.resolve(), args.decision_json.resolve())

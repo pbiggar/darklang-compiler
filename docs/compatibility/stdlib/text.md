@@ -50,7 +50,7 @@ combining marks after removing a whitespace codepoint.
 
 Compiler source handling uses native UTF-8 strings, Uutf decoding/encoding,
 Uucp scalar properties and case mappings, Uunf NFC normalization, and Uuseg
-extended grapheme segmentation (currently pinned to Unicode 16.0.0). Source
+extended grapheme segmentation (currently pinned to Unicode 18.0.0). Source
 positions count scalars and diagnostics retain complete scalars. Compiler maps
 use OCaml `String.compare`; helper names and fingerprints hash UTF-8 bytes.
 Compiler symbol prefixes use `String.starts_with`/`String.ends_with`, without

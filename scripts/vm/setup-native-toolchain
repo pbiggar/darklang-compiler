@@ -120,9 +120,9 @@ export LIBRARY_PATH="$sysroot/usr/lib/x86_64-linux-gnu"
 export LD_LIBRARY_PATH="$sysroot/usr/lib/x86_64-linux-gnu${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 export PKG_CONFIG_LIBDIR="$sysroot/usr/lib/x86_64-linux-gnu/pkgconfig:$sysroot/usr/share/pkgconfig"
 export PKG_CONFIG_SYSROOT_DIR="$sysroot"
-progress 'opam 2.6.0'
-fetch opam a59184447f881005dae70b2ae455c3a7e9549834a41c635c49a5a28235eca758 \
-    https://github.com/ocaml/opam/releases/download/2.6.0/opam-2.6.0-x86_64-linux
+progress 'opam 2.6.1'
+fetch opam b533d393a6967150d6ef41cb3d71e147e93ecbabeb59e921aa412c0ae79ebe3d \
+    https://github.com/ocaml/opam/releases/download/2.6.1/opam-2.6.1-x86_64-linux
 chmod +x "$root/downloads/opam"
 export OPAMROOT="$root/opam"
 opam="$root/downloads/opam"

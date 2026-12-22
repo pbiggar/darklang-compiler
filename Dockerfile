@@ -1,18 +1,21 @@
 # syntax=docker/dockerfile:1
 # Dockerfile - Build the single-container development environment for local compiler work.
 
-ARG QEMU_VERSION=11.1.1
-ARG QEMU_COMMIT=c3d48b7d1e89604920e5b81b91140c2ad39a1943
-ARG HERDR_VERSION=0.9.0
-ARG MERGETRAIN_VERSION=3.3.0
-ARG OCAML_VERSION=5.5.1
-FROM node:26-bookworm-slim AS node
-FROM rust:1.98.0-slim-bookworm AS rust
+ARG QEMU_VERSION=11.2.0
+ARG QEMU_COMMIT=88504569ca0b866453260fbc01f7990bbbf40b47
+ARG HERDR_VERSION=0.9.5
+ARG MERGETRAIN_VERSION=3.8.0
+ARG OCAML_VERSION=5.5.2
+ARG OPAM_VERSION=2.6.1
+ARG NODE_VERSION=26.15.1
+ARG RUST_VERSION=1.100.1
+FROM node:${NODE_VERSION}-trixie-slim AS node
+FROM rust:${RUST_VERSION}-slim-trixie AS rust
 RUN --mount=type=cache,target=/usr/local/rustup/downloads \
     rustup target add aarch64-unknown-linux-gnu x86_64-unknown-linux-gnu && \
     rm -rf /usr/local/rustup/tmp/*
 
-FROM ubuntu:noble AS ocaml-builder
+FROM ubuntu:resolute AS ocaml-builder
 ARG OCAML_VERSION
 ARG PROXY_CA_CERT_B64
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
@@ -27,12 +30,12 @@ WORKDIR /ocaml-build
 RUN curl --fail --location --retry 2 \
       "https://github.com/ocaml/ocaml/archive/refs/tags/${OCAML_VERSION}.tar.gz" \
       --output ocaml.tar.gz && \
-    echo 'ae47728d0a876665ccc7b745e3a8d8c9ca5ba63c4f7a11d4db6cdbd1dbeef4bb  ocaml.tar.gz' | sha256sum --check && \
+    echo 'bb3ffef5e4fce4f04915b9f254f570663311e1f227fd669aa87a5ef7de9a1523  ocaml.tar.gz' | sha256sum --check && \
     tar --extract --gzip --file ocaml.tar.gz --strip-components=1 && \
     ./configure --prefix=/opt/ocaml && \
     make -j"$(nproc)" world.opt && make install
 
-FROM ubuntu:noble AS qemu-builder
+FROM ubuntu:resolute AS qemu-builder
 ARG QEMU_VERSION
 ARG QEMU_COMMIT
 ARG PROXY_CA_CERT_B64
@@ -73,11 +76,16 @@ RUN strip --strip-unneeded qemu-aarch64 qemu-x86_64 tests/tcg/plugins/libinsn.so
     mkdir -p /opt/dcb/qemu && \
     cp qemu-aarch64 qemu-x86_64 tests/tcg/plugins/libinsn.so /opt/dcb/qemu/
 
-FROM docker.io/docker/sandbox-templates:codex
+# Keep the runtime and builders on the same Ubuntu release (26.04).
+FROM docker.io/docker/sandbox-templates:codex@sha256:2ef10a29ac5e608db28e88d75e40dadde55d1e311d83a68d36c5335d82af701a
 ARG TARGETARCH
 ARG PROXY_CA_CERT_B64
 ARG HERDR_VERSION
 ARG MERGETRAIN_VERSION
+ARG OCAML_VERSION
+ARG OPAM_VERSION
+ARG NODE_VERSION
+ARG RUST_VERSION
 
 USER root
 
@@ -95,7 +103,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
       arm64) cross_packages="gcc-x86-64-linux-gnu libc6-dev-amd64-cross" ;; \
       *) echo "Unsupported image architecture: $TARGETARCH" >&2; exit 1 ;; \
     esac && \
-    apt-get update && \
+    apt-get update && apt-get upgrade -y && \
     apt-get install -y --no-install-recommends \
       bash-completion \
       build-essential \
@@ -114,14 +122,15 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
       libsqlite3-dev \
       libssl3t64 \
       libstdc++6 \
-      opam \
       pkg-config \
       python3 \
       python3-venv \
       python3-yaml \
+      rsync \
       shellcheck \
       sudo \
       tzdata \
+      unzip \
       valgrind \
       vim \
       zlib1g \
@@ -131,6 +140,18 @@ RUN if [ -n "$PROXY_CA_CERT_B64" ]; then \
       printf '%s' "$PROXY_CA_CERT_B64" | base64 --decode > /usr/local/share/ca-certificates/proxy-ca.crt; \
       update-ca-certificates; \
     fi
+
+RUN case "$TARGETARCH" in \
+      amd64) opam_arch=x86_64; opam_sha=b533d393a6967150d6ef41cb3d71e147e93ecbabeb59e921aa412c0ae79ebe3d ;; \
+      arm64) opam_arch=arm64; opam_sha=8b24ef2f3f44a31763f54878454fb52afa1f2db7e00abed58b8d4e7ee7e290a6 ;; \
+      *) echo "Unsupported image architecture: $TARGETARCH" >&2; exit 1 ;; \
+    esac && \
+    curl --fail --location --retry 2 \
+      "https://github.com/ocaml/opam/releases/download/${OPAM_VERSION}/opam-${OPAM_VERSION}-${opam_arch}-linux" \
+      --output /usr/local/bin/opam && \
+    echo "$opam_sha  /usr/local/bin/opam" | sha256sum --check && \
+    chmod 0755 /usr/local/bin/opam && \
+    opam --version | grep -Fx "$OPAM_VERSION"
 
 RUN python3 -m venv /opt/mergetrain && \
     /opt/mergetrain/bin/pip install --no-cache-dir "mergetrain==${MERGETRAIN_VERSION}" && \
@@ -152,14 +173,23 @@ ENV CAML_LD_LIBRARY_PATH=/home/agent/.opam/dark/lib/stublibs:/opt/ocaml/lib/ocam
 
 # Native compiler dependencies use a pinned switch.
 RUN opam init --bare --disable-sandboxing --yes && \
-    opam switch create dark ocaml-system.5.5.1 --yes
+    opam switch create dark "ocaml-system.${OCAML_VERSION}" --yes
+# Topkg defaults to four internal jobs regardless of Opam's --jobs setting.
+# Serial ocamlbuild avoids concurrent writes to Uucp interface files.
 RUN --mount=type=bind,source=dependencies.lock,target=/tmp/native-dependencies.lock \
+    --mount=type=cache,target=/home/agent/.opam/download-cache,uid=1000,gid=1000,sharing=locked \
+    printf '#!/bin/sh\nexec ocamlbuild "$@" -j 1\n' > /tmp/serial-ocamlbuild && \
+    chmod 0755 /tmp/serial-ocamlbuild && \
     sed '/^[[:space:]]*#/d; /^[[:space:]]*$/d' /tmp/native-dependencies.lock | \
-    xargs opam install --switch=dark --yes --jobs="$(nproc)" --no-depexts
+    xargs env HOST_OS_OCAMLBUILD=/tmp/serial-ocamlbuild opam install --switch=dark --yes --jobs="$(nproc)" --no-depexts && \
+    rm /tmp/serial-ocamlbuild
 
-# Verify the native compiler pin.
-RUN ocamlc -version | grep -Fx '5.5.1' && \
-    ocamlopt -version | grep -Fx '5.5.1'
+# Verify the installed compiler and reference toolchains in the runtime image.
+RUN ocamlc -version | grep -Fx "$OCAML_VERSION" && \
+    ocamlopt -version | grep -Fx "$OCAML_VERSION" && \
+    node --version | grep -Fx "v${NODE_VERSION}" && \
+    rustc --version | cut -d ' ' -f 2 | grep -Fx "$RUST_VERSION" && \
+    npm --version && cargo --version && dune --version && ocamlformat --version
 
 RUN --mount=type=bind,source=scripts/install-herdr.sh,target=/tmp/install-herdr.sh \
     bash /tmp/install-herdr.sh "$TARGETARCH" "$HERDR_VERSION"
@@ -169,11 +199,11 @@ COPY --chown=agent:agent config/herdr/plugins/auto-codex /home/agent/.local/shar
 RUN herdr plugin install szrenwei/herdr-agent-metrics \
       --ref 61fbcc0bddf399728191822458f07e719c506873 --yes && \
     herdr plugin install ryanlewis/herdr-workspace-renamer \
-      --ref 7a9d8717f55eee59a515b674f6d552d5614a7ea1 --yes && \
+      --ref 06e255cc82300fad9ac045a5e146f65c8a0b59ec --yes && \
     herdr plugin install persiyanov/herdr-reviewr \
-      --ref 68f2faca2c203c536c25109a0c6e9a8c5d0b21ef --yes && \
+      --ref bb71050caa5d3a0b1a414527783eb7a772447f9f --yes && \
     herdr plugin install speardragon/herdr-plugin-manager \
-      --ref abba90a6b8cc414cbc70e76e7bf4ff721c7a9bf9 --yes && \
+      --ref 8ed222ab7efe735b3ef5e037e7ee81d6d7650e4e --yes && \
     herdr plugin link /home/agent/.local/share/herdr-plugins/auto-codex --enabled && \
     herdr integration install codex
 

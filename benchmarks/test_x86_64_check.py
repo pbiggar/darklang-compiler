@@ -23,40 +23,40 @@ from x86_64_check import build_dark, compare, render_results, validate_qemu_vers
 
 
 class X86_64BuildTests(unittest.TestCase):
-    def test_benchmark_sources_use_the_public_parser_boundary(self) -> None:
+    def test_reports_failed_batch_compilation(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             (root / "_build/default/bin").mkdir(parents=True)
             (root / "_build/default/bin/dark.exe").touch()
-            (root / "benchmarks/problems/example/dark").mkdir(parents=True)
-            (root / "benchmarks/problems/example/dark/main.dark").touch()
-
             with patch("x86_64_check.command_result") as command:
-                command.return_value.returncode = 0
+                command.return_value.returncode = 1
+                command.return_value.stdout = ""
+                command.return_value.stderr = "Unsupported benchmark program\n"
 
-                self.assertIsNone(build_dark(root, "example", root / "output"))
-
-            self.assertNotIn("--allow-internal", command.call_args.args[0])
+                self.assertEqual(
+                    build_dark(root, ("example",), root / "output"),
+                    "Unsupported benchmark program",
+                )
 
 
 class QemuVersionTests(unittest.TestCase):
     def test_accepts_pinned_version_with_supported_banner_suffixes(self) -> None:
         for banner in (
-            "qemu-x86_64 version 11.1.1",
-            "qemu-x86_64 version 11.1.1 (v11.1.1)",
+            "qemu-x86_64 version 11.2.0",
+            "qemu-x86_64 version 11.2.0 (v11.2.0)",
         ):
             with self.subTest(banner=banner):
                 validate_qemu_version(banner)
 
     def test_rejects_other_versions_and_malformed_banners(self) -> None:
         for banner in (
-            "qemu-x86_64 version 11.1.0",
-            "qemu-x86_64 version 11.1.10 (v11.1.1)",
-            "qemu-aarch64 version 11.1.1 (v11.1.1)",
-            "qemu-x86_64 version 11.1.1 unexpected suffix",
+            "qemu-x86_64 version 11.1.1",
+            "qemu-x86_64 version 11.2.1 (v11.2.0)",
+            "qemu-aarch64 version 11.2.0 (v11.2.0)",
+            "qemu-x86_64 version 11.2.0 unexpected suffix",
         ):
             with self.subTest(banner=banner):
-                with self.assertRaisesRegex(ValueError, "expected QEMU 11.1.1"):
+                with self.assertRaisesRegex(ValueError, "expected QEMU 11.2.0"):
                     validate_qemu_version(banner)
 
 
@@ -94,9 +94,9 @@ class X86_64DecisionTests(unittest.TestCase):
                     "compiler": {"commit": name * 40, "subject": name},
                     "toolchains": {
                         "dotnet": "10.0.0",
-                        "rustc": "rustc 1.89.0 (fixture)",
+                        "rustc": "rustc 1.100.1 (fixture)",
                         "x86_64_linker": "gcc fixture",
-                        "qemu": "qemu-x86_64 version 11.1.1",
+                        "qemu": "qemu-x86_64 version 11.2.0",
                     },
                     "coverage": {
                         "dark": {"measured": 2, "total": dark_total},

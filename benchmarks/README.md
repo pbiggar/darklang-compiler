@@ -151,7 +151,7 @@ curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
 python3 --version
 ```
 
-The development image builds QEMU 11.1.1 user-mode emulators and its instruction
+The development image builds QEMU 11.2.0 user-mode emulators and its instruction
 plugin under `/opt/dcb/qemu`. It installs an ARM64 linker and sysroot on x86_64,
 and an x86_64 linker and sysroot on ARM64, so either image architecture can run
 the compiler's other Linux target.
@@ -355,8 +355,8 @@ architecture tracks can establish a canonical win.
 
 ### x86_64 QEMU track on ARM64
 
-`x86_64_check.py` is the canonical cross-architecture quick runner. It invokes
-the normal Dark compiler CLI with `--target=linux-x86_64 --emit-result`, builds
+`x86_64_check.py` is the canonical cross-architecture quick runner. It compiles
+trusted Dark benchmark sources in one batch with `--target=linux-x86_64`, builds
 the audited Rust references for the same GNU target, checks exact observable
 output, and counts guest instructions with the pinned QEMU TCG plugin. The
 track identity includes the architecture, quick profile, QEMU backend, and

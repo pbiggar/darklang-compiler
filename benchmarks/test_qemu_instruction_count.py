@@ -18,7 +18,7 @@ class QemuInstructionCounterTests(unittest.TestCase):
         self.temporary = tempfile.TemporaryDirectory()
         self.root = Path(self.temporary.name)
         (self.root / "libinsn.so").touch()
-        (self.root / "version").write_text("11.1.1 (v11.1.1)\n")
+        (self.root / "version").write_text("11.2.0 (v11.2.0)\n")
         self.binary = self.root / "guest"
         self.binary.write_text("#!/usr/bin/env bash\nexit 0\n")
         self.binary.chmod(0o755)
@@ -78,7 +78,7 @@ echo "total insns: 42" >&2
         self.assertIn("Unsupported guest architecture: riscv64", result.stderr)
 
     def test_other_qemu_version_is_rejected_even_if_suffix_mentions_pin(self) -> None:
-        (self.root / "version").write_text("11.1.10 (v11.1.1)\n")
+        (self.root / "version").write_text("11.2.1 (v11.2.0)\n")
 
         result = self.run_counter("x86_64")
 

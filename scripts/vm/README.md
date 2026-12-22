@@ -99,7 +99,7 @@ already-built binary, so build first and rebuild after source changes.
 versions. Do not copy a second set of OCaml/Dune pins into setup commands.
 Ubuntu prerequisites come from frozen snapshot `20260828T000000Z`; package
 archives are verified against its package-index hashes. The opam executable
-is version 2.6.0 with a verified checksum.
+is version 2.6.1 with a verified checksum.
 
 The script prints its current stage, keeps complete logs in the toolchain
 root, installs serially, and prevents concurrent setup in the same directory.

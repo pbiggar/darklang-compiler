@@ -5,10 +5,10 @@ document is the short CLI reference.
 
 ## Build
 
-The compiler uses OCaml 5.5.1, Dune 3.24.2 and the exact packages in
+The compiler uses OCaml 5.5.2, Dune 3.25.0 and the exact packages in
 `dependencies.lock`. The development image provisions this toolchain.
 For a restricted Linux VM, follow [ChatGPT Work VM setup](../scripts/vm/README.md).
-On a normal host, create an opam switch for OCaml 5.5.1, install the locked
+On a normal host, create an opam switch for OCaml 5.5.2, install the locked
 packages, and activate that switch before building. The compiler also needs
 GMP and SQLite development libraries; macOS uses Homebrew.
 
