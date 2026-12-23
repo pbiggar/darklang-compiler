@@ -8,6 +8,8 @@
 !scripts/install-herdr.sh
 !scripts/start-herdr-server.sh
 !config/
+!config/codex/
+!config/codex/config.toml
 !config/herdr/
 !config/herdr/config.toml
 !config/herdr/plugins/

@@ -218,6 +218,7 @@ RUN echo 'parse_git_branch() { git branch 2>/dev/null | grep "^*" | sed "s/* //"
     echo 'if [ -f /etc/bash_completion ]; then . /etc/bash_completion; fi' >> ~/.bashrc
 
 USER root
+COPY config/codex/config.toml /etc/codex/config.toml
 COPY --chmod=0755 scripts/start-herdr-server.sh /usr/local/bin/start-herdr-server
 
 RUN mkdir -p \

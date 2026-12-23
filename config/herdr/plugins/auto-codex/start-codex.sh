@@ -47,4 +47,5 @@ agent_name="$(
 "$herdr_bin" agent start "$agent_name" \
   --kind codex \
   --pane "$pane_id" \
-  --timeout 60000
+  --timeout 60000 \
+  -- --dangerously-bypass-approvals-and-sandbox
