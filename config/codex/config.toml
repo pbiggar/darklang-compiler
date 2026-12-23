@@ -1,0 +1,4 @@
+# config.toml - Codex defaults for sessions running inside the outer sbx sandbox.
+
+sandbox_mode = "danger-full-access"
+approval_policy = "never"
