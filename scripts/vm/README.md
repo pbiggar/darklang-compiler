@@ -131,9 +131,10 @@ The compiler embeds its library and Unicode tables. Adding or moving a source
 requires updating `library-sources.list` and rebuilding, without a separate
 source installation. See [source organization](../../docs/compiler/source-organization.md).
 
-The performance gate is not applicable in ChatGPT Work; the
-[Work instructions](../../AGENTS.chatgpt.md#benchmark-gate-exception-for-chatgpt-work)
-own that exception. Do not provision benchmark tools for ordinary Work tasks.
+The shared [verification policy](../../docs/contributing/verification.md)
+requires the full task-parent benchmark gate in ChatGPT Work. Prepare the
+[benchmark prerequisites](../../benchmarks/README.md#prerequisites) and run
+`./benchmarks/run_benchmarks.sh --verify-parent full` before declaring work ready.
 
 ## Troubleshooting
 
