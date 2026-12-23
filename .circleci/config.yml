@@ -9,14 +9,33 @@ version: 2.1
 jobs:
   # One job runs every check: a second job would load the image and build again,
   # and on a cache miss build the image a second time.
+  # Temporary controlled resource-class comparison on a config-only branch.
   test:
+    parameters:
+      resource_class:
+        type: enum
+        enum: [xlarge, xlarge.gen2, arm.xlarge.gen2]
+      seed_base:
+        type: boolean
+        default: false
     machine:
       image: ubuntu-2404:current
     # xlarge (8 CPUs) and six shards: a shard peaks near 3 GB holding the prepared stdlib and
     # the imported-test library, and eight of those beside the in-memory /tmp ran out of memory.
-    resource_class: xlarge
+    resource_class: << parameters.resource_class >>
     steps:
       - checkout
+      - run:
+          name: Record comparison environment
+          command: |
+            uname -m
+            nproc
+            free -h
+            df -h /
+            git fetch -q origin main
+            base=$(git merge-base HEAD origin/main)
+            git diff --exit-code "$base" HEAD -- . ':!.circleci/config.yml'
+            echo "Comparison base: $base"
       # The image is cached under a hash of its build context. The month in the
       # key picks up new base images behind the floating tags.
       - run:
@@ -28,19 +47,25 @@ jobs:
             cat /tmp/image-inputs
       - restore_cache:
           keys:
-            - devcontainer-v1-{{ checksum "/tmp/image-inputs" }}
+            - devcontainer-comparison-v1-{{ arch }}-{{ checksum "/tmp/image-inputs" }}
       - run:
           name: Build devcontainer image
           command: |
             if [ -f /tmp/image/dark-compiler-ci.tar.zst ]; then
+              echo "Development image cache: hit"
               zstd -dc /tmp/image/dark-compiler-ci.tar.zst | docker load
             else
+              echo "Development image cache: miss"
+              if [ "<< parameters.seed_base >>" != true ]; then
+                echo "Warm-up did not provide the cached image; cannot compare warm runs"
+                exit 1
+              fi
               docker build -t dark-compiler-ci .
               mkdir -p /tmp/image
               docker save dark-compiler-ci | zstd -T0 -3 -q > /tmp/image/dark-compiler-ci.tar.zst
             fi
       - save_cache:
-          key: devcontainer-v1-{{ checksum "/tmp/image-inputs" }}
+          key: devcontainer-comparison-v1-{{ arch }}-{{ checksum "/tmp/image-inputs" }}
           paths:
             - /tmp/image
       # /tmp in memory: the tests write and run thousands of executables there.
@@ -53,8 +78,8 @@ jobs:
               -w /workspace \
               dark-compiler-ci \
               tail -f /dev/null
-      # Imported upstream tests may fail; a PR fails only on ones that passed on main.
-      # Main's results are cached under its commit by main's own runs.
+      # The warm-up validates the unchanged compiler at the comparison base.
+      # Cache its compatibility results under that exact base and architecture.
       - run:
           name: Find main's commit
           command: |
@@ -63,21 +88,18 @@ jobs:
             cat /tmp/main-sha
       - restore_cache:
           keys:
-            - upstream-tests-v1-{{ checksum "/tmp/main-sha" }}
-            - upstream-tests-v1-
+            - upstream-tests-comparison-v1-{{ arch }}-{{ checksum "/tmp/main-sha" }}
       - restore_cache:
           keys:
-            - porting-results-v1-{{ checksum "/tmp/main-sha" }}
-      # Before the workspace changes owner, git still works here.
+            - porting-results-comparison-v1-{{ arch }}-{{ checksum "/tmp/main-sha" }}
       - run:
-          name: Export main's tree if its results aren't cached or the upstream pin moved
+          name: Verify warm compatibility cache
           command: |
-            mkdir -p TestResults
-            if [ "$CIRCLE_BRANCH" != main ] && ! git diff --quiet $(cat /tmp/main-sha) HEAD -- porting/sources.yaml; then
-              touch TestResults/pin-moved
-            fi
-            if [ "$CIRCLE_BRANCH" != main ] && { [ ! -f TestResults/upstream-main/sha ] || [ -f TestResults/pin-moved ]; }; then
-              git archive -o TestResults/main.tar $(cat /tmp/main-sha)
+            if [ "<< parameters.seed_base >>" != true ]; then
+              test -f TestResults/upstream-main/upstream-tests.json
+              test "$(cat TestResults/upstream-main/sha)" = "$(cat /tmp/main-sha)"
+              test -f /tmp/porting-results/declarations.tsv
+              echo "Compatibility caches: hit"
             fi
       - run:
           name: Fix workspace ownership
@@ -106,7 +128,12 @@ jobs:
             start check-porting bash scripts/check-porting
             start runtest dune runtest
             for k in $(seq 6); do start shard-$k ./run-tests --ai --shard=$k/6; done
-            start arm64-division ./run-tests --ai --target=linux-arm64 --filter=division-operands
+            case "$(uname -m)" in
+              x86_64) cross_target=linux-arm64 ;;
+              aarch64) cross_target=linux-x86_64 ;;
+              *) echo "Unsupported architecture" >&2; exit 1 ;;
+            esac
+            start cross-division ./run-tests --ai --target="$cross_target" --filter=division-operands
             (
               while sleep 60; do
                 running=$(cd $dir && ls *.running 2> /dev/null | sed 's/\.running$//' | paste -sd, - | sed 's/,/, /g')
@@ -134,62 +161,29 @@ jobs:
             exit $status
             EOF
           no_output_timeout: 30m
-      # With no cache at all, main's tests run here (minutes), so a missing cache never
-      # lets a regression through. A cache from another main commit is used with a warning.
-      - run:
-          name: Get main's upstream test results
-          command: |
-            docker exec -i -e MAIN_SHA=$(cat /tmp/main-sha) -e BRANCH="$CIRCLE_BRANCH" dark-ci bash -s \<<'EOF'
-            set -e
-            dir=TestResults/upstream-main
-            if [ "$BRANCH" = main ]; then
-              rm -rf $dir; mkdir -p $dir
-              python3 scripts/upstream-test-gate --merged $dir/upstream-tests.json TestResults/upstream-tests-*-of-6.json
-              echo $MAIN_SHA > $dir/sha
-            elif [ ! -f $dir/sha ]; then
-              echo "No cached results for main; running main's tests at $MAIN_SHA"
-              mkdir -p $dir
-              mkdir /tmp/main-base
-              tar -xf TestResults/main.tar -C /tmp/main-base
-              cd /tmp/main-base
-              ./build --ai > /tmp/main-build.log 2>&1 || { tail -40 /tmp/main-build.log; exit 1; }
-              for k in $(seq 8); do
-                ./run-tests --ai --shard=$k/8 --results-json=/tmp/main-$k.json > /tmp/main-$k.log 2>&1 &
-              done
-              wait
-              cd /workspace
-              python3 scripts/upstream-test-gate --merged $dir/upstream-tests.json /tmp/main-*.json
-              echo $MAIN_SHA > $dir/sha
-            elif [ "$(cat $dir/sha)" != "$MAIN_SHA" ]; then
-              echo "warning: no results for main at $MAIN_SHA yet; comparing with main at $(cat $dir/sha)"
-            fi
-            EOF
-          no_output_timeout: 30m
-      # A report, never a failure: Stdlib fns that compiled code runs slower than main does.
-      - run:
-          name: Compiled Stdlib speed against main, when the upstream pin moved
-          command: |
-            [ -f TestResults/pin-moved ] || { echo "the upstream pin did not move"; exit 0; }
-            docker exec -i dark-ci bash -s \<<'EOF' || true
-            if [ ! -x /tmp/main-base/_build/default/bin/dark.exe ]; then
-              mkdir -p /tmp/main-base
-              tar -xf TestResults/main.tar -C /tmp/main-base
-              (cd /tmp/main-base && ./build --quiet)
-            fi
-            scripts/compiled-speed --base-compiler /tmp/main-base/_build/default/bin/dark.exe
-            EOF
-          no_output_timeout: 30m
+      - when:
+          condition: << parameters.seed_base >>
+          steps:
+            - run:
+                name: Record base upstream test results
+                command: |
+                  docker exec -e MAIN_SHA="$(cat /tmp/main-sha)" dark-ci bash -c '
+                    set -e
+                    dir=TestResults/upstream-main
+                    mkdir -p "$dir"
+                    python3 scripts/upstream-test-gate --merged "$dir/upstream-tests.json" TestResults/upstream-tests-*-of-6.json
+                    echo "$MAIN_SHA" > "$dir/sha"'
       - save_cache:
-          key: upstream-tests-v1-{{ checksum "TestResults/upstream-main/sha" }}
+          key: upstream-tests-comparison-v1-{{ arch }}-{{ checksum "TestResults/upstream-main/sha" }}
           paths:
             - TestResults/upstream-main
       - run:
           name: Compare imported upstream tests with main
           command: |
-            docker exec -e BRANCH="$CIRCLE_BRANCH" dark-ci bash -c '
+            docker exec -e SEED_BASE="<< parameters.seed_base >>" dark-ci bash -c '
               base=TestResults/upstream-main
               compare=(--base $base/upstream-tests.json --base-label "main at $(head -c 9 $base/sha)")
-              [ "$BRANCH" = main ] && compare=()
+              [ "$SEED_BASE" = true ] && compare=()
               python3 scripts/upstream-test-gate "${compare[@]}" --merged TestResults/upstream-tests.json \
                 --report TestResults/upstream-tests.txt TestResults/upstream-tests-*-of-6.json ||
                 touch TestResults/upstream-tests.regressed'
@@ -209,12 +203,11 @@ jobs:
           name: Imported declarations that compiled on main still compile
           command: python3 scripts/porting-regressions /tmp/porting-results
       - when:
-          condition:
-            equal: [main, << pipeline.git.branch >>]
+          condition: << parameters.seed_base >>
           steps:
             - run: mkdir -p /tmp/porting-results && cp TestResults/porting/*.tsv /tmp/porting-results/
             - save_cache:
-                key: porting-results-v1-{{ checksum "/tmp/main-sha" }}
+                key: porting-results-comparison-v1-{{ arch }}-{{ checksum "/tmp/main-sha" }}
                 paths:
                   - /tmp/porting-results
       - store_artifacts:
@@ -273,7 +266,26 @@ workflows:
   version: 2
   ci:
     jobs:
-      - test
+      - test:
+          name: warm-up-x86
+          resource_class: xlarge.gen2
+          seed_base: true
+      - test:
+          name: warm-up-arm
+          resource_class: arm.xlarge.gen2
+          seed_base: true
+      - test:
+          name: compare-xlarge
+          resource_class: xlarge
+          requires: [warm-up-x86]
+      - test:
+          name: compare-xlarge-gen2
+          resource_class: xlarge.gen2
+          requires: [warm-up-x86]
+      - test:
+          name: compare-arm-xlarge-gen2
+          resource_class: arm.xlarge.gen2
+          requires: [warm-up-arm]
       - static-darkc:
           matrix:
             parameters:
