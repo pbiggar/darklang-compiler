@@ -8,6 +8,7 @@ val createFloatData : LiteralPool.floatPool -> bytes
 val createStringData : LiteralPool.stringPool -> bytes
 
 val createExecutableWithPools :
+  ?functionSymbols:(string * int) list ->
   int32 array ->
   LiteralPool.stringPool ->
   LiteralPool.floatPool ->

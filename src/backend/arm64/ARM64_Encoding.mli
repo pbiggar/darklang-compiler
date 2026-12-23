@@ -7,6 +7,7 @@ type preparedChunk = {
   machineCodeTemplate : ARM64.machineCode array;
   relocations : (int * Symbolic.instr) array;
   codeLabels : (string * int) array;
+  calledLabels : StringOrder.Set.t;
   poolLabelRefs : Symbolic.labelRef array;
 }
 

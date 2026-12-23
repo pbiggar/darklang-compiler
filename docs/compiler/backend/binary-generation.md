@@ -99,8 +99,17 @@ and for x86-64 in `src/backend/x64/Binary_Generation_ELF_X86_64.ml`.
 │ Machine Code            │ The actual instructions
 ├─────────────────────────┤
 │ Constant Data           │ Float pool + string pool
+├─────────────────────────┤ End of PT_LOAD
+│ ELF Symbol Metadata     │ .symtab, .strtab, .shstrtab
+│ Section Headers         │ Including .text
 └─────────────────────────┘
 ```
+
+Both Linux targets emit function symbols for `_start`, compiled functions,
+and directly called runtime helpers. The `.text` section describes machine
+code at its loaded address. Symbol and section tables follow the loaded
+segment, allowing tools such as `perf`, `gdb`, `nm`, and `readelf` to name
+functions independently of the loader's code and literal-data layout.
 
 ### ELF Header Fields
 

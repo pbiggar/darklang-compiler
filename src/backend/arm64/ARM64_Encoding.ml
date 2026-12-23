@@ -1283,6 +1283,7 @@ type preparedChunk = {
   machineCodeTemplate : int32 array;
   relocations : (int * Symbolic.instr) array;
   codeLabels : (string * int) array;
+  calledLabels : StringOrder.Set.t;
   poolLabelRefs : Symbolic.labelRef array;
 }
 
@@ -1659,6 +1660,7 @@ let prepareSymbolicChunk instructions =
   let words = Queue.create () in
   let relocations = Queue.create () in
   let codeLabels = Queue.create () in
+  let calledLabels = ref StringOrder.Set.empty in
   let poolLabelRefs, recordPoolLabelRef = poolRefCollector () in
   let addRelocation instr =
     Queue.add (Queue.length words, instr) relocations;
@@ -1674,9 +1676,12 @@ let prepareSymbolicChunk instructions =
       | Symbolic.ADR (_, labelRef) ->
           recordPoolLabelRef labelRef;
           addRelocation instr
+      | Symbolic.BL name ->
+          calledLabels := StringOrder.Set.add name !calledLabels;
+          addRelocation instr
       | Symbolic.CBZ _ | Symbolic.CBNZ _ | Symbolic.B_label _
       | Symbolic.B_cond_label _ | Symbolic.TBZ_label _ | Symbolic.TBNZ_label _
-      | Symbolic.BL _ ->
+        ->
           addRelocation instr
       | _ -> Queue.add (encodeSymbolicWord instr) words)
     instructions;
@@ -1689,6 +1694,7 @@ let prepareSymbolicChunk instructions =
     machineCodeTemplate;
     relocations = unresolvedRelocations;
     codeLabels = codeLabelArray;
+    calledLabels = !calledLabels;
     poolLabelRefs = arrayOfQueue poolLabelRefs;
   }
 
@@ -1704,6 +1710,7 @@ let combinePreparedChunks = function
         machineCodeTemplate = [||];
         relocations = [||];
         codeLabels = [||];
+        calledLabels = StringOrder.Set.empty;
         poolLabelRefs = [||];
       }
   | [ chunk ] -> chunk
@@ -1746,6 +1753,11 @@ let combinePreparedChunks = function
         machineCodeTemplate;
         relocations = unresolvedRelocations;
         codeLabels = codeLabelArray;
+        calledLabels =
+          List.fold_left
+            (fun labels chunk ->
+              StringOrder.Set.union labels chunk.calledLabels)
+            StringOrder.Set.empty chunks;
         poolLabelRefs = arrayOfQueue poolLabelRefs;
       }
 

@@ -1,5 +1,5 @@
 (*
-   ELF.ml - ELF Binary Format Types
+   ELF.ml - ELF Binary Format Types and Function Symbol Serialization
    Defines data structures for the ELF (Executable and Linkable Format)
    used by Linux and other Unix-like systems.
    ELF is the standard executable format for Linux. This module defines
@@ -131,3 +131,80 @@ type elfBinary = {
   machineCode : bytes;
   stringData : bytes;
 }
+
+(*
+   Append a symbol table naming each function, with the section headers that
+   point at it, after the loaded segment. The loader ignores sections, so the
+   running program is unchanged; perf and gdb can name compiled functions.
+   Function offsets are relative to the beginning of machine code.
+   Populate the loaded image directly in the final allocation.
+*)
+let createWithFunctionSymbols ~codeAlignment ~imageSize ~codeSize functions
+    writeLoadedImage =
+  let codeFileOffset = 64 + 56 in
+  let codeVAddr = Int64.add 0x400000L (Int64.of_int codeFileOffset) in
+  let sorted =
+    List.sort (fun (a, x) (b, y) -> compare (x, a) (y, b)) functions
+  in
+  let rec sized = function
+    | (name, offset) :: ((_, next) :: _ as rest) ->
+        (name, offset, next - offset) :: sized rest
+    | [ (name, offset) ] -> [ (name, offset, codeSize - offset) ]
+    | [] -> []
+  in
+  let symbols = sized sorted in
+  let strtab = Buffer.create 4096 in
+  Buffer.add_char strtab '\000';
+  let symtab = Buffer.create (24 * (List.length symbols + 1)) in
+  Buffer.add_string symtab (String.make 24 '\000');
+  List.iter
+    (fun (name, offset, size) ->
+      Buffer.add_int32_le symtab (Int32.of_int (Buffer.length strtab));
+      Buffer.add_string strtab name;
+      Buffer.add_char strtab '\000';
+      (* STB_GLOBAL, STT_FUNC; defined in section 1 (.text). *)
+      Buffer.add_char symtab (Char.chr 0x12);
+      Buffer.add_char symtab '\000';
+      Buffer.add_uint16_le symtab 1;
+      Buffer.add_int64_le symtab (Int64.add codeVAddr (Int64.of_int offset));
+      Buffer.add_int64_le symtab (Int64.of_int size))
+    symbols;
+  let shstrtab = "\000.text\000.symtab\000.strtab\000.shstrtab\000" in
+  let align8 value = (value + 7) land lnot 7 in
+  let symtabOffset = align8 imageSize in
+  let strtabOffset = symtabOffset + Buffer.length symtab in
+  let shstrtabOffset = strtabOffset + Buffer.length strtab in
+  let headersOffset = align8 (shstrtabOffset + String.length shstrtab) in
+  let headers = Buffer.create (64 * 5) in
+  let section name typ flags addr offset size link info align entsize =
+    Buffer.add_int32_le headers (Int32.of_int name);
+    Buffer.add_int32_le headers (Int32.of_int typ);
+    Buffer.add_int64_le headers (Int64.of_int flags);
+    Buffer.add_int64_le headers addr;
+    Buffer.add_int64_le headers (Int64.of_int offset);
+    Buffer.add_int64_le headers (Int64.of_int size);
+    Buffer.add_int32_le headers (Int32.of_int link);
+    Buffer.add_int32_le headers (Int32.of_int info);
+    Buffer.add_int64_le headers (Int64.of_int align);
+    Buffer.add_int64_le headers (Int64.of_int entsize)
+  in
+  section 0 0 0 0L 0 0 0 0 0 0;
+  section 1 1 6 codeVAddr codeFileOffset codeSize 0 0 codeAlignment 0;
+  section 7 2 0 0L symtabOffset (Buffer.length symtab) 3 1 8 24;
+  section 15 3 0 0L strtabOffset (Buffer.length strtab) 0 0 1 0;
+  section 23 3 0 0L shstrtabOffset (String.length shstrtab) 0 0 1 0;
+  let result = Bytes.make (headersOffset + Buffer.length headers) '\000' in
+  writeLoadedImage result;
+  Bytes.blit (Buffer.to_bytes symtab) 0 result symtabOffset
+    (Buffer.length symtab);
+  Bytes.blit (Buffer.to_bytes strtab) 0 result strtabOffset
+    (Buffer.length strtab);
+  Bytes.blit_string shstrtab 0 result shstrtabOffset (String.length shstrtab);
+  Bytes.blit (Buffer.to_bytes headers) 0 result headersOffset
+    (Buffer.length headers);
+  (* e_shoff, e_shentsize, e_shnum, e_shstrndx *)
+  Bytes.set_int64_le result 40 (Int64.of_int headersOffset);
+  Bytes.set_uint16_le result 58 64;
+  Bytes.set_uint16_le result 60 5;
+  Bytes.set_uint16_le result 62 4;
+  result

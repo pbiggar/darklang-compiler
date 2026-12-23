@@ -215,7 +215,8 @@ let executableSegmentFlags enableLeakCheck =
    Array.zeroCreate already supplies both alignment padding and the leak
    counter's initial zero value.
 *)
-let createExecutableWithPools machineCode stringPool floatPool enableLeakCheck =
+let createExecutableWithPools ?functionSymbols machineCode stringPool floatPool
+    enableLeakCheck =
   let floatBytes = createFloatData floatPool in
   let stringBytes = createStringData stringPool in
   let codeSize = mul (Array.length machineCode) 4 in
@@ -239,25 +240,34 @@ let createExecutableWithPools machineCode stringPool floatPool enableLeakCheck =
   in
   let headerBytes = serializeElf64Header (createElfHeader codeEntryVAddr) in
   let programHeaderBytes = serializeElf64ProgramHeader programHeader in
-  let binary = Bytes.make (add dataStart dataSize) '\000' in
-  Bytes.blit headerBytes 0 binary 0 (Bytes.length headerBytes);
-  Bytes.blit programHeaderBytes 0 binary (Bytes.length headerBytes)
-    (Bytes.length programHeaderBytes);
-  Array.iteri
-    (fun index word ->
-      let offset = add (Int64.to_int codeFileOffset) (mul index 4) in
-      for i = 0 to 3 do
-        Bytes.set binary (add offset i)
-          (Char.chr
-             (Int32.to_int
-                (Int32.logand (Int32.shift_right_logical word (i * 8)) 0xffl)))
-      done)
-    machineCode;
-  Bytes.blit floatBytes 0 binary dataStart (Bytes.length floatBytes);
-  Bytes.blit stringBytes 0 binary
-    (add dataStart (Bytes.length floatBytes))
-    (Bytes.length stringBytes);
-  binary
+  let imageSize = add dataStart dataSize in
+  let writeLoadedImage binary =
+    Bytes.blit headerBytes 0 binary 0 (Bytes.length headerBytes);
+    Bytes.blit programHeaderBytes 0 binary (Bytes.length headerBytes)
+      (Bytes.length programHeaderBytes);
+    Array.iteri
+      (fun index word ->
+        let offset = add (Int64.to_int codeFileOffset) (mul index 4) in
+        for i = 0 to 3 do
+          Bytes.set binary (add offset i)
+            (Char.chr
+               (Int32.to_int
+                  (Int32.logand (Int32.shift_right_logical word (i * 8)) 0xffl)))
+        done)
+      machineCode;
+    Bytes.blit floatBytes 0 binary dataStart (Bytes.length floatBytes);
+    Bytes.blit stringBytes 0 binary
+      (add dataStart (Bytes.length floatBytes))
+      (Bytes.length stringBytes)
+  in
+  match functionSymbols with
+  | Some symbols ->
+      ELF.createWithFunctionSymbols ~codeAlignment:4 ~imageSize ~codeSize
+        symbols writeLoadedImage
+  | None ->
+      let binary = Bytes.make imageSize '\000' in
+      writeLoadedImage binary;
+      binary
 
 let tryWriteAllBytes path bytes =
   Result.map_error

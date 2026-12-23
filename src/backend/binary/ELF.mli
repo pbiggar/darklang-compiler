@@ -52,3 +52,11 @@ type elfBinary = {
   machineCode : bytes;
   stringData : bytes;
 }
+
+val createWithFunctionSymbols :
+  codeAlignment:int ->
+  imageSize:int ->
+  codeSize:int ->
+  (string * int) list ->
+  (bytes -> unit) ->
+  bytes

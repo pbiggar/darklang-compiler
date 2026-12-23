@@ -82,12 +82,19 @@ type functionGroupCodegenCache =
   (unit -> (generatedChunk list, string) result) ->
   (generatedChunk list, string) result
 
-type generatedProgram = GeneratedProgram of generatedChunk list
+type generatedProgram = {
+  chunks : generatedChunk list;
+  functionNames : StringOrder.Set.t;
+}
 
-let generatedProgramChunks (GeneratedProgram chunks) = chunks
+let generatedProgramChunks program = program.chunks
+let generatedProgramFunctionNames (program : generatedProgram) =
+  program.functionNames
 
-let generatedProgramInstructions (GeneratedProgram chunks) =
-  List.concat_map (fun chunk -> List.concat chunk.instructionParts) chunks
+let generatedProgramInstructions program =
+  List.concat_map
+    (fun chunk -> List.concat chunk.instructionParts)
+    program.chunks
 
 (*
    Ensure _start is first (entry point)
@@ -1272,14 +1279,20 @@ let generatePreparedARM64WithOptionsAndCache target options
       recordPhase "ARM64 Codegen Helpers" helperTimer;
       let assemblyTimer = startPhase () in
       let generated =
-        GeneratedProgram
-          (functionChunks
-          @ [
-              {
-                instructionParts = [ optimizedHelperInstructions ];
-                reusableAcrossCompilations = Option.is_some helperCache;
-              };
-            ])
+        {
+          chunks =
+            functionChunks
+            @ [
+                {
+                  instructionParts = [ optimizedHelperInstructions ];
+                  reusableAcrossCompilations = Option.is_some helperCache;
+                };
+              ];
+          functionNames =
+            sortedFunctions
+            |> List.map (fun (func : LIR.functionDef) -> func.LIR.name)
+            |> StringOrder.Set.of_list;
+        }
       in
       recordPhase "ARM64 Codegen Assembly" assemblyTimer;
       generated)

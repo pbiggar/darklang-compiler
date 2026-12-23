@@ -3,6 +3,34 @@
    and produces a platform-specific binary in a single pass. *)
 type emitResult = { machineCode : ARM64.machineCode array; binary : bytes }
 
+(* Include every emitted copy of a function and direct-call runtime helper.
+   Prepared chunks retain byte offsets and call targets even when the calls
+   have already been resolved inside a cached chunk or function group. *)
+let functionSymbols program chunks =
+  let names =
+    List.fold_left
+      (fun names (chunk : ARM64_Encoding.preparedChunk) ->
+        StringOrder.Set.union names chunk.ARM64_Encoding.calledLabels)
+      (Backend_Arm64_CodeGen.generatedProgramFunctionNames program)
+      chunks
+  in
+  let _, symbols =
+    List.fold_left
+      (fun (offset, symbols) (chunk : ARM64_Encoding.preparedChunk) ->
+        let symbols =
+          Array.fold_left
+            (fun symbols (name, relativeOffset) ->
+              if StringOrder.Set.mem name names then
+                (name, offset + relativeOffset) :: symbols
+              else symbols)
+            symbols chunk.ARM64_Encoding.codeLabels
+        in
+        ( offset + (4 * Array.length chunk.ARM64_Encoding.machineCodeTemplate),
+          symbols ))
+      (0, []) chunks
+  in
+  symbols
+
 (* Resolve label refs, encode machine code, and generate a binary for the target OS *)
 let emitBinary program os enableLeakCheck prepareCachedChunk
     prepareCachedChunkGroup phaseRecorder =
@@ -66,6 +94,7 @@ let emitBinary program os enableLeakCheck prepareCachedChunk
           floatPool enableLeakCheck
     | Platform.Linux ->
         Backend_Arm64_Binary_Generation_ELF.createExecutableWithPools
+          ~functionSymbols:(functionSymbols program preparedChunks)
           machineCode stringPool floatPool enableLeakCheck
   in
   recordPhase "ARM64 Emit Binary Assembly" binaryTimer;

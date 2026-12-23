@@ -58,6 +58,7 @@ type functionGroupCodegenCache =
 type generatedProgram
 
 val generatedProgramChunks : generatedProgram -> generatedChunk list
+val generatedProgramFunctionNames : generatedProgram -> StringOrder.Set.t
 val generatedProgramInstructions : generatedProgram -> Symbolic.instr list
 
 val generateARM64WithOptionsAndCaches :
