@@ -65,6 +65,7 @@ type internalAccess = { compilerSource : bool; darkDeclared : S.t }
 let compilerAccess = { compilerSource = true; darkDeclared = S.empty }
 
 type globals = {
+  checked : bool;
   traits : traitSignature M.t;
   implementations : traitImplementation list;
   functions : functionSignature M.t;
@@ -88,6 +89,7 @@ type globals = {
 
 let emptyGlobals =
   {
+    checked = false;
     traits = M.empty;
     implementations = [];
     functions = M.empty;
@@ -763,8 +765,9 @@ let raiseAt typ message symbols =
         NonEmptyList.singleton message ),
     symbols )
 
-let defer check symbols wanted expression first (failure : failure) =
+let defer globals check symbols wanted expression first (failure : failure) =
   match first with
+  | Error _ when globals.checked -> first
   | Ok _ -> first
   | Error _ -> (
       match check symbols None expression with

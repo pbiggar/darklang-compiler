@@ -33,6 +33,12 @@ let[@warning "-4"] check checkExpression (globals : globals) locals symbols
   else
     match expected with
     | Some (AST.TFunction (argumentTypes, _))
+      when globals.checked && argumentTypes <> []
+           && List.length argumentTypes < List.length patterns ->
+        Error
+          (tooFewArgumentsForLambda (List.length patterns)
+             (List.length argumentTypes))
+    | Some (AST.TFunction (argumentTypes, _))
       when argumentTypes <> []
            && List.length argumentTypes < List.length patterns ->
         let outer =
@@ -172,7 +178,7 @@ let[@warning "-4"] check checkExpression (globals : globals) locals symbols
                     let checkedBody =
                       match globals.lambdaParameter with
                       | Some (fnName, index, parameter) ->
-                          defer
+                          defer globals
                             (checkExpression bodyGlobals bodyLocals)
                             symbols returnType body checkedBody
                             (fun actual value symbols ->

@@ -76,6 +76,10 @@ their original expectation and may put `#compileerror="message"` immediately
 before a test to override that expectation for the AOT compiler. The directive
 may override either an upstream success or error expectation.
 
+Fixtures in `test/fixtures/e2e/checked/` select the `--checked` compiler
+option in memory for their preambles and expressions. Use them to pin
+compile-time diagnostics for errors that default compilation defers to runtime.
+
 Upstream named tests (`test name =` with an indented body) retain their module
 scopes and shared declarations. `=> raises` records a language failure; use the
 same AOT directive when that case must fail during compilation. Positive named

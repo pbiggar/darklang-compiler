@@ -220,6 +220,14 @@ let[@warning "-4"] checkNamed ?(receiverValue = false) checkExpression
           ("Function '" ^ name.WT.fn.WT.name ^ "' expects "
           ^ string_of_int (List.length signature.parameters)
           ^ " arguments")
+      else if
+        globals.checked && not receiverValue
+        && List.length normalizedArgs < List.length signature.parameters
+      then
+        Error
+          (tooFewArgumentsForFn
+             (String.concat "." (qualifiedFnName name))
+             (List.length signature.parameters) (List.length normalizedArgs))
       else
         let suppliedParameters =
           take (List.length normalizedArgs) signature.parameters

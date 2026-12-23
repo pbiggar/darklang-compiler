@@ -23,6 +23,13 @@ darkc --entry HASH --package-server URL --cache-dir DIR -q -o OUTPUT [--json]
 - darkc writes the argv and exit wiring itself; Dark sends no source text.
 - `-r` instead of `-o OUTPUT` compiles to a temporary file and runs it.
 
+## Checked compilation
+
+Pass `--checked` when compiling source or a package entry to require
+exhaustive matches and reject the arity and type errors otherwise deferred
+to runtime. For example, `false && 5L` fails during checked compilation.
+This option can also be used with `--check` to probe package items.
+
 ## Profiling an executable
 
 ```bash

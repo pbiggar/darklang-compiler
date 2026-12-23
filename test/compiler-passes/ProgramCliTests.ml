@@ -45,6 +45,7 @@ let optionsValue (value : P.cliOptions) =
       ("Run", boolean value.P.run);
       ("IsExpression", boolean value.P.isExpression);
       ("Check", boolean value.P.check);
+      ("Checked", boolean value.P.checked);
       ("Json", boolean value.P.json);
       ("OutputFile", (optional (fun value -> V.Text value)) value.P.outputFile);
       ("Verbosity", verbosity value.P.verbosity);
@@ -134,6 +135,7 @@ let formatCommand = function
            ( "CheckCommand",
              [
                boolean value.P.checkJson;
+               boolean value.P.checkChecked;
                optional (fun value -> V.Scalar value) value.P.checkPackageServer;
                optional (fun value -> V.Text value) value.P.checkCacheDir;
                V.Sequence (List.map (fun name -> V.Scalar name) value.P.checkNames);
@@ -364,6 +366,22 @@ let testBatchReasonNamesUnsupportedFeature () =
   in
   Ok ()
 
+let testCheckedCompilationIsOptional () =
+  match
+    ( P.parseArgs [| "-e"; "false && 5L" |],
+      P.parseArgs [| "--checked"; "-e"; "false && 5L" |] )
+  with
+  | Ok default, Ok checked
+    when not (P.buildCompilerOptions default).CompilerOptions.checked
+         && (P.buildCompilerOptions checked).CompilerOptions.checked ->
+      Ok ()
+  | _ -> Error "Expected --checked to select checked source compilation"
+
+let testCheckedPackageProbe () =
+  match P.parseCommand [| "--check"; "--checked"; "Hosted.first" |] with
+  | Ok (P.CheckCommand options) when options.P.checkChecked -> Ok ()
+  | _ -> Error "Expected --checked to also select checked package probes"
+
 let testCheckParsesNamesInOrder () =
   match
     P.parseCommand
@@ -545,6 +563,8 @@ let tests =
     ("reject a source with --entry", testEntryTakesNoSource);
     ("diagnostic names the item and reason", testDiagnosticNamesItemAndReason);
     ("diagnostic reads a package unit position", testDiagnosticReadsPackageUnitPosition);
+    ("select checked compilation in memory", testCheckedCompilationIsOptional);
+    ("select checked package probes", testCheckedPackageProbe);
     ("parse check names in order", testCheckParsesNamesInOrder);
     ("reject check without a name", testCheckRequiresAName);
     ( "name what a failed batch item uses",

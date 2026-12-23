@@ -153,9 +153,10 @@ the private skew-list operations.
 
 ## Exhaustiveness Checking
 
-The compiler lowers an exhausted match to the standard nonexhaustive-match
-runtime failure. Statically invalid pattern/type combinations are rejected
-during AOT type checking.
+Default compilation lowers an exhausted match to the standard
+nonexhaustive-match runtime failure. Checked compilation (`--checked`)
+requires exhaustive coverage. Statically invalid pattern/type combinations
+are rejected during AOT type checking in both modes.
 
 ### Exhaustive Patterns
 - Wildcard `_` or variable `x` in final position
@@ -165,15 +166,16 @@ during AOT type checking.
 ### Non-Exhaustive Example
 ```dark
 match opt with
-| Some(x) -> x   // AOT type error: None is uncovered
+| Some(x) -> x   // AOT type error with --checked: None is uncovered
 ```
 
 The type checker proves coverage over Bool, tuples, exact and cons list
 shapes, sum constructors (including instantiated generic payloads), and nested
 constructor/tuple decision matrices. A guarded arm never contributes coverage,
-because its guard may be false. Any match that cannot be proved exhaustive is
-rejected with `Non-exhaustive match expression` before ANF lowering; the
-runtime non-exhaustive fallback is therefore unreachable for valid programs.
+because its guard may be false. With `--checked`, any match that cannot be
+proved exhaustive is rejected with `Non-exhaustive match expression` before
+ANF lowering. Default compilation inserts a runtime failure for uncovered
+values.
 
 Unit, wildcard and variable patterns are the direct irrefutable base cases.
 Structural tuple and constructor coverage is proved by the surrounding pattern
@@ -233,9 +235,8 @@ The scrutinee is evaluated once. Cases, alternatives, and nested structural
 tests run left to right. A successful structural match introduces its bindings
 only for that arm's guard and body. The Boolean guard runs once after those
 bindings are available; a false guard falls through. Only the first eligible
-body executes. The compiler requires every possible value to select an
-unguarded arm, so an unmatched value is a compile-time error rather than a
-runtime match failure.
+body executes. Checked compilation requires every possible value to select
+an unguarded arm.
 
 The compiler deliberately retains one AOT-only timing divergence: all arms are
 type checked, including arms which the interpreter would not reach. Invalid
@@ -244,11 +245,10 @@ non-Boolean guards therefore diagnose during compilation rather than becoming
 runtime decisions. This is an intentional compiler extension in diagnostic
 timing, not an additional runtime pattern form.
 
-This phase boundary is part of the compiler contract, not an enablement gap.
 Focused local cases use strict `compileerror=` expectations, while imported
-interpreter cases use adjacent `#compileerror=` overrides. Both forms reject a
-runtime failure, preventing exhaustiveness or arm validation from silently
-moving out of AOT type checking.
+interpreter cases use adjacent `#compileerror=` overrides. Both forms require
+a compilation error. Tests in `test/fixtures/e2e/checked/` exercise AOT
+exhaustiveness and deferred type errors using checked compilation.
 
 ## Tuple Pattern Compilation
 

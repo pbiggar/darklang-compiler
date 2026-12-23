@@ -32,6 +32,8 @@ type compileReport = {
 
 (*  Compiler options for controlling optimization behavior *)
 type compilerOptions = {
+  (* Reject errors that the interpreter would report during execution. *)
+  checked : bool;
   (*  Disable free list memory reuse (always bump allocate) *)
   disableFreeList : bool;
   (*  Disable ANF-level optimizations (constant folding, propagation, etc.) *)
@@ -89,6 +91,7 @@ type compilerOptions = {
 (*  Default compiler options *)
 let defaultOptions : compilerOptions =
   {
+    checked = false;
     disableFreeList = false;
     disableANFOpt = false;
     disableANFConstFolding = false;

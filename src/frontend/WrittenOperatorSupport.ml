@@ -314,13 +314,13 @@ let[@warning "-4"] checkOperator checkExpression checkedLiteral globals locals
 let[@warning "-4"] check checkExpression checkedLiteral globals locals symbols
     expected infix left right =
   match infix with
-  | WT.BinOp ((WT.BinOpAnd | WT.BinOpOr) as op) ->
+  | WT.BinOp ((WT.BinOpAnd | WT.BinOpOr) as op) when not globals.checked ->
       let check = checkExpression globals locals in
       let spelling, operator =
         if op = WT.BinOpAnd then ("&&", AST.And) else ("||", AST.Or)
       in
       let operand symbols side expr =
-        defer check symbols AST.TBool expr
+        defer globals check symbols AST.TBool expr
           (check symbols (Some AST.TBool) expr)
           (fun actual ->
             raising

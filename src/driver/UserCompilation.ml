@@ -112,7 +112,7 @@ let compileUserWithPlan ?writtenSources (plan : P.userCompilePlan) =
       (* Pass 1.5: Type Checking (user code with base TypeCheckEnv). *)
       log plan.P.verbosity 1 plan.P.labels.P.typeCheck;
       let checking =
-        WrittenChecking.checkSourceUnitsWithBase
+        WrittenChecking.checkSourceUnitsWithBase ~checked:plan.P.options.O.checked
           plan.P.baseContext.X.writtenEnvironment plan.P.allowInternal true
           parsed
         |> Result.map (fun (typ, program, _) ->

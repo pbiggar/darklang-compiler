@@ -1,0 +1,51 @@
+// A checked compilation rejects ill-typed expressions before execution,
+// including unreachable operands and lambdas that would never be called.
+
+true && 5L = compileerror="Expected TBool, got TInt64"
+false && 5L = compileerror="Expected TBool, got TInt64"
+5z && true = compileerror="Expected TInt, got TBool"
+true || 5L = compileerror="Expected TBool, got TInt64"
+false || 5L = compileerror="Expected TBool, got TInt64"
+5L || true = compileerror="Expected TInt64, got TBool"
+1L && 2L = compileerror="Operator is unavailable for this type"
+5L || 10L = compileerror="Operator is unavailable for this type"
+if 5L then "yes" else "no" = compileerror="Expected TBool, got TInt64"
+if () then "" else "" = compileerror="Expected TBool, got TUnit"
+if 5L then "" else "" = compileerror="Expected TBool, got TInt64"
+if () then "msg" = compileerror="Expected TBool, got TUnit"
+
+// Names must resolve even in an unreached match guard or child expression.
+myvar = compileerror="Unbound local variable 'myvar'"
+(match -5L with | x when y > 0L -> true | _ -> false) = compileerror="Unbound local variable 'y'"
+(match 5L with | 5L -> false | x when y > 0L -> true) = compileerror="Unbound local variable 'y'"
+(match 5L with | 2L when x > 2L -> false | 3L -> true) = compileerror="Unbound local variable 'x'"
+(let x = x + 1L in x) = compileerror="Unbound local variable 'x'"
+(let _ = (if (let c = true in c) then (let arm = 1L in arm) else 0L) in arm) = compileerror="Unbound local variable 'arm'"
+(let _ = (match (let subject = 1L in subject) with | caseValue -> caseValue) in caseValue) = compileerror="Unbound local variable 'caseValue'"
+(let _ = (fun lambdaValue -> lambdaValue) 1L in lambdaValue) = compileerror="Unbound local variable 'lambdaValue'"
+(let _ = (let operand = 1L in operand) + 1L in operand) = compileerror="Unbound local variable 'operand'"
+((let eagerCycle = eagerCycle in eagerCycle)) = compileerror="Unbound local variable 'eagerCycle'"
+
+// Higher-order calls check callback result types even on empty collections.
+Stdlib.Dict.filterMap (Dict {}) (fun key value -> 0L) = compileerror="Expected TSum"
+Stdlib.Dict.filter (Dict {}) (fun k v -> 0L) = compileerror="Expected TBool, got TInt64"
+Stdlib.Dict.filter (Dict { "a": 1L, "b": 2L, "c": 3L }) (fun k v -> 2L) = compileerror="Expected TBool, got TInt64"
+Stdlib.Json.serialize<Int64 -> Int64> (fun i -> 5z) = compileerror="Expected TInt64, got TInt"
+Stdlib.List.dropWhile [1L, 2L, 3L, 4L] (fun item -> 0L - 1L) = compileerror="Expected TBool, got TInt64"
+Stdlib.List.filter [true, false, true] (fun item -> "a") = compileerror="Expected TBool, got TString"
+Stdlib.List.filter [] (fun item -> "a") = compileerror="Expected TBool, got TString"
+Stdlib.List.filterMap [] (fun item -> 0L) = compileerror="Expected TSum"
+Stdlib.List.fold [] [] (fun accum curr -> 5L) = compileerror="Expected TList"
+Stdlib.List.partition [] (fun item -> "a") = compileerror="Expected TBool, got TString"
+Stdlib.List.partition [true, false, true] (fun item -> "a") = compileerror="Expected TBool, got TString"
+Stdlib.List.sortByComparator [3L, 1L, 2L] (fun a b -> 0.1) = compileerror="Expected TInt, got TFloat64"
+Stdlib.List.sortByComparator [1L, 2L, 3L] (fun a b -> "㧑༷釺") = compileerror="Expected TInt, got TString"
+Stdlib.List.sortByComparator ([1L, 2L]) (fun _ _ -> 0L) = compileerror="Expected TInt, got TInt64"
+Stdlib.List.takeWhile [1L, 2L, 3L, 4L] (fun item -> 0L - 1L) = compileerror="Expected TBool, got TInt64"
+Stdlib.Option.mapWithDefault (Stdlib.Option.Option.Some 5L) Stdlib.Option.Option.None (fun x -> x + 1L) = compileerror="Darklang.Stdlib.Option.Option"
+Stdlib.Option.mapWithDefault Stdlib.Option.Option.None Stdlib.Option.Option.None (fun x -> x + 1L) = compileerror="Darklang.Stdlib.Option.Option"
+Stdlib.Result.mapWithDefault (Stdlib.Result.Result.Error "test1") (Stdlib.Result.Result.Error "test2") (fun x -> x + 1L) = compileerror="Expected TSum\n(\"Darklang.Stdlib.Result.Result\","
+
+// Correctly typed operands and callbacks still compile and execute.
+true && false = false
+Stdlib.List.filter [1L, 2L] (fun item -> item > 1L) = [2L]

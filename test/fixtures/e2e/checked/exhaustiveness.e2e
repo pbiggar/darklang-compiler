@@ -1,0 +1,30 @@
+// A checked compilation must reject incomplete matches even when the value
+// used in the test happens to match an arm. These cases formerly required
+// AOT errors before interpreter-compatible match failures were introduced.
+
+type MPoint = { x: Int64, y: Int64, z: Int64 }
+type MShape = | MCircle(Int64) | MDot
+type MFlag = | MOn | MOff
+type MBox = { flag: MFlag, point: MPoint, label: String }
+type Tuples = | NotTuple of String * Int64 | Tuple of (String * Int64)
+
+let xs = [] in let ys = [("hi", "there")] @ xs in match ys with | [(a, b)] -> a + b | [] -> "" = compileerror="Non-exhaustive match expression"
+match Stdlib.Option.Option.Some(MShape.MDot) with | Some(MCircle(_) as c) -> c | None -> MShape.MDot = compileerror="Non-exhaustive match expression"
+match MBox { flag = MFlag.MOn, point = MPoint { x = 1L, y = 2L, z = 3L }, label = "b" } with | { flag = MOn } -> 1L = compileerror="Non-exhaustive match expression"
+match MPoint { x = 1L, y = 2L, z = 3L } with | { x = 1L } -> 0L = compileerror="Non-exhaustive match expression"
+match 1.5f32 with | 1.5f32 -> 1L = compileerror="Non-exhaustive match expression"
+match 1dec with | 1dec -> 1L = compileerror="Non-exhaustive match expression"
+match [7L] with | [1L | 2L] -> 1L = compileerror="Non-exhaustive match expression"
+match [1L, 2L, 3L] with | [a, b] -> a + b = compileerror="Non-exhaustive match expression"
+match [1L] with | [1L, 2L] -> 0L = compileerror="Non-exhaustive match expression"
+match [1UL] with | [1UL, 2UL] -> 0UL = compileerror="Non-exhaustive match expression"
+match [1Q] with | [1Q, 2Q] -> 0Q = compileerror="Non-exhaustive match expression"
+match [1Z] with | [1Z, 2Z] -> 0Z = compileerror="Non-exhaustive match expression"
+match false with | true -> 1L = compileerror="Non-exhaustive match expression"
+(match Tuples.NotTuple("printer broke", 7L) with | NotTuple(reason, 7L) -> reason) = compileerror="Non-exhaustive match expression"
+(match "nothing matches" with | "not this" -> "fail") = compileerror="Non-exhaustive match expression"
+Stdlib.List.filter [1L, 2L, 3L] (fun item -> match item with | 1L -> true | 2L -> false | 3L -> true) = compileerror="Non-exhaustive match expression"
+Stdlib.List.partition [1L, 2L, 3L] (fun item -> match item with | 1L | 3L -> true | 2L -> false) = compileerror="Non-exhaustive match expression"
+
+// Exhaustive coverage still compiles and runs in checked mode.
+match false with | true -> 1L | false -> 2L = 2L

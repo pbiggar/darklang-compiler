@@ -19,6 +19,7 @@ val checkSimpleProgram :
 (* [only] as WrittenDeclarations.checkItems has it. *)
 val checkSourceUnitsWithBase :
   ?only:(string -> bool) ->
+  ?checked:bool ->
   environment option ->
   bool ->
   bool ->

@@ -1,0 +1,19 @@
+// The deleted partial-application error fixtures used implicit partial calls.
+// Retain the type and trait checks using explicit lambdas and full applications.
+let partialKeep<'a> (x: a) (_y: a) : a = x
+let partialNeedsString (fn: String -> Int64) : Int64 = fn "hello"
+let partialPhantom<'a, 'b> (x: a) (_y: a) : a = x
+
+trait PartialShow<'a> =
+  let describe (value: a) : String
+impl PartialShow for Int64 =
+  let describe (value: Int64) : String = "integer"
+let partialBound<'a: PartialShow> (_seed: Int64) (value: a) : String = PartialShow.describe value
+
+(let fn = fun y -> partialKeep 1L y in fn "wrong") = compileerror="Expected TInt64, got TString"
+(let fn = fun y -> partialKeep<Int64> "wrong" y in fn 1L) = compileerror="Expected TInt64, got TString"
+(let fn = fun y -> partialKeep<Int64, String> 1L y in fn 2L) = compileerror="expects 1 type arguments"
+partialNeedsString (fun y -> partialKeep 1L y) = compileerror="Expected TInt64, got TString"
+(let fn = fun y -> partialBound 0L y in fn "wrong") = compileerror="No implementation of trait"
+(let fn = fun y -> partialBound<String> 0L y in fn "wrong") = compileerror="No implementation of trait"
+(let fn = fun y -> partialPhantom<Int64> 1L y in fn 2L) = compileerror="expects 2 type arguments"

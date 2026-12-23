@@ -191,7 +191,7 @@ let rec checkExpression (globals : globals) locals symbols expected expression =
       | None -> (
           match resolveFunction globals [ name ] with
           | Some signature -> functionValue signature symbols
-          | None when not (S.mem name globals.freeNames) ->
+          | None when globals.checked || not (S.mem name globals.freeNames) ->
               Error ("Unbound local variable '" ^ name ^ "'")
           | None -> (
               let message = C.StringLiteral (unboundVariable name) in
@@ -390,7 +390,7 @@ let rec checkExpression (globals : globals) locals symbols expected expression =
           actual value ")"
       in
       bind
-        (defer check symbols AST.TBool condition
+        (defer globals check symbols AST.TBool condition
            (check symbols (Some AST.TBool) condition)
            conditionFailure) (fun (_, condition, symbols) ->
           (* The else branch's type names inference variables made while

@@ -91,6 +91,7 @@ type cliOptions = {
   run : bool;
   isExpression : bool;
   check : bool;
+  checked : bool;
   json : bool;
   outputFile : string option;
   verbosity : verbosityLevel;
@@ -143,6 +144,7 @@ type checkCliOptions = {
   checkPackageServer : string option;
   checkCacheDir : string option;
   checkJson : bool;
+  checkChecked : bool;
   checkNames : string list;
 }
 
@@ -192,6 +194,7 @@ let defaultOptions : cliOptions =
     run = false;
     isExpression = false;
     check = false;
+    checked = false;
     json = false;
     outputFile = None;
     verbosity = Normal;
@@ -292,7 +295,8 @@ let parseEntryValue value =
 let buildCompilerOptions (options : cliOptions) :
     CompilerOptions.compilerOptions =
   {
-    CompilerOptions.disableFreeList = options.disableFreeList;
+    CompilerOptions.checked = options.checked;
+    disableFreeList = options.disableFreeList;
     disableANFOpt = options.disableANFOpt;
     disableANFConstFolding = options.disableANFConstFolding;
     disableANFConstProp = options.disableANFConstProp;
@@ -427,6 +431,7 @@ let parseArgs argv =
     | "--check" :: rest ->
         if options.check then Error "Check flag specified multiple times"
         else resume rest { options with check = true }
+    | "--checked" :: rest -> resume rest { options with checked = true }
     | "--json" :: rest -> resume rest { options with json = true }
     | "--package-server" :: value :: rest -> server value rest
     | [ "--package-server" ] -> Error "Missing value for --package-server"
@@ -785,6 +790,7 @@ let parseCommand argv =
                checkPackageServer = options.packageServer;
                checkCacheDir = options.cacheDir;
                checkJson = options.json;
+               checkChecked = options.checked;
                checkNames = options.inputs;
              })
       else Ok (SingleCommand options)
@@ -1248,6 +1254,7 @@ let checkItems ?progress (options : checkCliOptions) =
                       (* As `dark compile -e` compiles it: the probe is an
                          expression, and only what it reaches is lowered. *)
                       isExpression = true;
+                      checked = options.checkChecked;
                       inputs = [ "<check " ^ name ^ ">" ];
                       outputFile = Some output;
                       verbosity = Quiet;
@@ -1425,6 +1432,7 @@ let usageLines =
     "                         command-line words) or nothing, and returns Unit (exit 0)";
     "                         or Int64 (the exit code)";
     "  --check                Report whether each NAME compiles, and why not";
+    "  --checked              Require exhaustive matches and reject deferred type errors during compilation";
     "  --json                 Errors on stderr, and --check results, as JSON lines";
     "  --package-server URL   Resolve referenced hosted packages from URL";
     "  --cache-dir DIR        Keep the prepared stdlib and package answers in DIR";

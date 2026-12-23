@@ -1,8 +1,8 @@
 (* PreambleAnalysis.ml - Check reusable source preambles against explicit base environments. *)
 (* Parse and check a preamble directly from interpreter syntax. *)
-let analyzeSources allowInternal (stdlib : CompilationContexts.stdlibResult)
+let analyzeSources ?(checked = false) allowInternal (stdlib : CompilationContexts.stdlibResult)
     sources =
-  WrittenChecking.checkSourceUnitsWithBase
+  WrittenChecking.checkSourceUnitsWithBase ~checked
     stdlib.CompilationContexts.context.CompilationContexts.writtenEnvironment
     allowInternal false sources
   |> Result.map_error (fun error -> "Preamble type error: " ^ error)
@@ -27,9 +27,9 @@ let analyzeSources allowInternal (stdlib : CompilationContexts.stdlibResult)
         genericFuncDefs;
       })
 
-let analyzePreamble allowInternal stdlib preamble =
+let analyzePreamble ?(checked = false) allowInternal stdlib preamble =
   WrittenParsing.parse Validation.Script preamble
   |> Result.map_error (fun error -> "Preamble parse error: " ^ error)
   |> fun parsed ->
   Result.bind parsed (fun source ->
-      analyzeSources allowInternal stdlib [ source ])
+      analyzeSources ~checked allowInternal stdlib [ source ])

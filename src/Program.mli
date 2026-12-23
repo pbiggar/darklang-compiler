@@ -40,6 +40,7 @@ type cliOptions = {
   run : bool;
   isExpression : bool;
   check : bool;
+  checked : bool;
   json : bool;
   outputFile : string option;
   verbosity : verbosityLevel;
@@ -92,6 +93,7 @@ type checkCliOptions = {
   checkPackageServer : string option;
   checkCacheDir : string option;
   checkJson : bool;
+  checkChecked : bool;
   checkNames : string list;
 }
 

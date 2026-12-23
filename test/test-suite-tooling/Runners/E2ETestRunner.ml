@@ -78,6 +78,9 @@ let isInternalTestFile path =
   || Text.contains path "/upstream/packages/"
   || Text.contains path "/upstream/backend/testfiles/execution/"
 
+let isCheckedTestFile path =
+  Text.contains (replace "\\" "/" path) "/e2e/checked/"
+
 let sourceOffset source (position : Tokenizer.pos) =
   let lines = String.split_on_char '\n' source in
   List.fold_left
@@ -664,14 +667,17 @@ let analyzePreambleWithReducedFunctionSet stdlib (spec : preambleBuildSpec)
     |> SS.filter (fun name -> SS.mem name names)
     |> expandRequiredPreambleFunctions dependencies
   in
-  PreambleAnalysis.analyzePreamble spec.allowInternal stdlib
+  PreambleAnalysis.analyzePreamble
+    ~checked:(isCheckedTestFile spec.sourceFile) spec.allowInternal stdlib
     (reducePreambleSource required spec.preamble program)
 
 let analyzePreambleForPlan stdlib (spec : preambleBuildSpec) tests =
   if Text.trim spec.preamble = "" then Ok None
   else
     match
-      PreambleAnalysis.analyzePreamble spec.allowInternal stdlib spec.preamble
+      PreambleAnalysis.analyzePreamble
+        ~checked:(isCheckedTestFile spec.sourceFile) spec.allowInternal stdlib
+        spec.preamble
     with
     | Ok analysis -> Ok (Some analysis)
     | Error primary when isUpstreamDarkTestFile spec.sourceFile ->
@@ -1142,6 +1148,7 @@ let evaluateExpectations (test : e2eTest) run =
 let buildCompilerOptions (test : e2eTest) =
   {
     CompilerOptions.defaultOptions with
+    checked = isCheckedTestFile test.sourceFile;
     CompilerOptions.disableFreeList = test.disableFreeList;
     disableANFOpt = test.disableANFOpt;
     disableANFConstFolding = test.disableANFConstFolding;

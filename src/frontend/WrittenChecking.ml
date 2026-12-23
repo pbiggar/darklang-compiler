@@ -26,11 +26,12 @@ type environment = WrittenDeclarations.environment
 let includeAllocatedFunctions = WrittenDeclarations.includeAllocatedFunctions
 let declareDarkInternals = WrittenDeclarations.declareDarkInternals
 
-let checkExpression globals locals symbols expected expression =
+let checkExpression ~checked globals locals symbols expected expression =
   let globals =
     {
       globals with
-      WrittenTypeSupport.freeNames =
+      WrittenTypeSupport.checked;
+      freeNames =
         StringOrder.Set.of_list
           (List.filter
              (fun name ->
@@ -70,8 +71,8 @@ let checkClosedProgram validated =
             ( typ,
               CheckedAST.programFromCheckedParts
                 (symbols, [ CheckedAST.Expression expression ]) ))
-          (checkExpression WrittenTypeSupport.emptyGlobals StringOrder.Map.empty
-             (CheckedAST.emptySymbols ())
+          (checkExpression ~checked:false WrittenTypeSupport.emptyGlobals
+             StringOrder.Map.empty (CheckedAST.emptySymbols ())
              None expression)
     | _ -> Error "Closed checking requires a single unscoped entry expression")
 
@@ -80,13 +81,15 @@ let checkSimpleProgram requireEntry validated =
     (fun (typ, program, _) -> (typ, program))
     (Result.bind
        (WrittenSource.items validated)
-       (WrittenDeclarations.checkItems checkExpression None false requireEntry))
+       (WrittenDeclarations.checkItems (checkExpression ~checked:false) None false
+          requireEntry))
 
-let checkSourceUnitsWithBase ?only base allowInternal requireEntry units =
+let checkSourceUnitsWithBase ?only ?(checked = false) base allowInternal
+    requireEntry units =
   Result.bind
     (Result.map List.concat (ResultList.traverse WrittenSource.items units))
-    (WrittenDeclarations.checkItems ?only checkExpression base allowInternal
-       requireEntry)
+    (WrittenDeclarations.checkItems ?only (checkExpression ~checked) base
+       allowInternal requireEntry)
 
 let checkSourceUnits allowInternal requireEntry units =
   Result.map

@@ -707,6 +707,8 @@ let matchExpression checkExpression literal globals locals symbols expected
                      (WrittenCheckingState.resolve symbols scrutineeType)
                      checkedScrutinee covering
                  then Ok (cases, symbols)
+                 else if globals.WrittenTypeSupport.checked then
+                   Error "Non-exhaustive match expression"
                  else
                    map
                      (fun (_, cases, symbols) -> (cases, symbols))

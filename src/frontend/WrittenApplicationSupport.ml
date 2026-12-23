@@ -216,15 +216,17 @@ let indirect checkExpression literal (globals : WrittenTypeSupport.globals)
                     | _ ->
                         WrittenTypeSupport.tooFewArgumentsForLambda wanted given
                   in
-                  let typ =
-                    AST.TFunction
-                      (drop (List.length args) parameters, returnType)
-                  in
-                  literal expected symbols typ
-                    (List.fold_right
-                       (fun argument rest -> C.Sequence (argument, rest))
-                       (target :: List.map snd arguments)
-                       (WrittenTypeSupport.raiseAsFunction message typ)))
+                  if globals.WrittenTypeSupport.checked then Error message
+                  else
+                    let typ =
+                      AST.TFunction
+                        (drop (List.length args) parameters, returnType)
+                    in
+                    literal expected symbols typ
+                      (List.fold_right
+                         (fun argument rest -> C.Sequence (argument, rest))
+                         (target :: List.map snd arguments)
+                         (WrittenTypeSupport.raiseAsFunction message typ)))
           | AST.TFunction (parameters, returnType)
             when List.length parameters = List.length args ->
               apply symbols target parameters returnType

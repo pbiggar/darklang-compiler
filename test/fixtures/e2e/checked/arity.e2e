@@ -1,0 +1,12 @@
+// Checked compilation rejects short calls before they can execute.
+let tooFewAdd (a: Int64) (b: Int64) (c: Int64): Int64 = a + b + c
+let tooFewKeep<'a> (x: a) (_y: a) : a = x
+let tooFewMethodSum (a: Int64) (b: Int64): Int64 = a + b
+
+tooFewAdd(1L, 2L) = compileerror="tooFewAdd expects 3 arguments, but got 2 arguments"
+(let fn = tooFewKeep(1L) in fn(2L)) = compileerror="tooFewKeep expects 2 arguments, but got 1 argument"
+(let fn = fun(a, b) -> a + b in 7L |> fn) = compileerror="Lambda expects 2 arguments, but got 1 argument"
+(let fn = fun(a, b, c) -> a + b + c in fn(1L, 2L)) = compileerror="Lambda expects 3 arguments, but got 2 arguments"
+Stdlib.List.map([1L, 2L], fun(x, y) -> x + y) = compileerror="Lambda expects 2 arguments, but got 1 argument"
+Stdlib.List.map([1L, 2L], tooFewMethodSum(10L)) = compileerror="tooFewMethodSum expects 2 arguments, but got 1 argument"
+Stdlib.List.map([1L, 2L], fun x -> tooFewAdd(x, 1L, 2L)) = [4L, 5L]

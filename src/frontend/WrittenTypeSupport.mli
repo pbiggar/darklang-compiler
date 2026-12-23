@@ -58,6 +58,7 @@ type internalAccess = { compilerSource : bool; darkDeclared : StringOrder.Set.t 
 val compilerAccess : internalAccess
 
 type globals = {
+  checked : bool;
   traits : traitSignature StringOrder.Map.t;
   implementations : traitImplementation list;
   functions : functionSignature StringOrder.Map.t;
@@ -205,6 +206,7 @@ val raiseAt :
    expression is well-typed on its own, at a type that can't be [wanted], the
    expression runs and then raises [failure], where the interpreter would. *)
 val defer :
+  globals ->
   (WrittenCheckingState.t ->
   AST.semanticType option ->
   WrittenTypes.expr ->

@@ -151,8 +151,9 @@ function takes runs the arguments it has and then raises the interpreter's
 error (`add expects 2 arguments, but got 1 argument; to supply the rest later,
 write a lambda`); a lambda called short raises `Lambda expects ...`. The
 expression keeps the function type the rest would have given, so the program
-still type-checks as written. `p.method`, a method with its receiver bound, is
-still a function value.
+still type-checks as written. With `--checked`, a short call is rejected during
+source checking. `p.method`, a method with its receiver bound, is still a
+function value.
 
 ## Type Errors Found as the Interpreter Runs
 
@@ -171,7 +172,11 @@ So `false && 5` is `false`, and `true && 5` raises. A part is deferred only
 when it is well-typed on its own. Everything else stays a compile error: parse
 errors, a call of a fn darkc can't find, argument and record types, `if`
 branches of two types (the interpreter gives either back, with no error to
-raise), and match validation.
+raise), and match pattern and arm type validation.
+
+With `--checked`, the compiler rejects the deferred type errors above and
+non-exhaustive matches during source checking, including errors in unreachable
+operands or unused callbacks.
 
 ## Generic Functions
 
