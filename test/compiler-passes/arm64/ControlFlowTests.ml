@@ -179,15 +179,17 @@ let testDynamicBufferRcInstructionCost () =
   let ctx = context "buffer_rc_cost" 0 [] in
   let operations =
     [
-      (fun operand -> L.RefCountIncString operand);
-      (fun operand -> L.RefCountDecString operand);
+      ((fun operand -> L.RefCountIncString operand), 6);
+      (* Decrement branches over the recycling call if the count stays nonzero. *)
+      ((fun operand -> L.RefCountDecString operand), 11);
     ]
   in
-  let operands = [ (L.X0, 6); (L.X13, 7); (L.X14, 6); (L.X15, 7) ] in
+  let operands = [ (L.X0, 0); (L.X13, 1); (L.X14, 0); (L.X15, 1) ] in
   List.concat_map
-    (fun operation ->
+    (fun (operation, cost) ->
       List.map
-        (fun (reg, cost) -> (operation (L.Reg (L.Physical reg)), cost))
+        (fun (reg, preservationCost) ->
+          (operation (L.Reg (L.Physical reg)), cost + preservationCost))
         operands)
     operations
   |> List.fold_left

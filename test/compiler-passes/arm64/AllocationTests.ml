@@ -182,7 +182,9 @@ let testCliHostOperationsUseTargetKernelABIs () =
              (fun number -> containsSyscall S.X8 number 0 linux)
              [ 160; 123; 129 ]
         && List.exists
-             (function S.B_cond_label (ARM64.LT, _) -> true | _ -> false)
+             (function
+               | S.B_cond (ARM64.LT, _) | S.B_cond_label (ARM64.LT, _) -> true
+               | _ -> false)
              linux
       in
       let macContract =
@@ -191,7 +193,9 @@ let testCliHostOperationsUseTargetKernelABIs () =
              (fun number -> containsSyscall S.X16 number 128 mac)
              [ 202; 37 ]
         && List.exists
-             (function S.B_cond_label (ARM64.HS, _) -> true | _ -> false)
+             (function
+               | S.B_cond (ARM64.HS, _) | S.B_cond_label (ARM64.HS, _) -> true
+               | _ -> false)
              mac
       in
       require
@@ -494,16 +498,16 @@ let testRawAllocUsesSharedHeapOverflowPath () =
   in
   let* () =
     require
-      (List.mem (S.MOVZ (S.X11, 0x2000, 16)) instrs)
-      "Expected RawAlloc bounds check to compute heap end in X11"
+      (List.mem (S.LDR (S.X11, S.X27, ARM64CodeGenTypes.heapEndOffset)) instrs)
+      "Expected RawAlloc bounds check to load the actual heap end in X11"
   in
   let* () =
     require
       (List.exists
-         (function S.B_cond_label (ARM64.GT, _) -> true | _ -> false)
+         (function S.B_cond_label (ARM64.HI, _) -> true | _ -> false)
          instrs)
-      "Expected RawAlloc bounds check to branch to shared overflow label \
-       (B_cond_label GT)"
+      "Expected RawAlloc bounds check to branch to shared overflow label on \
+       unsigned overflow"
   in
   require
     (not (List.exists (function S.SVC _ -> true | _ -> false) instrs))
