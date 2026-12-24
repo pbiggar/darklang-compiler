@@ -1,11 +1,5 @@
-// Compiler support for builtin discovery, inspection, interpolation and raising.
+// Compiler support for trait-based inspection, interpolation and raising.
 module Darklang.Stdlib
-
-// The CLI derives the power builtin from this trait declaration.
-/// `a ** b`
-trait Power<'a> =
-  let power(``base``: 'a, exponent: 'a): 'a
-
 
 /// <param value> for a developer: its structure, with quotes on strings, as `dark eval`
 /// prints it. Each use is specialized to the value renderer for its type.

@@ -3,7 +3,7 @@
 packages/darklang/stdlib/__types.dark
 packages/darklang/stdlib/noModule.dark
 packages/darklang/stdlib/__literal.dark
-packages/darklang/stdlib/traits.dark
+packages/darklang/stdlib/__traits.dark
 packages/darklang/stdlib/int8.dark
 packages/darklang/stdlib/int16.dark
 packages/darklang/stdlib/int32.dark

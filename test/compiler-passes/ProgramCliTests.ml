@@ -512,7 +512,7 @@ let testHostedBuiltinsFollowTheStdlib () =
   else Error ("Unexpected builtins: " ^ String.concat ", " names)
 
 let testBuiltinsTheCompilerHandlesItself () =
-  match P.builtinSources [] with
+  match P.builtinSources () with
   | Error message -> Error message
   | Ok sources ->
       let names = PackageManager.hostedBuiltins sources in

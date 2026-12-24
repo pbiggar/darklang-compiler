@@ -33,12 +33,9 @@ val upstreamBuiltins :
    once per process. Without [decisions], the functions here use this. *)
 val selection : unit -> (UpstreamSelection.decisions, string) result
 
-(* The fns and vals of the selected library, by name, without building it. *)
+(* The selected library's functions, values and trait methods, by name. *)
 val selectedNames :
   ?decisions:UpstreamSelection.decisions -> unit -> (string list, string) result
-
-(* The methods of the compiler's own traits, as `<trait>.<method>`. *)
-val traitMethods : unit -> (string list, string) result
 
 val buildStdlib :
   ?progress:(string -> unit) ->

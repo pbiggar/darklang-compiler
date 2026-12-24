@@ -145,7 +145,7 @@ let upstreamBuiltins ?decisions () =
            (callers fn))
   |> Result.ok
 
-(* The fns and vals of the selected library, by name, without building it. *)
+(* The callable names of the selected library, without building it. *)
 let selectedNames ?decisions () =
   let upstream = upstreamLibrary false in
   let* sources = parseSelected decisions (upstream @ EmbeddedStdlib.sources) in
@@ -156,30 +156,16 @@ let selectedNames ?decisions () =
       ~sources
   in
   selected.SourceSelection.chosen
-  |> List.filter_map (fun (node : SourceSelection.node) ->
-      match node.SourceSelection.declaration with
-      | WrittenTypes.DFunction _ | WrittenTypes.DValue _ ->
-          Some node.SourceSelection.name
-      | WrittenTypes.DType _ | WrittenTypes.DTrait _ | WrittenTypes.DImpl _
-      | WrittenTypes.DModule _ | WrittenTypes.DTest _
-      | WrittenTypes.DAssertion _ | WrittenTypes.DExpr _ ->
-          None)
-  |> Result.ok
-
-(* The methods of the compiler's own traits, as `<trait>.<method>`. *)
-let traitMethods () =
-  let* own = parseEmbedded EmbeddedStdlib.sources in
-  own
-  |> List.concat_map (fun (path, source) -> SourceSelection.nodes path source)
   |> List.concat_map (fun (node : SourceSelection.node) ->
       match node.SourceSelection.declaration with
+      | WrittenTypes.DFunction _ | WrittenTypes.DValue _ ->
+          [ node.SourceSelection.name ]
       | WrittenTypes.DTrait trait_ ->
           List.map
             (fun (method_ : WrittenTypes.traitMethodDecl) ->
               node.SourceSelection.name ^ "."
               ^ method_.WrittenTypes.name.WrittenTypes.name)
             trait_.WrittenTypes.methods
-      | WrittenTypes.DFunction _ | WrittenTypes.DValue _
       | WrittenTypes.DModule _ | WrittenTypes.DType _ | WrittenTypes.DImpl _
       | WrittenTypes.DExpr _ | WrittenTypes.DAssertion _ | WrittenTypes.DTest _
         ->
