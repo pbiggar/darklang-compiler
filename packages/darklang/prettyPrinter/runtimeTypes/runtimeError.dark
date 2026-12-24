@@ -30,9 +30,6 @@ type ErrorSegment =
   | FullValue of Darklang.LanguageTools.RuntimeTypes.Dval
   | LetPattern of Darklang.LanguageTools.RuntimeTypes.LetPattern
 
-type ES = ErrorSegment
-type ErrorSegments = List<ErrorSegment>
-
 let segmentsToString(branchId: Uuid, segments: ErrorSegments): String =
   let reversed = Stdlib.List.reverse(segments) in
   let parts =

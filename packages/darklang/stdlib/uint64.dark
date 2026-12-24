@@ -20,7 +20,6 @@ let max(a: UInt64, b: UInt64): UInt64 = if a > b then a else b
 let min(a: UInt64, b: UInt64): UInt64 = if a < b then a else b
 
 let modulo(a: UInt64, b: UInt64): UInt64 = a % b
-let mod(a: UInt64, b: UInt64): UInt64 = a % b
 
 
 let __powerLoop(base: UInt64, exponent: UInt64, result: UInt64): UInt64 =

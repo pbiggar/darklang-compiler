@@ -8,8 +8,6 @@
 
 module Darklang.Stdlib.Float32
 
-type ParseError = | BadFormat
-
 let toFloat64(value: Float32): Float =
     match value with
     | FLOAT32(f) -> f

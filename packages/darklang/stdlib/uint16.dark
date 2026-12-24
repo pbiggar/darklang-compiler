@@ -20,7 +20,6 @@ let max(a: UInt16, b: UInt16): UInt16 = if a > b then a else b
 let min(a: UInt16, b: UInt16): UInt16 = if a < b then a else b
 
 let modulo(a: UInt16, b: UInt16): UInt16 = a % b
-let mod(a: UInt16, b: UInt16): UInt16 = a % b
 
 
 let __powerLoop(base: UInt16, exponent: UInt16, result: UInt16): UInt16 =
