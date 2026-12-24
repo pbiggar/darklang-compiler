@@ -216,6 +216,45 @@ let generateBlockRoutines target =
   let freeNext = free ^ "_next" in
   let freeTop = free ^ "_top" in
   let freeDone = free ^ "_done" in
+  let pageMask =
+    match ARM64.targetOS target with
+    | Platform.MacOS -> [ S.MOVZ (S.X9, 16383, 0) ]
+    | Platform.Linux ->
+        let root = free ^ "_page_root" in
+        let rootFound = free ^ "_page_root_found" in
+        let env = free ^ "_page_env" in
+        let aux = free ^ "_page_aux" in
+        let known = free ^ "_page_known" in
+        (* Discover AT_PAGESZ lazily, from the auxiliary vector after argv
+           and envp on the kernel stack. Keep the low-bit mask in the heap
+           table; a missing entry skips this advisory reclamation. *)
+        [
+          S.LDR (S.X9, S.X27, heapPageMaskOffset);
+          S.CBNZ (S.X9, known);
+          S.MOV_reg (S.X9, S.X29);
+          S.Label root;
+          S.LDR (S.X10, S.X9, 0);
+          S.CBZ (S.X10, rootFound);
+          S.MOV_reg (S.X9, S.X10);
+          S.B_label root;
+          S.Label rootFound;
+          S.LDR (S.X10, S.X9, 16);
+          S.ADD_imm (S.X9, S.X9, 32);
+          S.ADD_shifted (S.X9, S.X9, S.X10, 3);
+          S.Label env;
+          S.LDR (S.X10, S.X9, 0);
+          S.ADD_imm (S.X9, S.X9, 8);
+          S.CBNZ (S.X10, env);
+          S.Label aux;
+          S.LDP_post (S.X10, S.X11, S.X9, 16);
+          S.CBZ (S.X10, freeKeep);
+          S.CMP_imm (S.X10, 6);
+          S.B_cond_label (S.NE, aux);
+          S.SUB_imm (S.X9, S.X11, 1);
+          S.STR (S.X9, S.X27, heapPageMaskOffset);
+          S.Label known;
+        ]
+  in
   let freeRoutine =
     [ S.Label free ] @ freeSave
     @ overClasses S.X15 freeLarge
@@ -229,12 +268,18 @@ let generateBlockRoutines target =
         S.MOVZ (S.X9, 1, 16);
         S.CMP_reg (S.X15, S.X9);
         S.B_cond_label (S.LO, freeKeep);
-        (* madvise(DONTNEED) the whole pages after the header *)
-        S.ADD_imm (S.X0, S.X14, 4095);
-        S.ADD_imm (S.X0, S.X0, 16);
-        S.AND_imm (S.X0, S.X0, -4096L);
+      ]
+    @ pageMask
+    @ [
+        (* madvise(DONTNEED) only whole OS pages inside the block, after
+           its header. Linux ARM64 can use 4, 16, or 64 KiB pages. *)
+        S.ADD_imm (S.X0, S.X14, 16);
+        S.ADD_reg (S.X0, S.X0, S.X9);
+        S.BIC_reg (S.X0, S.X0, S.X9);
         S.ADD_reg (S.X1, S.X14, S.X15);
-        S.AND_imm (S.X1, S.X1, -4096L);
+        S.BIC_reg (S.X1, S.X1, S.X9);
+        S.CMP_reg (S.X1, S.X0);
+        S.B_cond_label (S.LS, freeKeep);
         S.SUB_reg (S.X1, S.X1, S.X0);
         S.MOVZ (S.X2, 4, 0);
         S.MOVZ (syscalls.ARM64.syscallRegister, syscalls.ARM64.numbers.Platform.madvise, 0);

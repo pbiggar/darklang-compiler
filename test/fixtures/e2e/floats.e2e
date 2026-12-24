@@ -743,7 +743,8 @@ Stdlib.Float32.toBits (Stdlib.Float32.fromBits 4290772992ul) = 4290772992ul
 Stdlib.Float32.toBits (Stdlib.Float32.fromBits 2139095041ul) = 2139095041ul
 Stdlib.Float32.toBits (Stdlib.Float32.fromBits 4294967295ul) = 4294967295ul
 Stdlib.Float32.isNaN (Stdlib.Float32.fromBits 2143289345ul) = true
-Stdlib.Float32.toBits (0.0f32 / 0.0f32) = 4290772992ul
+// Arithmetic-generated quiet NaNs may differ in sign and payload.
+Stdlib.UInt32.bitwiseAnd (Stdlib.Float32.toBits (0.0f32 / 0.0f32)) 2143289344ul = 2143289344ul
 
 // A negative whole exponent whose positive power overflows still reaches the
 // smallest subnormals.

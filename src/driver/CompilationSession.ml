@@ -95,6 +95,10 @@ class compilationSession ?(collectCodegenMetrics = false) () =
   let refinedLirFunctions =
     cache ~hash:callAwareHash C.callAwareLirFunctionKeyComparer.C.equals
   in
+  let finalizedArm64LirFunctions =
+    cache ~hash:C.finalizedArm64LirFunctionKeyComparer.C.getHashCode
+      C.finalizedArm64LirFunctionKeyComparer.C.equals
+  in
   let reachableStdlibFunctionsByContext = cache ( == ) in
   let stdlibFunctionInventoryByContext = cache ( == ) in
   let reachableStdlibNamesByRootAndContext = cache ( == ) in
@@ -288,6 +292,18 @@ class compilationSession ?(collectCodegenMetrics = false) () =
             let refined = refine () in
             store refinedLirFunctions key refined;
             refined
+
+    method finalizeArm64LirFunction base helperIds
+        (finalize : unit -> LIR.functionDef) =
+      let key : C.finalizedArm64LirFunctionKey = { C.base; helperIds } in
+      if disposed then finalize ()
+      else
+        match find finalizedArm64LirFunctions key with
+        | Some finalized -> finalized
+        | None ->
+            let finalized = finalize () in
+            store finalizedArm64LirFunctions key finalized;
+            finalized
 
     method reachableStdlibFunctions (contextIdentity : Obj.t) userCallGraph
         userFunctions stdlibCallGraph (stdlibFunctions : LIR.functionDef list) =
@@ -678,6 +694,7 @@ class compilationSession ?(collectCodegenMetrics = false) () =
       clear allocatedLirFunctions;
       clear callAwareLirFunctions;
       clear refinedLirFunctions;
+      clear finalizedArm64LirFunctions;
       clear reachableStdlibFunctionsByContext;
       clear stdlibFunctionInventoryByContext;
       clear reachableStdlibNamesByRootAndContext;

@@ -10,6 +10,8 @@ let churn (rounds: Int64) : Int64 =
     let b = filler "c" (9000L + (i * 53L) % 70000L) in
     total + Stdlib.String.byteLength (a + b))
 
+let kept = Stdlib.List.map (Stdlib.List.range 1L 5L) block in let _ = churn 5L in kept == Stdlib.List.map (Stdlib.List.range 1L 5L) block = stdout="true\n" stderr="" isolated=true
+
 let kept = [filler "k" 20000L, filler "m" 9000L, filler "n" 70000L] in let total = churn 800L in (total, kept == [filler "k" 20000L, filler "m" 9000L, filler "n" 70000L]) = stdout="(37494800, true)\n" stderr="" isolated=true
 
 let blocks = Stdlib.List.map (Stdlib.List.range 1L 200L) block in let odd = Stdlib.List.filter blocks (fun s -> Stdlib.String.byteLength s % 32L == 8L) in let _ = churn 200L in let refill = Stdlib.List.map (Stdlib.List.range 1L 300L) (fun i -> filler "z" (8300L + i * 24L)) in (Stdlib.List.length odd, odd == Stdlib.List.filter (Stdlib.List.map (Stdlib.List.range 1L 200L) block) (fun s -> Stdlib.String.byteLength s % 32L == 8L), Stdlib.List.fold refill 0L (fun t s -> t + Stdlib.String.byteLength s)) = stdout="(100, true, 3573600)\n" stderr="" isolated=true

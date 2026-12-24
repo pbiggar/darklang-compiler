@@ -10,6 +10,55 @@ open HeapAllocation
 open LeakAccounting
 open ARM64Operands
 
+(* Capture every source register before loading syscall arguments. An operand
+   can already occupy another operand's destination register. *)
+let loadSyscallArguments operands registers =
+  match (operands, registers) with
+  | [ operand ], [ register ] -> loadCliOperand register operand
+  | _ when List.length operands <> List.length registers ->
+      Error "Invalid socket argument registers"
+  | _ ->
+      let frame = (List.length operands + 1) / 2 * 16 in
+      let indexed =
+        List.mapi (fun index operand -> (index, operand)) operands
+      in
+      let saveRegisters =
+        indexed
+        |> List.filter_map (fun (index, operand) ->
+            match operand with
+            | LIR.Reg source ->
+                Some
+                  (lirRegToARM64Reg source
+                  |> Result.map (fun sourceReg ->
+                      [ Symbolic.STR (sourceReg, Symbolic.SP, index * 8) ]))
+            | _ -> None)
+      in
+      let saveOthers =
+        indexed
+        |> List.filter_map (fun (index, operand) ->
+            match operand with
+            | LIR.Reg _ -> None
+            | _ ->
+                Some
+                  (loadCliOperand Symbolic.X16 operand
+                  |> Result.map (fun loads ->
+                      loads
+                      @ [ Symbolic.STR (Symbolic.X16, Symbolic.SP, index * 8) ])
+                  ))
+      in
+      List.fold_left
+        (fun acc next ->
+          acc |> bind (fun code -> Result.map (fun more -> code @ more) next))
+        (Ok [ Symbolic.SUB_imm (Symbolic.SP, Symbolic.SP, frame) ])
+        (saveRegisters @ saveOthers)
+      |> Result.map (fun code ->
+          code
+          @ List.mapi
+              (fun index register ->
+                Symbolic.LDR (register, Symbolic.SP, index * 8))
+              registers
+          @ [ Symbolic.ADD_imm (Symbolic.SP, Symbolic.SP, frame) ])
+
 (* Darwin exposes absolute ticks through gettimeofday's third argument. Query
    the Mach timebase rather than assuming the ARM timer frequency. Keep all
    values across traps on the stack, and divide before multiplying to avoid
@@ -811,48 +860,6 @@ let emitCliNative (ctx : codeGenContext) (dest : LIR.reg)
                 Symbolic.Label doneLabel;
               ]
           in
-          (* an operand can sit in another operand's target register, so
-             pass every value through the stack *)
-          let loadArguments operands registers =
-            if List.length operands <> List.length registers then
-              Error "Invalid socket argument registers"
-            else
-              let frame = (List.length operands + 1) / 2 * 16 in
-              let indexed = List.mapi (fun index operand -> (index, operand)) operands in
-              let saveRegisters =
-                indexed
-                |> List.filter_map (fun (index, operand) ->
-                    match operand with
-                    | LIR.Reg source ->
-                        Some
-                          (lirRegToARM64Reg source
-                          |> Result.map (fun sourceReg ->
-                              [ Symbolic.STR (sourceReg, Symbolic.SP, index * 8) ]))
-                    | _ -> None)
-              in
-              let saveOthers =
-                indexed
-                |> List.filter_map (fun (index, operand) ->
-                    match operand with
-                    | LIR.Reg _ -> None
-                    | _ ->
-                        Some
-                          (loadCliOperand Symbolic.X16 operand
-                          |> Result.map (fun loads ->
-                              loads @ [ Symbolic.STR (Symbolic.X16, Symbolic.SP, index * 8) ])))
-              in
-              List.fold_left
-                (fun acc next ->
-                  acc |> bind (fun code -> Result.map (fun more -> code @ more) next))
-                (Ok [ Symbolic.SUB_imm (Symbolic.SP, Symbolic.SP, frame) ])
-                (saveRegisters @ saveOthers)
-              |> Result.map (fun code ->
-                  code
-                  @ List.mapi
-                      (fun index register -> Symbolic.LDR (register, Symbolic.SP, index * 8))
-                      registers
-                  @ [ Symbolic.ADD_imm (Symbolic.SP, Symbolic.SP, frame) ])
-          in
           match (operation, args) with
           | (LIR.SocketConnect4 | LIR.SocketConnect6), [ descriptor; address ]
             ->
@@ -898,7 +905,7 @@ let emitCliNative (ctx : codeGenContext) (dest : LIR.reg)
                       @ normalize
                       @ [ Symbolic.MOV_reg (destReg, Symbolic.X0) ]))
           | LIR.SocketSend, [ descriptor; blob; nonblocking ] ->
-              loadArguments
+              loadSyscallArguments
                 [ descriptor; blob; nonblocking ]
                 [ Symbolic.X0; Symbolic.X1; Symbolic.X3 ]
               |> Result.map (fun loads ->
@@ -924,7 +931,7 @@ let emitCliNative (ctx : codeGenContext) (dest : LIR.reg)
                   @ normalize
                   @ [ Symbolic.MOV_reg (destReg, Symbolic.X0) ])
           | LIR.SocketSendTo, [ descriptor; blob; address; length ] ->
-              loadArguments
+              loadSyscallArguments
                 [ descriptor; blob; address; length ]
                 [ Symbolic.X0; Symbolic.X1; Symbolic.X4; Symbolic.X5 ]
               |> Result.map (fun loads ->
@@ -946,7 +953,7 @@ let emitCliNative (ctx : codeGenContext) (dest : LIR.reg)
                   @ [ Symbolic.MOV_reg (destReg, Symbolic.X0) ])
           | LIR.SocketSendTo, [ descriptor; blob; address; length; nonblocking ]
             ->
-              loadArguments
+              loadSyscallArguments
                 [ descriptor; blob; address; length; nonblocking ]
                 [
                   Symbolic.X0;
@@ -977,7 +984,7 @@ let emitCliNative (ctx : codeGenContext) (dest : LIR.reg)
                   @ [ Symbolic.MOV_reg (destReg, Symbolic.X0) ])
           | ( LIR.SocketReceiveFrom,
               [ descriptor; buffer; length; peer; nonblocking ] ) ->
-              loadArguments
+              loadSyscallArguments
                 [ descriptor; buffer; length; peer; nonblocking ]
                 [
                   Symbolic.X0;
@@ -1005,7 +1012,7 @@ let emitCliNative (ctx : codeGenContext) (dest : LIR.reg)
                   @ normalize
                   @ [ Symbolic.MOV_reg (destReg, Symbolic.X0) ])
           | LIR.SocketReceiveFrom, [ descriptor; buffer; length; peer ] ->
-              loadArguments
+              loadSyscallArguments
                 [ descriptor; buffer; length; peer ]
                 [ Symbolic.X0; Symbolic.X1; Symbolic.X2; Symbolic.X4 ]
               |> Result.map (fun loads ->
@@ -1040,7 +1047,7 @@ let emitCliNative (ctx : codeGenContext) (dest : LIR.reg)
                           @ normalize
                           @ [ Symbolic.MOV_reg (destReg, Symbolic.X0) ])))
           | LIR.SocketReceive, [ descriptor; buffer; length; nonblocking ] ->
-              loadArguments
+              loadSyscallArguments
                 [ descriptor; buffer; length; nonblocking ]
                 [ Symbolic.X0; Symbolic.X1; Symbolic.X2; Symbolic.X3 ]
               |> Result.map (fun loads ->
@@ -1106,18 +1113,8 @@ let emitCliNative (ctx : codeGenContext) (dest : LIR.reg)
                 Symbolic.Label doneLabel;
               ]
           in
-          let rec loadArguments operands registers =
-            match (operands, registers) with
-            | [], [] -> Ok []
-            | operand :: remaining, register :: destinations ->
-                loadCliOperand register operand
-                |> bind (fun loads ->
-                    loadArguments remaining destinations
-                    |> Result.map (fun tail -> loads @ tail))
-            | _ -> Error "Invalid listener argument registers"
-          in
           let emit operands registers setup number =
-            loadArguments operands registers
+            loadSyscallArguments operands registers
             |> Result.map (fun loads ->
                 loads @ setup
                 @ [
@@ -1155,51 +1152,35 @@ let emitCliNative (ctx : codeGenContext) (dest : LIR.reg)
                     (Int64.of_int constants.Platform.reuseAddress)
                 @ loadImmediate Symbolic.X4 4L)
                 syscall.ARM64.numbers.Platform.setSockOpt
-          | ( LIR.SocketPoll,
-              (([ pollfd; timeout ] | [ pollfd; _; timeout ]) as arguments) ) ->
-              let timeoutLoads =
-                if os = Platform.Linux then loadCliOperand Symbolic.X2 timeout
-                else
-                  loadCliOperand Symbolic.X2 timeout
-                  |> Result.map (fun loads ->
-                      loads
-                      @ [
-                          Symbolic.LDR (Symbolic.X9, Symbolic.X2, 0);
-                          Symbolic.LDR (Symbolic.X10, Symbolic.X2, 8);
-                        ]
-                      @ loadImmediate Symbolic.X11 1000L
-                      @ [
-                          Symbolic.MUL (Symbolic.X9, Symbolic.X9, Symbolic.X11);
-                        ]
-                      @ loadImmediate Symbolic.X11 999999L
-                      @ [
-                          Symbolic.ADD_reg
-                            (Symbolic.X10, Symbolic.X10, Symbolic.X11);
-                        ]
-                      @ loadImmediate Symbolic.X11 1000000L
-                      @ [
-                          Symbolic.UDIV
-                            (Symbolic.X10, Symbolic.X10, Symbolic.X11);
-                          Symbolic.ADD_reg
-                            (Symbolic.X2, Symbolic.X9, Symbolic.X10);
-                        ])
+          | LIR.SocketPoll, ([ _; _ ] | [ _; _; _ ]) ->
+              let operands =
+                match args with
+                | [ pollfd; timeout ] -> [ pollfd; LIR.Imm 1L; timeout ]
+                | _ -> args
               in
-              timeoutLoads
-              |> bind (fun loads ->
-                  let operands, registers, countLoads =
-                    match arguments with
-                    | [ _; count; _ ] ->
-                        ([ pollfd; count ], [ Symbolic.X0; Symbolic.X1 ], [])
-                    | _ ->
-                        ( [ pollfd ],
-                          [ Symbolic.X0 ],
-                          loadImmediate Symbolic.X1 1L )
-                  in
-                  emit operands registers
-                    (loads @ countLoads
-                    @ loadImmediate Symbolic.X3 0L
-                    @ loadImmediate Symbolic.X4 8L)
-                    syscall.ARM64.numbers.Platform.poll)
+              (* Linux accepts the timespec pointer in X2; Darwin poll takes
+                 milliseconds. Convert only after all three operands are safe. *)
+              let timeoutSetup =
+                if os = Platform.Linux then []
+                else
+                  [
+                    Symbolic.LDR (Symbolic.X9, Symbolic.X2, 0);
+                    Symbolic.LDR (Symbolic.X10, Symbolic.X2, 8);
+                  ]
+                  @ loadImmediate Symbolic.X11 1000L
+                  @ [ Symbolic.MUL (Symbolic.X9, Symbolic.X9, Symbolic.X11) ]
+                  @ loadImmediate Symbolic.X11 999999L
+                  @ [ Symbolic.ADD_reg (Symbolic.X10, Symbolic.X10, Symbolic.X11) ]
+                  @ loadImmediate Symbolic.X11 1000000L
+                  @ [
+                      Symbolic.UDIV (Symbolic.X10, Symbolic.X10, Symbolic.X11);
+                      Symbolic.ADD_reg (Symbolic.X2, Symbolic.X9, Symbolic.X10);
+                    ]
+              in
+              emit operands [ Symbolic.X0; Symbolic.X1; Symbolic.X2 ]
+                (timeoutSetup @ loadImmediate Symbolic.X3 0L
+                @ loadImmediate Symbolic.X4 8L)
+                syscall.ARM64.numbers.Platform.poll
           | LIR.SignalBlock, [ mask; previous ] ->
               emit [ mask; previous ]
                 [ Symbolic.X1; Symbolic.X2 ]

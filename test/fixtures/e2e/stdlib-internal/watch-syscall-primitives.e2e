@@ -2,3 +2,4 @@ match Builtin.syscallInotifyInit1 (-1) with | Error e -> e == (if Stdlib.Cli.Pos
 Builtin.syscallPoll [] (-1) = Error 22
 Builtin.syscallPoll [] 0 |> Stdlib.Result.map Stdlib.Blob.length = Ok 0z
 match Builtin.syscallPoll [(-1z, 1)] 0 with | Ok bytes -> Stdlib.Blob.length bytes == 8z | Error _ -> false = true
+Builtin.syscallPoll [(-1z, 1), (-1z, 4)] 0 |> Stdlib.Result.map Stdlib.Blob.toHex = Ok "FFFFFFFF01000000FFFFFFFF04000000" isolated=true

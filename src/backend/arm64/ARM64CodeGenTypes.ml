@@ -114,8 +114,8 @@ let heapOutOfMemoryMessage = "Out of heap memory"
 
 (* The X27 table: 1,024 eight-byte size classes through 8 KiB, the large-block
    list head, stdin state, executable state, child state, the end of the
-   granted heap reservation and a --profile build's area. The heap starts
-   right after it. *)
+   granted heap reservation, a --profile build's area, and the OS page mask.
+   The heap starts right after it. *)
 let freeListSize = 8192
 let largeBlockHeadOffset = freeListSize
 let stdinStateOffset = largeBlockHeadOffset + 8
@@ -124,7 +124,8 @@ let executableStateOffset =
 let childStateOffset = executableStateOffset + 8192
 let heapEndOffset = childStateOffset + 4096
 let profileAreaOffset = heapEndOffset + 8
-let heapStartOffset = profileAreaOffset + 8
+let heapPageMaskOffset = profileAreaOffset + 8
+let heapStartOffset = heapPageMaskOffset + 8
 
 (* Address space reserved for the heap, and so its limit: a runaway program
    stops here instead of taking the machine. Pages cost memory only once
