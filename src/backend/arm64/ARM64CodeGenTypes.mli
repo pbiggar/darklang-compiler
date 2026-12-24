@@ -53,6 +53,7 @@ val executableStateOffset : int
 val childStateOffset : int
 val heapEndOffset : int
 val profileAreaOffset : int
+val heapPageMaskOffset : int
 val heapStartOffset : int
 val heapReserveBytes : int64
 val maxBufferBytes : int64
