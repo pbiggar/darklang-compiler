@@ -131,10 +131,6 @@ The compiler embeds its library and Unicode tables. Adding or moving a source
 requires updating `library-sources.list` and rebuilding, without a separate
 source installation. See [source organization](../../docs/compiler/source-organization.md).
 
-The performance gate is not applicable in ChatGPT Work; the
-[Work instructions](../../AGENTS.chatgpt.md#benchmark-gate-exception-for-chatgpt-work)
-own that exception. Do not provision benchmark tools for ordinary Work tasks.
-
 ## Troubleshooting
 
 | Symptom | Next step |
