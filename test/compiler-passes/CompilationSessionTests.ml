@@ -189,6 +189,72 @@ let testArm64HitWithNestedJson stdlib () =
                  session#mirRegistryProjectionHitCount
                  session#mirRegistryProjectionMissCount))
 
+let testArm64HelperFinalizationCacheRespectsRemapping _ () =
+  withSession (fun session ->
+      let helper = "__cached_release_helper" in
+      let originalHelper = AST.functionId 11L in
+      let entry = fakeFunction.L.cfg.L.entry in
+      let base =
+        {
+          fakeFunction with
+          L.id = AST.functionId 10L;
+          cfg =
+            {
+              L.entry;
+              blocks =
+                L.LabelMap.singleton entry
+                  {
+                    L.label = entry;
+                    instrs = [ L.Call (L.Physical L.X0, originalHelper, []) ];
+                    terminator = L.Ret;
+                  };
+            };
+        }
+      in
+      let facts = L.analyzeFunctionCodegenFacts base in
+      let base =
+        {
+          base with
+          L.codegenFacts =
+            Some
+              {
+                facts with
+                L.arm64GenericHelperIds = M.singleton helper originalHelper;
+              };
+        }
+      in
+      let other ordinal =
+        { fakeFunction with L.id = AST.functionId ordinal; name = "other" }
+      in
+      let finalize extra =
+        match
+          BinaryOutput.finalizeArm64GenericHelperIds ~session
+            (L.Program (base :: extra, M.empty, M.empty)) [] []
+        with
+        | L.Program (finalized :: _, _, _), [], [] -> Ok finalized
+        | _ -> Error "Expected finalized function"
+      in
+      let validRemap ordinal (func : L.functionDef) =
+        let expected = AST.functionId ordinal in
+        match
+          (func.L.codegenFacts, L.LabelMap.find_opt entry func.L.cfg.L.blocks)
+        with
+        | Some facts, Some { L.instrs = [ L.Call (_, id, []) ]; _ } ->
+            id = expected
+            && M.find_opt helper facts.L.arm64GenericHelperIds = Some expected
+        | _ -> false
+      in
+      let* unchanged = finalize [] in
+      let* first = finalize [ other 20L ] in
+      let* changed = finalize [ other 30L ] in
+      let* repeated = finalize [ other 20L ] in
+      if
+        unchanged == base && first == repeated && first != changed
+        && validRemap 11L unchanged && validRemap 21L first
+        && validRemap 31L changed && validRemap 21L repeated
+      then Ok ()
+      else Error "ARM64 finalization reused a stale helper identity or lost reuse")
+
 let testArm64CodegenCacheSegregatesTargetOptions _ () =
   withSession (fun session ->
       let macOS = ARM64.targetConfigFor Platform.MacOSARM64 in
@@ -669,6 +735,8 @@ let tests target stdlib =
     [
       ( "compilation session reuses ARM64 code for nested JSON",
         testArm64HitWithNestedJson stdlib );
+      ( "compilation session reuses ARM64 finalization for identical helper identities",
+        testArm64HelperFinalizationCacheRespectsRemapping stdlib );
       ( "compilation session segregates ARM64 target options",
         testArm64CodegenCacheSegregatesTargetOptions stdlib );
       ( "compilation session codegen metrics are opt-in",

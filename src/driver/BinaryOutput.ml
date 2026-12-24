@@ -14,8 +14,8 @@ end)
 let ( let* ) = Result.bind
 let unsigned value = Printf.sprintf "%Lu" value
 
-let finalizeArm64GenericHelperIds (LIR.Program (functions, variants, records))
-    functionGroups metadataGroups =
+let finalizeArm64GenericHelperIds ?session
+    (LIR.Program (functions, variants, records)) functionGroups metadataGroups =
   let sourceNames =
     List.fold_left
       (fun names (func : LIR.functionDef) ->
@@ -48,60 +48,62 @@ let finalizeArm64GenericHelperIds (LIR.Program (functions, variants, records))
     | None -> Crash.crash ("ARM64 helper '" ^ label ^ "' has no final identity")
   in
   let finalizeFunction (func : LIR.functionDef) =
-    let localIds =
-      Option.fold ~none:M.empty
-        ~some:(fun (facts : LIR.functionCodegenFacts) ->
-          facts.LIR.arm64GenericHelperIds)
-        func.LIR.codegenFacts
-    in
-    if M.is_empty localIds then func
-    else
-      let replacements =
-        M.fold
-          (fun label oldId ids ->
-            let newId = finalizedId label in
-            match FunctionIdMap.tryFind oldId ids with
-            | Some existing when existing <> newId ->
-                Crash.crash
-                  ("ARM64 helper identity "
-                  ^ unsigned (AST.functionIdValue oldId)
-                  ^ " names two helpers in '" ^ func.LIR.name ^ "'")
-            | _ -> FunctionIdMap.add oldId newId ids)
-          localIds FunctionIdMap.empty
-      in
-      let rewrite = function
-        | LIR.Call (dest, id, args) ->
-            LIR.Call
-              ( dest,
-                Option.value ~default:id (FunctionIdMap.tryFind id replacements),
-                args )
-        | LIR.TailCall (id, args) ->
-            LIR.TailCall
-              ( Option.value ~default:id (FunctionIdMap.tryFind id replacements),
-                args )
-        | instr -> instr
-      in
-      let blocks =
-        LIR.LabelMap.map
-          (fun (block : LIR.basicBlock) ->
-            { block with LIR.instrs = List.map rewrite block.LIR.instrs })
-          func.LIR.cfg.LIR.blocks
-      in
-      let facts =
-        Option.map
-          (fun (facts : LIR.functionCodegenFacts) ->
+    match func.LIR.codegenFacts with
+    | None -> func
+    | Some facts when M.is_empty facts.LIR.arm64GenericHelperIds -> func
+    | Some facts ->
+        let localIds = facts.LIR.arm64GenericHelperIds in
+        let helperIds = M.mapi (fun label _ -> finalizedId label) localIds in
+        (* Group caches reuse immutable function objects. Keep the original
+           when there is no remapping, and reuse the rewritten object for the
+           same function and final helper identities in later compilations. *)
+        if M.equal ( = ) localIds helperIds then func
+        else
+          let finalize () =
+            let replacements =
+              M.fold
+                (fun label oldId ids ->
+                  let newId = finalizedId label in
+                  match FunctionIdMap.tryFind oldId ids with
+                  | Some existing when existing <> newId ->
+                      Crash.crash
+                        ("ARM64 helper identity "
+                        ^ unsigned (AST.functionIdValue oldId)
+                        ^ " names two helpers in '" ^ func.LIR.name ^ "'")
+                  | _ -> FunctionIdMap.add oldId newId ids)
+                localIds FunctionIdMap.empty
+            in
+            let rewrite = function
+              | LIR.Call (dest, id, args) ->
+                  LIR.Call
+                    ( dest,
+                      Option.value ~default:id
+                        (FunctionIdMap.tryFind id replacements),
+                      args )
+              | LIR.TailCall (id, args) ->
+                  LIR.TailCall
+                    ( Option.value ~default:id
+                        (FunctionIdMap.tryFind id replacements),
+                      args )
+              | instr -> instr
+            in
+            let blocks =
+              LIR.LabelMap.map
+                (fun (block : LIR.basicBlock) ->
+                  { block with LIR.instrs = List.map rewrite block.LIR.instrs })
+                func.LIR.cfg.LIR.blocks
+            in
             {
-              facts with
-              LIR.arm64GenericHelperIds =
-                M.mapi (fun label _ -> finalizedId label) localIds;
-            })
-          func.LIR.codegenFacts
-      in
-      {
-        func with
-        LIR.cfg = { func.LIR.cfg with LIR.blocks };
-        codegenFacts = facts;
-      }
+              func with
+              LIR.cfg = { func.LIR.cfg with LIR.blocks };
+              codegenFacts =
+                Some { facts with LIR.arm64GenericHelperIds = helperIds };
+            }
+          in
+          match session with
+          | Some (current : CompilationSession.compilationSession) ->
+              current#finalizeArm64LirFunction func helperIds finalize
+          | None -> finalize ()
   in
   let finalized = List.map finalizeFunction functions in
   let byId =
@@ -279,7 +281,7 @@ let generateBinary target verbosity (options : CompilerOptions.compilerOptions)
   | Platform.ARM64Backend armTarget ->
       (* ARM64 backend (original) *)
       let allocatedProgram, functionGroups, metadataGroups =
-        finalizeArm64GenericHelperIds allocatedProgram functionGroups
+        finalizeArm64GenericHelperIds ?session allocatedProgram functionGroups
           metadataGroups
       in
       if verbosity >= 1 then Output.println codegenLabel;

@@ -419,6 +419,25 @@ let callAwareLirFunctionKeyComparer : callAwareLirFunctionKey comparer =
           (Hashtbl.hash (FunctionIdMap.toList key.callees)));
   }
 
+type finalizedArm64LirFunctionKey = {
+  base : LIR.functionDef;
+  helperIds : AST.functionId StringOrder.Map.t;
+}
+
+let finalizedArm64LirFunctionKeyComparer :
+    finalizedArm64LirFunctionKey comparer =
+  {
+    equals =
+      (fun left right ->
+        left.base == right.base
+        && StringOrder.Map.equal ( = ) left.helperIds right.helperIds);
+    getHashCode =
+      (fun key ->
+        StringOrder.Map.fold
+          (fun label id hash -> addHash (addHash hash (stringHash label)) (idHash id))
+          key.helperIds (stringHash key.base.LIR.name));
+  }
+
 type functionCompilationCaches = {
   optimizeMir : mirOptimizationCache;
   allocateLir : allocatedLirFunctionCache;

@@ -51,6 +51,12 @@ class compilationSession : ?collectCodegenMetrics:bool -> unit -> object
     (unit -> LIR.functionDef) ->
     LIR.functionDef
 
+  method finalizeArm64LirFunction :
+    LIR.functionDef ->
+    AST.functionId StringOrder.Map.t ->
+    (unit -> LIR.functionDef) ->
+    LIR.functionDef
+
   method reachableStdlibFunctions :
     Obj.t ->
     SpecializationIdentity.FunctionSet.t FunctionIdMap.t ->

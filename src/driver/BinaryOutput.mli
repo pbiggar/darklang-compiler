@@ -1,5 +1,6 @@
 (* BinaryOutput.mli - Select a validated target backend and assemble executable output. *)
 val finalizeArm64GenericHelperIds :
+  ?session:CompilationSession.compilationSession ->
   LIR.program ->
   Backend_Arm64_CodeGen.functionGroup list ->
   Backend_Arm64_CodeGen.metadataGroup list ->

@@ -100,6 +100,13 @@ type callAwareLirFunctionKey = {
 
 val callAwareLirFunctionKeyComparer : callAwareLirFunctionKey comparer
 
+type finalizedArm64LirFunctionKey = {
+  base : LIR.functionDef;
+  helperIds : AST.functionId StringOrder.Map.t;
+}
+
+val finalizedArm64LirFunctionKeyComparer : finalizedArm64LirFunctionKey comparer
+
 type functionCompilationCaches = {
   optimizeMir : mirOptimizationCache;
   allocateLir : allocatedLirFunctionCache;
